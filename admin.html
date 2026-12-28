@@ -54,6 +54,12 @@
           <p id="connectionStatus" class="admin-message" role="status"></p>
           <hr>
           <h3>Question bank</h3>
+          <label>Exam
+            <select id="examBankSelect">
+              <option value="general">General Construction HSE Exam</option>
+              <option value="scenario">Construction HSE Scenario-Based Exam</option>
+            </select>
+          </label>
           <label>Upload HTML or JSON<input id="questionFile" type="file" accept=".html,.htm,.json"></label>
           <textarea id="questionJson" placeholder='Optional JSON array: [{"section":"HSE","question":"...","options":["A","B","C","D"],"answer":0}]'></textarea>
           <button id="importBtn" class="secondary">Import questions</button>
@@ -73,8 +79,8 @@
               <button id="signOutBtn" class="secondary">Sign out</button>
             </div>
             <table>
-              <thead><tr><th>Name</th><th>ID</th><th>Department</th><th>Score</th><th>Correct</th><th>Result</th><th>Submitted</th></tr></thead>
-              <tbody id="submissionRows"><tr><td colspan="7">No submissions loaded</td></tr></tbody>
+              <thead><tr><th>Exam</th><th>Name</th><th>ID</th><th>Department</th><th>Score</th><th>Correct</th><th>Result</th><th>Submitted</th></tr></thead>
+              <tbody id="submissionRows"><tr><td colspan="8">No submissions loaded</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -82,6 +88,7 @@
     </section>
   </main>
   <script src="config.js"></script>
+  <script src="scenario-distractors.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

@@ -2,33 +2,40 @@
 
 The static student and administrator pages are hosted on GitHub Pages. Examination answers, scoring, and result records are handled by a Supabase Edge Function; answer keys and submissions are not available to the public browser.
 
-The current app supports one examination bank, requires exactly four options per question, and uses a 60% pass mark. The repository does not contain a published question bank or a Scenario-Based exam. Until Supabase is configured and questions are published, the public student page intentionally disables starting an exam.
+The homepage offers two independent examination banks: General Construction HSE and Construction HSE Scenario-Based. Both require four distinct options and use a 60% pass mark. The scenario question bank and answer keys are stored separately from the existing general bank and results.
 
 ## Safe Supabase setup
 
-1. Create a Supabase project and run `supabase-schema.sql` in its SQL Editor. The migration preserves any existing rows in the earlier `hse_questions` and `hse_submissions` tables, copies the previous question bank into public question text/options plus protected answer keys, and removes the prototype's permissive policies.
+1. Back up the database, then run `supabase-schema.sql` in its SQL Editor. The migration preserves existing rows, copies the legacy `hse_questions` bank only if the split General bank is empty, removes the prototype's permissive policies, and creates the service-role-only `publish_hse_question_bank` transaction used by the Edge Function. It never replaces an existing bank.
 2. Deploy the Edge Function from the repository root with the Supabase CLI:
 
    ```sh
    supabase login
    supabase link --project-ref YOUR_PROJECT_REF
-   supabase functions deploy hse-exam
+   supabase functions deploy hse-exam --no-verify-jwt
    ```
 
    The function reads `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from its server environment. If the service-role secret is not present in Edge Function secrets, set it in the Supabase Dashboard under **Edge Functions → Secrets**. Never put it in `config.js`, browser storage, GitHub, or any public file.
 3. In `config.js`, set the Supabase **Project URL** and **anon/publishable key**. These two values are public client configuration; database RLS and the Edge Function enforce access. Never substitute a service-role key.
-4. In Supabase **Authentication → Users**, create the administrator login. Then copy that user's UUID and register that UUID in the SQL Editor:
+4. Create the first administrator from the Supabase Dashboard, not from the public website:
+   - Open **Authentication → Users** and add a user with your own email address. Set a strong password privately, or use Supabase's invitation flow and set it from the email you receive. Do not put the password in this repository or send it to anyone.
+   - Copy the new user's UUID. In the Supabase SQL Editor, register only that UUID as an administrator:
 
    ```sql
    insert into public.hse_admins (user_id)
-   select id from auth.users where email = 'admin@example.com'
+   values ('PASTE_THE_USER_UUID_HERE'::uuid)
    on conflict (user_id) do nothing;
+
+   select user_id
+   from public.hse_admins
+   where user_id = 'PASTE_THE_USER_UUID_HERE'::uuid;
    ```
 
-   Only users registered in `hse_admins` can read all results or publish questions. Do not share the administrator password.
-5. Open `/admin.html`, sign in, and upload the existing 100-question HTML guide to publish it. The question wording is retained; the browser receives only question text and options, while correct-answer indices are stored separately.
+   The verification query should return exactly that user. Only `hse_admins` members can read all results or publish questions. There is no public signup or admin-promotion flow. If this project should only have administrator logins, disable public signups in Supabase Auth settings; students do not need Supabase accounts to take exams.
+5. To reset access, use Supabase Authentication's user-management/recovery flow for the registered email; complete the recovery link from that mailbox and choose a new password privately. If the email must change, update it through Supabase Auth and complete any required email confirmation before requesting recovery. Never change credentials in public files.
+6. Open `/admin.html`, sign in with that Supabase email and password, choose the exam in the question-bank selector, and upload its HTML guide if the bank is empty. For the scenario exam, upload `Construction_HSE_Scenario_Interview_Guide.html`; publishing is accepted only when all 100 numbered source questions and their model answers are present. The guide is not included in this repository. Check the original questions, answers and generated options before accepting them for use. Existing banks cannot be overwritten by this import. Correct-answer indices are stored separately and never returned to students.
 
-Students can open the examination without accounts. Their browser sends answers to the Edge Function and receives only a submission receipt; only registered administrators can retrieve results.
+Students can open either examination without accounts. Their browser sends the selected exam ID and answers to the Edge Function and receives only a submission receipt. Scenario and General submissions are stored separately; only registered administrators can retrieve results.
 
 ## GitHub Pages
 

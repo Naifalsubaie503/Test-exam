@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Supabase Connection Diagnostics</title>
+  <style>
+    :root { color-scheme:light; font-family:Arial,sans-serif; color:#1f2d36; background:#f3f6f7; }
+    body { max-width:820px; margin:0 auto; padding:24px 16px; }
+    main { padding:24px; background:white; border:1px solid #d6e0e5; border-radius:12px; }
+    h1 { margin-top:0; color:#17384f; }
+    p { line-height:1.5; }
+    button { padding:10px 16px; border:0; border-radius:7px; color:white; background:#17384f; font-size:15px; font-weight:bold; }
+    button:disabled { opacity:.6; }
+    ul { padding:0; list-style:none; }
+    li { margin:10px 0; padding:12px; border:1px solid #d6e0e5; border-radius:8px; }
+    .pass { color:#17613b; }
+    .fail { color:#a32929; }
+    .pending { color:#687985; }
+    #diagnosticMessage { min-height:1.5em; font-weight:bold; }
+    code { overflow-wrap:anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Supabase connection diagnostics</h1>
+    <p>This page makes read-only checks using <code>config.js</code>. It never displays or logs credentials, reads question rows, accesses answer keys or student records, or changes database contents. The publishable key is sent only in Supabase request headers; never put a secret or service-role key in <code>config.js</code>.</p>
+    <button id="runChecks" type="button">Run diagnostics</button>
+    <p id="diagnosticMessage" role="status" aria-live="polite">Starting diagnostics…</p>
+    <ul id="results" aria-live="polite"></ul>
+  </main>
+  <script>
+    (function () {
+      var resultList = document.getElementById('results');
+      var button = document.getElementById('runChecks');
+      var message = document.getElementById('diagnosticMessage');
+      var configReady = false;
+      var probes = [
+        ['REST API connection', 'rest'],
+        ['hse_scenario_questions table', 'scenario'],
+        ['hse_exam_questions table', 'general'],
+        ['Admin authentication endpoint', 'auth'],
+        ['hse-exam Edge Function', 'function']
+      ];
+
+      function showResult(name, status, detail) {
+        var item = resultList.querySelector('[data-check="' + name + '"]');
+        if (!item) return;
+        item.className = status.toLowerCase();
+        while (item.firstChild) item.removeChild(item.firstChild);
+        var heading = document.createElement('strong');
+        heading.textContent = status + ': ' + name;
+        var explanation = document.createElement('div');
+        explanation.textContent = detail;
+        item.appendChild(heading);
+        item.appendChild(explanation);
+      }
+
+      function request(url, key) {
+        return fetch(url, {
+          method: 'GET',
+          headers: { apikey: key }
+        });
+      }
+
+      function check(name, kind, baseUrl, key) {
+        var endpoint = baseUrl;
+        if (kind === 'rest') endpoint += '/rest/v1/';
+        if (kind === 'scenario') endpoint += '/rest/v1/hse_scenario_questions?select=position&limit=0';
+        if (kind === 'general') endpoint += '/rest/v1/hse_exam_questions?select=position&limit=0';
+        if (kind === 'auth') endpoint += '/auth/v1/settings';
+        if (kind === 'function') endpoint += '/functions/v1/hse-exam?action=diagnostic';
+
+        return Promise.resolve().then(function () {
+          return request(endpoint, key);
+        }).then(function (response) {
+          if (kind === 'function') {
+            if (response.status === 405) {
+              showResult(name, 'PASS', 'The function responded with HTTP 405 to a diagnostic-only request; its route is deployed.');
+            } else if (response.status === 404) {
+              showResult(name, 'FAIL', 'HTTP 404: function route not found; it may not be deployed.');
+            } else {
+              showResult(name, 'FAIL', 'HTTP ' + response.status + ': function availability could not be confirmed.');
+            }
+            return;
+          }
+
+          if (response.ok) {
+            var detail = 'HTTP ' + response.status + ': endpoint responded.';
+            if (kind === 'auth') detail += ' No login was attempted.';
+            if (kind === 'scenario' || kind === 'general') detail += ' Table is queryable; zero rows were requested.';
+            showResult(name, 'PASS', detail);
+            return;
+          }
+
+          if ((kind === 'scenario' || kind === 'general') && response.status === 404) {
+            return response.text().then(function (body) {
+              var missing = /PGRST205|42P01/.test(body);
+              showResult(name, 'FAIL', missing
+                ? 'HTTP 404: table not found in the REST schema cache.'
+                : 'HTTP 404: table availability could not be confirmed.');
+            });
+          }
+
+          showResult(name, 'FAIL', 'HTTP ' + response.status + ': endpoint did not allow this check.');
+        }).catch(function () {
+          showResult(name, 'FAIL', 'No HTTP response. Check network access, DNS, or browser cross-origin access.');
+        });
+      }
+
+      function clearResults() {
+        while (resultList.firstChild) resultList.removeChild(resultList.firstChild);
+      }
+
+      function showRuntimeError() {
+        message.className = 'fail';
+        message.textContent = 'Diagnostic script error. Reload this page and try again.';
+      }
+
+      function runChecks() {
+        clearResults();
+        button.disabled = true;
+        message.className = 'pending';
+        message.textContent = 'Running read-only checks…';
+        var config = window.HSE_CONFIG || {};
+        var baseUrl = String(config.supabaseUrl || '').replace(/\/+$/, '');
+        var key = String(config.supabaseAnonKey || '');
+
+        if (!baseUrl || !key) {
+          var configItem = document.createElement('li');
+          configItem.className = 'fail';
+          configItem.textContent = 'FAIL: config.js is missing the Supabase project URL or publishable key.';
+          resultList.appendChild(configItem);
+          message.className = 'fail';
+          message.textContent = 'Configuration could not be loaded. Check that config.js is in the same GitHub Pages folder.';
+          button.disabled = false;
+          return;
+        }
+
+        probes.forEach(function (probe) {
+          var item = document.createElement('li');
+          item.className = 'pending';
+          item.setAttribute('data-check', probe[0]);
+          item.textContent = 'RUNNING: ' + probe[0];
+          resultList.appendChild(item);
+        });
+
+        Promise.all(probes.map(function (probe) {
+          return check(probe[0], probe[1], baseUrl, key);
+        })).then(function () {
+          message.className = '';
+          message.textContent = 'Diagnostics finished. Review each PASS or FAIL result below.';
+          button.disabled = false;
+        }).catch(function () {
+          showRuntimeError();
+          button.disabled = false;
+        });
+      }
+
+      if (!button || !resultList || !message) return;
+      button.disabled = true;
+      message.className = 'pending';
+      message.textContent = 'Loading Supabase configuration…';
+
+      var configScript = document.createElement('script');
+      var pageDirectory = window.location.pathname.slice(0, window.location.pathname.lastIndexOf('/') + 1);
+      configScript.src = pageDirectory + 'config.js?diagnostic=' + Date.now();
+      configScript.onload = function () {
+        var config = window.HSE_CONFIG || {};
+        configReady = !!config.supabaseUrl && !!config.supabaseAnonKey;
+        if (configReady) {
+          message.className = '';
+          message.textContent = 'Configuration loaded. Select Run diagnostics to start the checks.';
+          button.disabled = false;
+        } else {
+          message.className = 'fail';
+          message.textContent = 'config.js loaded, but window.HSE_CONFIG.supabaseUrl or supabaseAnonKey is missing.';
+        }
+      };
+      configScript.onerror = function () {
+        message.className = 'fail';
+        message.textContent = 'Could not load config.js from this page’s GitHub Pages folder.';
+      };
+      document.head.appendChild(configScript);
+
+      if (!configReady) {
+        message.className = 'fail';
+        message.textContent = 'Loading Supabase configuration…';
+      }
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        if (!configReady) {
+          message.className = 'fail';
+          message.textContent = 'Diagnostics are unavailable until config.js loads successfully.';
+          return;
+        }
+        try {
+          runChecks();
+        } catch (error) {
+          showRuntimeError();
+          button.disabled = false;
+        }
+      });
+      window.addEventListener('error', showRuntimeError);
+      window.addEventListener('unhandledrejection', showRuntimeError);
+    })();
+  </script>
+</body>
+</html>

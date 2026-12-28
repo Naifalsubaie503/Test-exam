@@ -85,6 +85,7 @@ function renderSubmissions() {
   const body = document.getElementById('submissionRows');
   body.innerHTML = submissions.length ? submissions.map(row => `
     <tr>
+      <td>${row.exam_id === 'scenario' ? 'Scenario-Based' : 'General HSE'}</td>
       <td>${escapeHtml(row.candidate_name || '')}</td>
       <td>${escapeHtml(row.student_id || '')}</td>
       <td>${escapeHtml(row.department || '')}</td>
@@ -92,7 +93,7 @@ function renderSubmissions() {
       <td>${Number(row.correct)}/${Number(row.total)}</td>
       <td class="${row.passed?'pass':'fail'}">${row.passed?'PASS':'NOT PASS'}</td>
       <td>${formatDate(row.submitted_at)}</td>
-    </tr>`).join('') : '<tr><td colspan="7">No submissions yet</td></tr>';
+    </tr>    `).join('') : '<tr><td colspan="8">No submissions yet</td></tr>';
   document.getElementById('statAttempts').textContent = submissions.length;
   document.getElementById('statPass').textContent = submissions.filter(row => row.passed).length;
   const average = submissions.length
@@ -103,20 +104,27 @@ function renderSubmissions() {
 
 document.getElementById('importBtn').addEventListener('click', async () => {
   const file = document.getElementById('questionFile').files[0];
+  const examId = document.getElementById('examBankSelect').value;
   let text = document.getElementById('questionJson').value.trim();
-  if (file) text = await file.text();
-  if (!text) return message('Choose a file or paste JSON.', 'adminMessage');
   let questions;
-  if (file && /\.(html?|html)/i.test(file.name)) {
-    questions = parseHtmlQuestions(text);
-  } else {
-    try { questions = JSON.parse(text); }
-    catch (_) { return message('Invalid JSON.', 'adminMessage'); }
-  }
-  questions = normalizeQuestions(questions);
-  if (!questions.length) return message('No valid multiple-choice questions found.', 'adminMessage');
   try {
-    await callAdmin('publish_questions', {questions});
+    if (file) text = await file.text();
+    if (!text) return message('Choose a file or paste JSON.', 'adminMessage');
+    if (file && /\.(html?|html)/i.test(file.name)) {
+      questions = parseHtmlQuestions(text,examId);
+    } else {
+      questions = JSON.parse(text);
+    }
+  } catch (error) {
+    return message(error instanceof Error ? error.message : 'Could not parse the question file.', 'adminMessage');
+  }
+  const count = Array.isArray(questions) ? questions.length : 0;
+  questions = normalizeQuestions(questions);
+  if (count !== 100 || questions.length !== 100) {
+    return message('Each exam requires exactly 100 valid multiple-choice questions. No questions were imported.', 'adminMessage');
+  }
+  try {
+    await callAdmin('publish_questions', {examId,questions});
     updateQuestionStats(questions.length);
     message(`${questions.length} questions published.`, 'adminMessage', false);
   } catch (error) {
@@ -124,7 +132,7 @@ document.getElementById('importBtn').addEventListener('click', async () => {
   }
 });
 
-function parseHtmlQuestions(html) {
+function parseHtmlQuestions(html,examId='general') {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const cards = [...doc.querySelectorAll('.card')];
   const answers = cards.map(card => {
@@ -133,23 +141,57 @@ function parseHtmlQuestions(html) {
     const section = card.closest('.section')?.dataset.section || '';
     return question && answer ? {section,question,answer} : null;
   }).filter(Boolean);
-  const distractorPool = answers.map(item => item.answer).filter(Boolean);
-  return answers.map((item,index) => {
-    const wrong = [];
-    for (let offset=1; wrong.length<3 && offset<=distractorPool.length; offset++) {
-      const option = distractorPool[(index+offset)%distractorPool.length];
-      if (option && option !== item.answer && !wrong.includes(option)) wrong.push(option);
+  if (examId === 'general') {
+    const distractorPool = answers.map(item => item.answer).filter(Boolean);
+    return answers.map((item,index) => {
+      const wrong = [];
+      for (let offset=1; wrong.length<3 && offset<=distractorPool.length; offset++) {
+        const option = distractorPool[(index+offset)%distractorPool.length];
+        if (option && option !== item.answer && !wrong.includes(option)) wrong.push(option);
+      }
+      const answer = Math.floor(Math.random()*4);
+      const options = [];
+      for (let i=0;i<4;i++) options.push(i===answer ? item.answer : wrong.shift() || 'None of the above');
+      return {section:item.section,question:item.question,options,answer};
+    });
+  }
+  const distractorSets = window.HSE_SCENARIO_DISTRACTORS;
+  if (!Array.isArray(distractorSets) || distractorSets.length !== 100 || cards.length !== 100) {
+    throw new Error('Scenario import needs the reviewed 100-question distractor set and all 100 source questions.');
+  }
+  return cards.map((card,index) => {
+    const sourceQuestion = card.querySelector('.qtext')?.textContent.trim();
+    const item = {
+      section:card.closest('.section')?.dataset.section || '',
+      question:sourceQuestion || '',
+      answer:card.querySelector('.answer p')?.textContent.trim()
+    };
+    const distractors = distractorSets[index];
+    if (
+      Number(card.dataset.n) !== index + 1 ||
+      !item.question ||
+      !item.answer ||
+      !Array.isArray(distractors) ||
+      distractors.length !== 3 ||
+      distractors.some(option => typeof option !== 'string' || !option.trim()) ||
+      new Set(distractors.map(option => option.trim().toLowerCase())).size !== 3 ||
+      distractors.some(option => option.trim().toLowerCase() === item.answer.toLowerCase())
+    ) {
+      throw new Error(`Scenario question ${index + 1} is incomplete or does not match its reviewed choices.`);
     }
     const answer = Math.floor(Math.random()*4);
-    const options = [];
-    for (let i=0;i<4;i++) options.push(i===answer ? item.answer : wrong.shift() || 'None of the above');
+    const options = [...distractors];
+    options.splice(answer,0,item.answer);
     return {section:item.section,question:item.question,options,answer};
   });
 }
 
 function normalizeQuestions(input) {
   if (!Array.isArray(input)) return [];
-  return input.filter(item => item && item.question && Array.isArray(item.options) && item.options.length === 4)
+  return input.filter(item => item && typeof item.question === 'string' && item.question.trim() &&
+      Array.isArray(item.options) && item.options.length === 4 &&
+      item.options.every(option => typeof option === 'string' && option.trim()) &&
+      typeof item.answer === 'number' && Number.isInteger(item.answer))
     .map(item => ({
       section:String(item.section || 'General'),
       question:String(item.question),
@@ -171,7 +213,7 @@ function updateQuestionStats(count) {
 
 document.getElementById('exportBtn').addEventListener('click', () => {
   if (!submissions.length) return;
-  const fields = ['candidate_name','student_id','department','email','score','correct','total','unanswered','passed','submitted_at'];
+  const fields = ['exam_id','candidate_name','student_id','department','email','score','correct','total','unanswered','passed','submitted_at'];
   const csv = [fields.join(','), ...submissions.map(row => fields.map(field => {
     const value = row[field] == null ? '' : String(row[field]).replace(/"/g,'""');
     return `"${value}"`;

@@ -7,7 +7,20 @@ let submitting = false;
 const config = window.HSE_CONFIG || {};
 const url = String(config.supabaseUrl || '').replace(/\/$/, '');
 const anonKey = config.supabaseAnonKey || '';
+const examId = new URLSearchParams(location.search).get('exam');
+const validExamId = examId === 'general' || examId === 'scenario';
+const examDetails = {
+  general:{
+    title:'General Construction HSE Exam',
+    description:'Answer 100 multiple-choice questions on general construction HSE.',
+  },
+  scenario:{
+    title:'Construction HSE Scenario-Based Exam',
+    description:'Choose the best response to 100 practical construction HSE scenarios.',
+  },
+};
 const els = {
+  examSelect:document.getElementById('examSelectView'),
   welcome:document.getElementById('welcomeView'),
   exam:document.getElementById('examView'),
   result:document.getElementById('resultView'),
@@ -26,7 +39,14 @@ const els = {
 };
 
 document.getElementById('totalQuestions').textContent = '—';
-loadQuestions();
+if (validExamId) {
+  els.examSelect.hidden = true;
+  els.welcome.hidden = false;
+  document.getElementById('examTitle').textContent = examDetails[examId].title;
+  document.getElementById('examDescription').textContent = examDetails[examId].description;
+  document.title = examDetails[examId].title;
+  loadQuestions();
+}
 
 async function loadQuestions() {
   if (!url || !anonKey) {
@@ -34,7 +54,7 @@ async function loadQuestions() {
     return;
   }
   try {
-    const response = await fetch(`${url}/functions/v1/hse-exam?action=questions`, {
+    const response = await fetch(`${url}/functions/v1/hse-exam?action=questions&examId=${examId}`, {
       headers:{apikey:anonKey}
     });
     const payload = await response.json();
@@ -160,7 +180,7 @@ async function submitExam() {
         apikey:anonKey,
         'Content-Type':'application/json'
       },
-      body:JSON.stringify({action:'submit',candidate,answers})
+      body:JSON.stringify({action:'submit',examId,candidate,answers})
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Submission failed.');

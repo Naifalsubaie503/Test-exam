@@ -20,17 +20,42 @@
     </header>
 
     <main>
-      <section id="welcomeView" class="view">
+      <section id="examSelectView" class="view exam-select">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">Construction HSE Assessment</p>
+            <h1>Choose your examination</h1>
+            <p class="hero-text">Select a question bank to begin. Each exam has its own questions, scoring, progress and results.</p>
+          </div>
+        </div>
+        <div class="exam-choices">
+          <article class="exam-choice card">
+            <p class="eyebrow">100 questions</p>
+            <h2>General Construction HSE Exam</h2>
+            <p>General construction safety knowledge and controls.</p>
+            <a class="primary" href="?exam=general">Start General Exam</a>
+          </article>
+          <article class="exam-choice card">
+            <p class="eyebrow">100 scenarios</p>
+            <h2>Construction HSE Scenario-Based Exam</h2>
+            <p>Apply HSE principles to practical construction situations.</p>
+            <a class="primary" href="?exam=scenario">Start Scenario Exam</a>
+          </article>
+        </div>
+      </section>
+
+      <section id="welcomeView" class="view" hidden>
         <div class="hero">
           <div>
             <p class="eyebrow">Certified Practice Assessment</p>
-            <h1>Test your construction HSE knowledge</h1>
-            <p class="hero-text">Complete the multiple-choice examination and submit your answers securely.</p>
+            <h1 id="examTitle">Test your construction HSE knowledge</h1>
+            <p id="examDescription" class="hero-text">Complete the multiple-choice examination and submit your answers securely.</p>
           </div>
           <div class="hero-metrics">
             <div><strong id="totalQuestions">—</strong><span>Questions</span></div>
             <div><strong>60%</strong><span>Pass mark</span></div>
           </div>
+          <a class="secondary back-home" href="./">Choose another exam</a>
         </div>
 
         <form id="studentForm" class="card form-card">
