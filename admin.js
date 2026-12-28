@@ -149,14 +149,19 @@ function parseHtmlQuestions(html) {
 
 function normalizeQuestions(input) {
   if (!Array.isArray(input)) return [];
-  return input.filter(item => item && item.question && Array.isArray(item.options) && item.options.length >= 2)
+  return input.filter(item => item && item.question && Array.isArray(item.options) && item.options.length === 4)
     .map(item => ({
       section:String(item.section || 'General'),
       question:String(item.question),
       options:item.options.map(String),
       answer:Number(item.answer)
     }))
-    .filter(item => Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length);
+    .filter(item =>
+      Number.isInteger(item.answer) &&
+      item.answer >= 0 &&
+      item.answer < item.options.length &&
+      new Set(item.options.map(option => option.trim().toLowerCase())).size === 4
+    );
 }
 
 function updateQuestionStats(count) {

@@ -121,7 +121,7 @@ async function submitExam(service: ReturnType<typeof createClient>, body: Record
       unanswered++;
       return null;
     }
-    if (!Number.isInteger(value) || Number(value) < 0) {
+    if (!Number.isInteger(value) || Number(value) < 0 || Number(value) > 3) {
       throw new Error(`Invalid answer at position ${index + 1}.`);
     }
     if (Number(value) === keys[index].answer) correct++;
@@ -138,7 +138,7 @@ async function submitExam(service: ReturnType<typeof createClient>, body: Record
     correct,
     total,
     unanswered,
-    passed: score >= 70,
+    passed: score >= 60,
     answers: normalizedAnswers,
   });
   if (saveError) throw saveError;
@@ -181,12 +181,12 @@ function validateQuestionBank(value: unknown) {
     item.question.length <= 1000 &&
     typeof item.section === "string" &&
     Array.isArray(item.options) &&
-    item.options.length >= 2 &&
-    item.options.length <= 8 &&
+    item.options.length === 4 &&
+    new Set(item.options.map((option: string) => option.trim().toLowerCase())).size === 4 &&
     item.options.every((option: unknown) => typeof option === "string" && option.length <= 1000) &&
     Number.isInteger(item.answer) &&
     item.answer >= 0 &&
-    item.answer < item.options.length
+    item.answer < 4
   );
   if (!valid) return null;
   return value.map((item) => ({

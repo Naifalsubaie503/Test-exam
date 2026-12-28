@@ -2,6 +2,8 @@
 
 The static student and administrator pages are hosted on GitHub Pages. Examination answers, scoring, and result records are handled by a Supabase Edge Function; answer keys and submissions are not available to the public browser.
 
+The current app supports one examination bank, requires exactly four options per question, and uses a 60% pass mark. The repository does not contain a published question bank or a Scenario-Based exam. Until Supabase is configured and questions are published, the public student page intentionally disables starting an exam.
+
 ## Safe Supabase setup
 
 1. Create a Supabase project and run `supabase-schema.sql` in its SQL Editor. The migration preserves any existing rows in the earlier `hse_questions` and `hse_submissions` tables, copies the previous question bank into public question text/options plus protected answer keys, and removes the prototype's permissive policies.

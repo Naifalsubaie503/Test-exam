@@ -115,12 +115,15 @@ function renderQuestion() {
     input.checked = answers[current] === index;
     const value = document.createElement('span');
     value.textContent = text;
+    const letter = document.createElement('strong');
+    letter.className = 'option-letter';
+    letter.textContent = String.fromCharCode(65 + index);
     input.addEventListener('change', () => {
       answers[current] = index;
       renderQuestion();
       updateProgress();
     });
-    label.append(input,value);
+    label.append(input,letter,value);
     els.options.appendChild(label);
   });
   els.prev.disabled = current === 0;

@@ -57,6 +57,7 @@ input:focus { outline:3px solid #dce8ee; border-color:var(--blue); }
 .option.selected { border-color:var(--blue); background:#edf3f6; }
 .option input { width:16px; height:16px; margin:2px 0 0; flex:none; }
 .option span { line-height:1.45; }
+.option-letter { width:24px; height:24px; display:grid; place-items:center; flex:none; border-radius:6px; background:var(--pale); color:var(--navy); font-size:12px; }
 .exam-actions { display:flex; justify-content:space-between; margin-top:28px; padding-top:18px; border-top:1px solid var(--line); }
 .result-card { max-width:760px; margin:20px auto; padding:32px; text-align:center; }
 .result-status { width:62px; height:62px; display:grid; place-items:center; margin:-64px auto 20px; border-radius:50%; background:var(--success); color:white; border:6px solid var(--bg); font-size:26px; }
