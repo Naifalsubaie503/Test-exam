@@ -29,12 +29,12 @@
     <p id="diagnosticMessage" role="status" aria-live="polite">Starting diagnostics…</p>
     <ul id="results" aria-live="polite"></ul>
   </main>
-  <script src="./config.js"></script>
   <script>
     (function () {
       var resultList = document.getElementById('results');
       var button = document.getElementById('runChecks');
       var message = document.getElementById('diagnosticMessage');
+      var configReady = false;
       var probes = [
         ['REST API connection', 'rest'],
         ['hse_scenario_questions table', 'scenario'],
@@ -158,14 +158,42 @@
       }
 
       if (!button || !resultList || !message) return;
-      if (!window.HSE_CONFIG) {
+      button.disabled = true;
+      message.className = 'pending';
+      message.textContent = 'Loading Supabase configuration…';
+
+      var configScript = document.createElement('script');
+      var pageDirectory = window.location.pathname.slice(0, window.location.pathname.lastIndexOf('/') + 1);
+      configScript.src = pageDirectory + 'config.js?diagnostic=' + Date.now();
+      configScript.onload = function () {
+        var config = window.HSE_CONFIG || {};
+        configReady = !!config.supabaseUrl && !!config.supabaseAnonKey;
+        if (configReady) {
+          message.className = '';
+          message.textContent = 'Configuration loaded. Select Run diagnostics to start the checks.';
+          button.disabled = false;
+        } else {
+          message.className = 'fail';
+          message.textContent = 'config.js loaded, but window.HSE_CONFIG.supabaseUrl or supabaseAnonKey is missing.';
+        }
+      };
+      configScript.onerror = function () {
         message.className = 'fail';
-        message.textContent = 'config.js did not load. Check that it is alongside this page on GitHub Pages.';
-      } else {
-        message.textContent = 'Ready. Select Run diagnostics to start the checks.';
+        message.textContent = 'Could not load config.js from this page’s GitHub Pages folder.';
+      };
+      document.head.appendChild(configScript);
+
+      if (!configReady) {
+        message.className = 'fail';
+        message.textContent = 'Loading Supabase configuration…';
       }
       button.addEventListener('click', function (event) {
         event.preventDefault();
+        if (!configReady) {
+          message.className = 'fail';
+          message.textContent = 'Diagnostics are unavailable until config.js loads successfully.';
+          return;
+        }
         try {
           runChecks();
         } catch (error) {
