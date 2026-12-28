@@ -60,7 +60,7 @@
               <option value="scenario">Construction HSE Scenario-Based Exam</option>
             </select>
           </label>
-          <label>Upload HTML or JSON<input id="questionFile" type="file" accept=".html,.htm,.json"></label>
+          <label>Upload approved JSON question bank<input id="questionFile" type="file" accept=".json,application/json"></label>
           <textarea id="questionJson" placeholder='Optional JSON array: [{"section":"HSE","question":"...","options":["A","B","C","D"],"answer":0}]'></textarea>
           <button id="importBtn" class="secondary">Import questions</button>
           <p id="adminMessage" class="admin-message"></p>
@@ -88,7 +88,6 @@
     </section>
   </main>
   <script src="config.js"></script>
-  <script src="scenario-distractors.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

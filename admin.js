@@ -18,6 +18,7 @@ document.getElementById('adminPassword').addEventListener('keydown', event => {
 
 async function login() {
   if (!url || !anonKey) return message('Configure Supabase in config.js first.', 'loginMessage');
+  message('', 'loginMessage', false);
   const email = document.getElementById('adminEmail').value.trim();
   const password = document.getElementById('adminPassword').value;
   try {
@@ -28,11 +29,17 @@ async function login() {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.msg || result.message || 'Login failed.');
+    if (typeof result.access_token !== 'string' || !result.access_token) {
+      throw new Error('Authentication response did not contain a valid session.');
+    }
     accessToken = result.access_token;
+    if (!await refresh()) {
+      accessToken = null;
+      return;
+    }
     sessionStorage.setItem(SESSION_KEY, accessToken);
     document.getElementById('adminPassword').value = '';
     showDashboard();
-    await refresh();
   } catch (error) {
     message(error.message, 'loginMessage');
   }
@@ -44,9 +51,15 @@ function showDashboard() {
   updateQuestionStats();
 }
 
-if (accessToken && url && anonKey) {
-  showDashboard();
-  refresh();
+if (accessToken && url && anonKey) restoreSession();
+
+async function restoreSession() {
+  if (await refresh()) {
+    showDashboard();
+  } else {
+    accessToken = null;
+    sessionStorage.removeItem(SESSION_KEY);
+  }
 }
 
 async function callAdmin(action,payload={}) {
@@ -71,13 +84,19 @@ document.getElementById('signOutBtn').addEventListener('click', () => {
 
 document.getElementById('refreshBtn').addEventListener('click', refresh);
 async function refresh() {
-  if (!accessToken) return;
+  if (!accessToken) return false;
   try {
     const result = await callAdmin('admin_results');
-    submissions = result.submissions || [];
+    if (!Array.isArray(result.submissions)) throw new Error('Invalid results response.');
+    submissions = result.submissions;
     renderSubmissions();
+    return true;
   } catch (error) {
-    message(error.message, 'adminMessage');
+    const target = document.getElementById('loginPanel').classList.contains('hidden')
+      ? 'adminMessage'
+      : 'loginMessage';
+    message(error.message, target);
+    return false;
   }
 }
 
@@ -110,18 +129,17 @@ document.getElementById('importBtn').addEventListener('click', async () => {
   try {
     if (file) text = await file.text();
     if (!text) return message('Choose a file or paste JSON.', 'adminMessage');
-    if (file && /\.(html?|html)/i.test(file.name)) {
-      questions = parseHtmlQuestions(text,examId);
-    } else {
-      questions = JSON.parse(text);
+    if (file && !/\.json$/i.test(file.name)) {
+      throw new Error('Only an approved JSON question bank is accepted. HTML answer guides do not contain verified four-option questions.');
     }
+    questions = JSON.parse(text);
   } catch (error) {
     return message(error instanceof Error ? error.message : 'Could not parse the question file.', 'adminMessage');
   }
   const count = Array.isArray(questions) ? questions.length : 0;
   questions = normalizeQuestions(questions);
   if (count !== 100 || questions.length !== 100) {
-    return message('Each exam requires exactly 100 valid multiple-choice questions. No questions were imported.', 'adminMessage');
+    return message('Each exam requires exactly 100 approved questions with four distinct options and a correct-answer index. No questions were imported.', 'adminMessage');
   }
   try {
     await callAdmin('publish_questions', {examId,questions});
@@ -132,66 +150,13 @@ document.getElementById('importBtn').addEventListener('click', async () => {
   }
 });
 
-function parseHtmlQuestions(html,examId='general') {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const cards = [...doc.querySelectorAll('.card')];
-  const answers = cards.map(card => {
-    const answer = card.querySelector('.answer p')?.textContent.trim();
-    const question = card.querySelector('.qtext')?.textContent.trim();
-    const section = card.closest('.section')?.dataset.section || '';
-    return question && answer ? {section,question,answer} : null;
-  }).filter(Boolean);
-  if (examId === 'general') {
-    const distractorPool = answers.map(item => item.answer).filter(Boolean);
-    return answers.map((item,index) => {
-      const wrong = [];
-      for (let offset=1; wrong.length<3 && offset<=distractorPool.length; offset++) {
-        const option = distractorPool[(index+offset)%distractorPool.length];
-        if (option && option !== item.answer && !wrong.includes(option)) wrong.push(option);
-      }
-      const answer = Math.floor(Math.random()*4);
-      const options = [];
-      for (let i=0;i<4;i++) options.push(i===answer ? item.answer : wrong.shift() || 'None of the above');
-      return {section:item.section,question:item.question,options,answer};
-    });
-  }
-  const distractorSets = window.HSE_SCENARIO_DISTRACTORS;
-  if (!Array.isArray(distractorSets) || distractorSets.length !== 100 || cards.length !== 100) {
-    throw new Error('Scenario import needs the reviewed 100-question distractor set and all 100 source questions.');
-  }
-  return cards.map((card,index) => {
-    const sourceQuestion = card.querySelector('.qtext')?.textContent.trim();
-    const item = {
-      section:card.closest('.section')?.dataset.section || '',
-      question:sourceQuestion || '',
-      answer:card.querySelector('.answer p')?.textContent.trim()
-    };
-    const distractors = distractorSets[index];
-    if (
-      Number(card.dataset.n) !== index + 1 ||
-      !item.question ||
-      !item.answer ||
-      !Array.isArray(distractors) ||
-      distractors.length !== 3 ||
-      distractors.some(option => typeof option !== 'string' || !option.trim()) ||
-      new Set(distractors.map(option => option.trim().toLowerCase())).size !== 3 ||
-      distractors.some(option => option.trim().toLowerCase() === item.answer.toLowerCase())
-    ) {
-      throw new Error(`Scenario question ${index + 1} is incomplete or does not match its reviewed choices.`);
-    }
-    const answer = Math.floor(Math.random()*4);
-    const options = [...distractors];
-    options.splice(answer,0,item.answer);
-    return {section:item.section,question:item.question,options,answer};
-  });
-}
-
 function normalizeQuestions(input) {
   if (!Array.isArray(input)) return [];
   return input.filter(item => item && typeof item.question === 'string' && item.question.trim() &&
       Array.isArray(item.options) && item.options.length === 4 &&
       item.options.every(option => typeof option === 'string' && option.trim()) &&
-      typeof item.answer === 'number' && Number.isInteger(item.answer))
+      typeof item.answer === 'number' && Number.isInteger(item.answer) &&
+      (item.section === undefined || typeof item.section === 'string'))
     .map(item => ({
       section:String(item.section || 'General'),
       question:String(item.question),
@@ -215,7 +180,9 @@ document.getElementById('exportBtn').addEventListener('click', () => {
   if (!submissions.length) return;
   const fields = ['exam_id','candidate_name','student_id','department','email','score','correct','total','unanswered','passed','submitted_at'];
   const csv = [fields.join(','), ...submissions.map(row => fields.map(field => {
-    const value = row[field] == null ? '' : String(row[field]).replace(/"/g,'""');
+    let value = row[field] == null ? '' : String(row[field]);
+    if (/^[\s]*[=+\-@]/.test(value)) value = `'${value}`;
+    value = value.replace(/"/g,'""');
     return `"${value}"`;
   }).join(','))].join('\n');
   const blob = new Blob([csv], {type:'text/csv'});

@@ -50,9 +50,8 @@ Deno.serve(async (request: Request) => {
         !questions.every((item, index) =>
           item.position === index + 1 &&
           typeof item.question === "string" &&
-          Array.isArray(item.options) &&
-          item.options.length === 4 &&
-          item.options.every((option) => typeof option === "string")
+          item.question.trim().length > 0 &&
+          hasFourDistinctOptions(item.options)
         )
       ) {
         return json({ error: "The examination question bank is incomplete or invalid." }, 503);
@@ -83,21 +82,10 @@ Deno.serve(async (request: Request) => {
       if (!userId) return json({ error: "Administrator access required." }, 403);
 
       if (body.action === "admin_results") {
-        const [
-          { data: general, error: generalError },
-          { data: scenario, error: scenarioError },
-        ] = await Promise.all([
-          service
-            .from("hse_submissions")
-            .select("*")
-            .order("submitted_at", { ascending: false }),
-          service
-            .from("hse_scenario_submissions")
-            .select("*")
-            .order("submitted_at", { ascending: false }),
+        const [general, scenario] = await Promise.all([
+          getAllSubmissions(service, "hse_submissions"),
+          getAllSubmissions(service, "hse_scenario_submissions"),
         ]);
-        if (generalError) throw generalError;
-        if (scenarioError) throw scenarioError;
         const submissions = [
           ...(general ?? []).map((row) => ({ ...row, exam_id: "general" })),
           ...(scenario ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
@@ -140,15 +128,25 @@ async function submitExam(
   }
 
   const bank = getExamTables(examId);
-  const { data: keys, error: keysError } = await service
-    .from(bank.answerKeys)
-    .select("position, answer")
-    .order("position", { ascending: true });
+  const [
+    { data: keys, error: keysError },
+    { data: questions, error: questionsError },
+  ] = await Promise.all([
+    service.from(bank.answerKeys).select("position, answer").order("position", { ascending: true }),
+    service.from(bank.questions).select("position, options").order("position", { ascending: true }),
+  ]);
   if (keysError) throw keysError;
+  if (questionsError) throw questionsError;
   if (
-    !keys?.length ||
+    !keys ||
     keys.length !== 100 ||
     keys.some((key, index) => key.position !== index + 1 || !Number.isInteger(key.answer) || key.answer < 0 || key.answer > 3) ||
+    !questions ||
+    questions.length !== 100 ||
+    questions.some((question, index) =>
+      question.position !== index + 1 ||
+      !hasFourDistinctOptions(question.options)
+    ) ||
     answers.length !== keys.length
   ) {
     return json({ error: "The submitted attempt does not match the current examination." }, 400);
@@ -186,7 +184,32 @@ async function submitExam(
   });
   if (saveError) throw saveError;
 
-  return json({ submitted: true });
+  return json({ submitted: true, score, correct, total, passed: score >= 60 });
+}
+
+async function getAllSubmissions(
+  service: ReturnType<typeof createClient>,
+  table: "hse_submissions" | "hse_scenario_submissions",
+) {
+  const pageSize = 1000;
+  const rows = [];
+  for (let offset = 0;; offset += pageSize) {
+    const { data, error } = await service
+      .from(table)
+      .select("id,submitted_at,candidate_name,student_id,department,email,score,correct,total,unanswered,passed")
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
+
+function hasFourDistinctOptions(value: unknown): value is string[] {
+  return Array.isArray(value) &&
+    value.length === 4 &&
+    value.every((option) => typeof option === "string" && option.trim().length > 0) &&
+    new Set(value.map((option) => option.trim().toLowerCase())).size === 4;
 }
 
 function isValidCandidate(value: unknown): value is {

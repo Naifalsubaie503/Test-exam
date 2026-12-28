@@ -59,8 +59,21 @@ async function loadQuestions() {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Could not load the examination.');
-    if (!Array.isArray(payload.questions) || !payload.questions.length) {
-      throw new Error('The examination question bank is empty.');
+    if (
+      payload.examId !== examId ||
+      !Array.isArray(payload.questions) ||
+      payload.questions.length !== 100 ||
+      payload.questions.some((item,index) =>
+        item.position !== index + 1 ||
+        typeof item.question !== 'string' ||
+        !item.question.trim() ||
+        !Array.isArray(item.options) ||
+        item.options.length !== 4 ||
+        item.options.some(option => typeof option !== 'string' || !option.trim()) ||
+        new Set(item.options.map(option => option.trim().toLowerCase())).size !== 4
+      )
+    ) {
+      throw new Error('The examination bank is incomplete or invalid. Please contact the administrator.');
     }
     questions.push(...payload.questions);
     answers = new Array(questions.length).fill(null);
@@ -184,6 +197,28 @@ async function submitExam() {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Submission failed.');
+    if (
+      payload.submitted !== true ||
+      !Number.isInteger(payload.score) ||
+      payload.score < 0 ||
+      payload.score > 100 ||
+      !Number.isInteger(payload.correct) ||
+      payload.correct < 0 ||
+      payload.correct > questions.length ||
+      payload.total !== questions.length ||
+      typeof payload.passed !== 'boolean'
+    ) {
+      throw new Error('The server did not return a valid result. Contact the administrator before retrying.');
+    }
+    const passed = payload.passed;
+    document.getElementById('resultStatus').textContent = passed ? '✓' : '×';
+    document.getElementById('resultStatus').classList.toggle('failed', !passed);
+    document.getElementById('resultTitle').textContent = passed ? 'Examination passed' : 'Examination not passed';
+    document.getElementById('resultScore').textContent = `${payload.score}%`;
+    document.getElementById('resultCorrect').textContent = `${payload.correct} / ${payload.total} correct`;
+    document.getElementById('resultPassStatus').textContent = passed
+      ? 'PASS — the required score is 60%.'
+      : 'NOT PASS — the required score is 60%.';
     els.exam.hidden = true;
     els.result.hidden = false;
   } catch (error) {
