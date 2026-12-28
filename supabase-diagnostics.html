@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Supabase Connection Diagnostics</title>
+  <style>
+    :root { color-scheme:light; font-family:Arial,sans-serif; color:#1f2d36; background:#f3f6f7; }
+    body { max-width:820px; margin:0 auto; padding:24px 16px; }
+    main { padding:24px; background:white; border:1px solid #d6e0e5; border-radius:12px; }
+    h1 { margin-top:0; color:#17384f; }
+    p { line-height:1.5; }
+    button { padding:10px 16px; border:0; border-radius:7px; color:white; background:#17384f; font-size:15px; font-weight:bold; }
+    button:disabled { opacity:.6; }
+    ul { padding:0; list-style:none; }
+    li { margin:10px 0; padding:12px; border:1px solid #d6e0e5; border-radius:8px; }
+    .pass { color:#17613b; }
+    .fail { color:#a32929; }
+    .pending { color:#687985; }
+    code { overflow-wrap:anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Supabase connection diagnostics</h1>
+    <p>This page makes read-only checks using <code>config.js</code>. It never displays or logs credentials, reads question rows, accesses answer keys or student records, or changes database contents. The publishable key is sent only in Supabase request headers; never put a secret or service-role key in <code>config.js</code>.</p>
+    <button id="runChecks" type="button">Run diagnostics</button>
+    <ul id="results" aria-live="polite"></ul>
+  </main>
+  <script src="config.js"></script>
+  <script>
+    const resultList = document.getElementById('results');
+    const button = document.getElementById('runChecks');
+    const probes = [
+      ['REST API connection', 'rest'],
+      ['hse_scenario_questions table', 'scenario'],
+      ['hse_exam_questions table', 'general'],
+      ['Admin authentication endpoint', 'auth'],
+      ['hse-exam Edge Function', 'function']
+    ];
+
+    function showResult(name, status, detail) {
+      const item = resultList.querySelector(`[data-check="${name}"]`);
+      if (!item) return;
+      item.className = status.toLowerCase();
+      item.replaceChildren();
+      const heading = document.createElement('strong');
+      heading.textContent = `${status}: ${name}`;
+      const explanation = document.createElement('div');
+      explanation.textContent = detail;
+      item.append(heading, explanation);
+    }
+
+    async function request(url, key) {
+      return fetch(url, { method: 'GET', headers: { apikey: key } });
+    }
+
+    async function check(name, kind, baseUrl, key) {
+      let endpoint = baseUrl;
+      if (kind === 'rest') endpoint += '/rest/v1/';
+      if (kind === 'scenario') endpoint += '/rest/v1/hse_scenario_questions?select=position&limit=0';
+      if (kind === 'general') endpoint += '/rest/v1/hse_exam_questions?select=position&limit=0';
+      if (kind === 'auth') endpoint += '/auth/v1/settings';
+      if (kind === 'function') endpoint += '/functions/v1/hse-exam?action=diagnostic';
+
+      try {
+        const response = await request(endpoint, key);
+        if (kind === 'function') {
+          if (response.status === 405) {
+            showResult(name, 'PASS', 'The deployed function responded with HTTP 405 to a non-data diagnostic request, as expected.');
+          } else if (response.status === 404) {
+            showResult(name, 'FAIL', 'HTTP 404: the function route was not found. It may not be deployed.');
+          } else {
+            showResult(name, 'FAIL', `The endpoint responded with HTTP ${response.status}; deployment or runtime configuration could not be confirmed.`);
+          }
+          return;
+        }
+
+        if (response.ok) {
+          const description = kind === 'rest'
+            ? `HTTP ${response.status}: the Supabase REST API responded.`
+            : kind === 'auth'
+              ? `HTTP ${response.status}: the authentication endpoint responded. This does not attempt a login.`
+              : `HTTP ${response.status}: the table exists and is queryable. The request asks for zero rows.`;
+          showResult(name, 'PASS', description);
+          return;
+        }
+
+        if ((kind === 'scenario' || kind === 'general') && response.status === 404) {
+          let missing = false;
+          try {
+            const error = await response.json();
+            missing = error.code === 'PGRST205' || error.code === '42P01';
+          } catch {}
+          showResult(name, 'FAIL', missing
+            ? `HTTP 404: ${name} was not found in the REST schema cache.`
+            : 'HTTP 404: the request returned not found; table availability could not be confirmed.');
+          return;
+        }
+
+        showResult(name, 'FAIL', `HTTP ${response.status}: the endpoint did not allow this check; table or service availability could not be confirmed.`);
+      } catch {
+        showResult(name, 'FAIL', 'No HTTP response. Check device network access, DNS, and browser cross-origin access, then try again.');
+      }
+    }
+
+    button.addEventListener('click', async () => {
+      resultList.replaceChildren();
+      button.disabled = true;
+      const config = window.HSE_CONFIG || {};
+      const baseUrl = String(config.supabaseUrl || '').replace(/\/+$/, '');
+      const key = String(config.supabaseAnonKey || '');
+
+      if (!baseUrl || !key) {
+        showResult('Configuration', 'FAIL', 'config.js is missing the Supabase project URL or publishable key.');
+        button.disabled = false;
+        return;
+      }
+
+      resultList.replaceChildren(...probes.map(([name]) => {
+        const item = document.createElement('li');
+        item.className = 'pending';
+        item.dataset.check = name;
+        item.textContent = `RUNNING: ${name}`;
+        return item;
+      }));
+      await Promise.all(probes.map(([name, kind]) => check(name, kind, baseUrl, key)));
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>
