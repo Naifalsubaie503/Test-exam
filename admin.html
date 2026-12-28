@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HSE Examination — Administration</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .admin-shell { max-width:1120px; margin:auto; padding:24px 20px 50px; }
+    .admin-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .admin-grid { display:grid; grid-template-columns:280px 1fr; gap:18px; }
+    .admin-panel { background:white; border:1px solid var(--line); border-radius:12px; padding:18px; }
+    .admin-panel label { display:block; margin:12px 0; font-size:12px; font-weight:bold; color:#52626c; }
+    .admin-panel input { font-size:13px; }
+    .admin-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+    .stat { padding:14px; border-radius:9px; background:#edf3f5; }
+    .stat strong,.stat span { display:block; }
+    .stat strong { color:var(--navy); font-size:24px; }
+    .stat span { color:var(--muted); font-size:11px; }
+    .table-wrap { overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { padding:10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+    th { color:var(--muted); font-size:11px; text-transform:uppercase; }
+    .pass { color:var(--success); font-weight:bold; }
+    .fail { color:var(--danger); font-weight:bold; }
+    .hidden { display:none!important; }
+    textarea { width:100%; min-height:180px; border:1px solid #bccbd3; border-radius:8px; padding:10px; font:inherit; }
+    .admin-message { min-height:20px; color:var(--danger); font-size:12px; }
+    @media(max-width:800px){.admin-grid{grid-template-columns:1fr}.stats-row{grid-template-columns:1fr 1fr}.admin-head{align-items:flex-start;gap:10px}.admin-head{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="admin-shell">
+    <div class="admin-head">
+      <div><p class="eyebrow">HSE Examination</p><h1>Administration</h1></div>
+      <a class="secondary" href="./" style="text-decoration:none">Open student page</a>
+    </div>
+
+    <section id="loginPanel" class="admin-panel" style="max-width:420px">
+      <h2>Administrator login</h2>
+      <label>Supabase email<input id="adminEmail" type="email"></label>
+      <label>Password<input id="adminPassword" type="password"></label>
+      <button id="loginBtn" class="primary">Sign in</button>
+      <p id="loginMessage" class="admin-message"></p>
+    </section>
+
+    <section id="adminDashboard" class="hidden">
+      <div class="admin-grid">
+        <aside class="admin-panel">
+          <h3>Supabase connection</h3>
+          <label>Project URL<input id="supabaseUrl" placeholder="https://example.supabase.co"></label>
+          <label>Anon public key<input id="supabaseKey" type="password"></label>
+          <button id="saveConfigBtn" class="secondary">Save connection</button>
+          <hr>
+          <h3>Question bank</h3>
+          <label>Upload HTML or JSON<input id="questionFile" type="file" accept=".html,.htm,.json"></label>
+          <textarea id="questionJson" placeholder='Optional JSON array: [{"section":"HSE","question":"...","options":["A","B","C","D"],"answer":0}]'></textarea>
+          <button id="importBtn" class="secondary">Import questions</button>
+          <button id="clearBtn" class="secondary" style="margin-top:8px">Use demo questions</button>
+          <p id="adminMessage" class="admin-message"></p>
+        </aside>
+        <section>
+          <div class="stats-row">
+            <div class="stat"><strong id="statAttempts">0</strong><span>Attempts</span></div>
+            <div class="stat"><strong id="statPass">0</strong><span>Passed</span></div>
+            <div class="stat"><strong id="statAverage">0%</strong><span>Average score</span></div>
+            <div class="stat"><strong id="statBank">0</strong><span>Question bank</span></div>
+          </div>
+          <div class="admin-panel table-wrap">
+            <div class="admin-actions" style="margin-bottom:10px">
+              <button id="refreshBtn" class="secondary">Refresh</button>
+              <button id="exportBtn" class="secondary">Export CSV</button>
+              <button id="signOutBtn" class="secondary">Sign out</button>
+            </div>
+            <table>
+              <thead><tr><th>Name</th><th>ID</th><th>Department</th><th>Score</th><th>Correct</th><th>Result</th><th>Submitted</th></tr></thead>
+              <tbody id="submissionRows"><tr><td colspan="7">No submissions loaded</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>

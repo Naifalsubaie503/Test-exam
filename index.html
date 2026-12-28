@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HSE Professional Examination</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">HSE</div>
+        <div>
+          <strong>Professional HSE Examination</strong>
+          <span>Construction Safety</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="welcomeView" class="view">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">Certified Practice Assessment</p>
+            <h1>Test your construction HSE knowledge</h1>
+            <p class="hero-text">Complete the multiple-choice examination and submit your answers securely.</p>
+          </div>
+          <div class="hero-metrics">
+            <div><strong id="totalQuestions">100</strong><span>Questions</span></div>
+            <div><strong>70%</strong><span>Pass mark</span></div>
+          </div>
+        </div>
+
+        <form id="studentForm" class="card form-card">
+          <h2>Candidate information</h2>
+          <div class="field-grid">
+            <label>Full name
+              <input id="studentName" required maxlength="100" autocomplete="name" placeholder="Enter your full name">
+            </label>
+            <label>Employee / student ID
+              <input id="studentId" required maxlength="100" autocomplete="off" placeholder="Enter your ID">
+            </label>
+            <label>Department / company
+              <input id="studentDept" maxlength="100" autocomplete="organization" placeholder="Optional">
+            </label>
+            <label>Email
+              <input id="studentEmail" type="email" maxlength="150" autocomplete="email" placeholder="Optional">
+            </label>
+          </div>
+          <label class="consent">
+            <input id="consentCheck" type="checkbox" required>
+            I confirm that I will complete this examination independently.
+          </label>
+          <button class="primary" type="submit">Begin examination</button>
+          <p id="startMessage" class="message"></p>
+        </form>
+      </section>
+
+      <section id="examView" class="view" hidden>
+        <aside class="exam-sidebar">
+          <div class="progress-card">
+            <div class="progress-label"><span>Progress</span><strong id="progressValue">0%</strong></div>
+            <div class="progress-track"><div id="progressBar"></div></div>
+          </div>
+          <div class="question-map" id="questionMap"></div>
+        </aside>
+        <article class="exam-content">
+          <div class="question-meta">
+            <span id="questionSection"></span>
+            <span id="questionNumber"></span>
+          </div>
+          <h2 id="questionText"></h2>
+          <div id="options" class="options"></div>
+          <div class="exam-actions">
+            <button id="prevBtn" class="secondary" type="button">Previous</button>
+            <button id="nextBtn" class="primary" type="button">Next</button>
+          </div>
+        </article>
+      </section>
+
+      <section id="resultView" class="view" hidden>
+        <div class="result-card card">
+          <div id="resultStatus" class="result-status"></div>
+          <p class="eyebrow">Examination submitted</p>
+          <h1 id="resultTitle">Thank you</h1>
+          <div class="result-score">
+            <strong id="resultScore">0%</strong>
+            <span id="resultCorrect">0 of 0 correct</span>
+          </div>
+          <div id="resultDetails" class="result-details"></div>
+          <button id="reviewBtn" class="secondary" type="button">Review answers</button>
+        </div>
+        <article id="reviewView" class="review-card card" hidden></article>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
