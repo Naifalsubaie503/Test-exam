@@ -28,3 +28,5 @@ Students do not need accounts. Their submissions are inserted through the anonym
 ## GitHub Pages
 
 Enable Pages for this repository and select `main` as the branch and `/ (root)` as the folder.
+
+When a custom domain is configured, use `construction-exam.com` as the CNAME target after DNS records have been verified.
