@@ -1,0 +1,2 @@
+[functions.hse-exam]
+verify_jwt = false

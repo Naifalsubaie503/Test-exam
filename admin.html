@@ -49,15 +49,13 @@
       <div class="admin-grid">
         <aside class="admin-panel">
           <h3>Supabase connection</h3>
-          <label>Project URL<input id="supabaseUrl" placeholder="https://example.supabase.co"></label>
-          <label>Anon public key<input id="supabaseKey" type="password"></label>
-          <button id="saveConfigBtn" class="secondary">Save connection</button>
+          <p>Project URL and public anon/publishable key are loaded from <code>config.js</code>. Never add the service_role key here.</p>
+          <p id="connectionStatus" class="admin-message" role="status"></p>
           <hr>
           <h3>Question bank</h3>
           <label>Upload HTML or JSON<input id="questionFile" type="file" accept=".html,.htm,.json"></label>
           <textarea id="questionJson" placeholder='Optional JSON array: [{"section":"HSE","question":"...","options":["A","B","C","D"],"answer":0}]'></textarea>
           <button id="importBtn" class="secondary">Import questions</button>
-          <button id="clearBtn" class="secondary" style="margin-top:8px">Use demo questions</button>
           <p id="adminMessage" class="admin-message"></p>
         </aside>
         <section>
@@ -82,6 +80,7 @@
       </div>
     </section>
   </main>
+  <script src="config.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

@@ -27,7 +27,7 @@
             <p class="hero-text">Complete the multiple-choice examination and submit your answers securely.</p>
           </div>
           <div class="hero-metrics">
-            <div><strong id="totalQuestions">100</strong><span>Questions</span></div>
+            <div><strong id="totalQuestions">—</strong><span>Questions</span></div>
             <div><strong>70%</strong><span>Pass mark</span></div>
           </div>
         </div>
@@ -53,7 +53,7 @@
             I confirm that I will complete this examination independently.
           </label>
           <button class="primary" type="submit">Begin examination</button>
-          <p id="startMessage" class="message"></p>
+          <p id="startMessage" class="message" role="status"></p>
         </form>
       </section>
 
@@ -72,6 +72,7 @@
           </div>
           <h2 id="questionText"></h2>
           <div id="options" class="options"></div>
+          <p id="examMessage" class="message" role="status"></p>
           <div class="exam-actions">
             <button id="prevBtn" class="secondary" type="button">Previous</button>
             <button id="nextBtn" class="primary" type="button">Next</button>
@@ -81,20 +82,15 @@
 
       <section id="resultView" class="view" hidden>
         <div class="result-card card">
-          <div id="resultStatus" class="result-status"></div>
+          <div id="resultStatus" class="result-status">✓</div>
           <p class="eyebrow">Examination submitted</p>
-          <h1 id="resultTitle">Thank you</h1>
-          <div class="result-score">
-            <strong id="resultScore">0%</strong>
-            <span id="resultCorrect">0 of 0 correct</span>
-          </div>
-          <div id="resultDetails" class="result-details"></div>
-          <button id="reviewBtn" class="secondary" type="button">Review answers</button>
+          <h1 id="resultTitle">Submission received</h1>
+          <p>Your answers were submitted. Contact the administrator for your result.</p>
         </div>
-        <article id="reviewView" class="review-card card" hidden></article>
       </section>
     </main>
   </div>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

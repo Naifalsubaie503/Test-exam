@@ -1,35 +1,36 @@
 # HSE Professional Examination
 
-A static multiple-choice examination for students, suitable for GitHub Pages.
+The static student and administrator pages are hosted on GitHub Pages. Examination answers, scoring, and result records are handled by a Supabase Edge Function; answer keys and submissions are not available to the public browser.
 
-## Student page
+## Safe Supabase setup
 
-Open `index.html` for the examination. It includes candidate details, question navigation, progress tracking, answer review and pass/fail scoring.
+1. Create a Supabase project and run `supabase-schema.sql` in its SQL Editor. The migration preserves any existing rows in the earlier `hse_questions` and `hse_submissions` tables, copies the previous question bank into public question text/options plus protected answer keys, and removes the prototype's permissive policies.
+2. Deploy the Edge Function from the repository root with the Supabase CLI:
 
-## Import the supplied 100 questions
+   ```sh
+   supabase login
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase functions deploy hse-exam
+   ```
 
-1. Open `admin.html`.
-2. Upload `General_Construction_HSE_Interview_Guide.html`.
-3. The importer converts each interview answer into the correct choice and creates three distractors from other answers.
-4. Save the Supabase connection and sign in to publish the questions to all student devices.
+   The function reads `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from its server environment. If the service-role secret is not present in Edge Function secrets, set it in the Supabase Dashboard under **Edge Functions → Secrets**. Never put it in `config.js`, browser storage, GitHub, or any public file.
+3. In `config.js`, set the Supabase **Project URL** and **anon/publishable key**. These two values are public client configuration; database RLS and the Edge Function enforce access. Never substitute a service-role key.
+4. In Supabase **Authentication → Users**, create the administrator login. Then copy that user's UUID and register that UUID in the SQL Editor:
 
-The uploaded HTML can also be exported from the browser as JSON.
+   ```sql
+   insert into public.hse_admins (user_id)
+   select id from auth.users where email = 'admin@example.com'
+   on conflict (user_id) do nothing;
+   ```
 
-## Supabase setup
+   Only users registered in `hse_admins` can read all results or publish questions. Do not share the administrator password.
+5. Open `/admin.html`, sign in, and upload the existing 100-question HTML guide to publish it. The question wording is retained; the browser receives only question text and options, while correct-answer indices are stored separately.
 
-1. Create a Supabase project.
-2. Run `supabase-schema.sql` in the SQL Editor.
-3. Enable Email authentication and create an administrator user.
-4. Open `admin.html`, enter the Project URL and Anon public key, then sign in.
-5. Upload the HTML and import it. The question bank becomes available publicly, while submissions remain visible only to authenticated administrators.
-
-Students do not need accounts. Their submissions are inserted through the anonymous public key.
+Students can open the examination without accounts. Their browser sends answers to the Edge Function and receives only a submission receipt; only registered administrators can retrieve results.
 
 ## GitHub Pages
 
-Enable Pages for this repository and select `main` as the branch and `/ (root)` as the folder.
+GitHub Pages should use `main` and `/ (root)`.
 
-The student and administration pages use the free GitHub Pages URLs:
-
-- Student: `https://naifalsubaie503.github.io/Test-exam/`
-- Administration: `https://naifalsubaie503.github.io/Test-exam/admin.html`
+- Student page: `https://naifalsubaie503.github.io/Test-exam/`
+- Admin page: `https://naifalsubaie503.github.io/Test-exam/admin.html`
