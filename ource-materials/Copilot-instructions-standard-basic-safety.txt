@@ -1,0 +1,41 @@
+COPILOT TASK — STANDARD BASIC SAFETY BANK
+
+Use the attached file:
+standard-basic-safety-100-questions.json
+
+This is a separate bank named STANDARD BASIC SAFETY. It must remain completely separate from:
+1. GENERAL CONSTRUCTION HSE
+2. CONSTRUCTION HSE SCENARIO-BASED
+
+IMPORTANT CONTENT FORMAT:
+- This bank uses direct question-and-answer format exactly like the supplied reference images.
+- Each record has an English question, an English technical answer, an Arabic explanation, a difficulty level, a section, and technical references.
+- It is NOT multiple-choice. Do not add A/B/C/D options or convert answers into MCQs.
+- Preserve the supplied question wording and answers. Do not generate replacements or merge questions from the other two banks.
+
+BANK SETTINGS:
+- 100 total questions, IDs Q001–Q100.
+- 40 Basic, 40 Intermediate, 20 Advanced.
+- Each attempt displays 25 randomly selected eligible questions.
+- No duplicate question within one attempt.
+- Pass mark: 60% (15 correct out of 25).
+- No per-attempt difficulty quota is specified.
+- Preserve the existing candidate history rules defined in the JSON metadata:
+  correctly answered questions are excluded from future attempts; incorrect questions remain eligible; attempt history is preserved; when fewer than 25 eligible questions remain, prevent a new attempt and show the remaining eligible count.
+
+TECHNICAL TASK:
+1. Inspect the current STANDARD BASIC SAFETY schema, importer, frontend display, scoring, and Supabase table design.
+2. Check whether the current MCQ-oriented importer can support this direct Q&A bank without data loss or incorrect rendering.
+3. If it cannot, propose the smallest safe dedicated schema/adapter for this bank only. Do not alter the General or Scenario bank formats.
+4. Validate all 100 IDs, question/answer fields, Arabic explanations, difficulty counts, references, and duplicate IDs.
+5. Report any technical or content validation errors precisely.
+
+SAFETY / CHANGE CONTROL:
+- Work only on branch hse-exam-review.
+- Do not change main.
+- Do not commit, push, merge, or deploy.
+- Do not insert, delete, or update Supabase production records.
+- Do not run SQL or change RLS/policies.
+- First return the compatibility report and exact minimal implementation plan. Wait for approval before modifying code or database.
+
+Do not claim the bank is imported or deployed. The attached JSON is the prepared source content.
