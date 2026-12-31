@@ -1,0 +1,2521 @@
+{
+  "bankId": "standard-basic-safety",
+  "bankName": "STANDARD BASIC SAFETY",
+  "version": "1.1-draft-mcq",
+  "status": "technical_review_required",
+  "format": "multiple_choice",
+  "language": {
+    "question": "en",
+    "answer": "en",
+    "arabicExplanation": "ar"
+  },
+  "totalQuestions": 100,
+  "questionsPerAttempt": 25,
+  "attemptSelection": "random_without_duplicate_questions_within_an_attempt",
+  "passMarkPercent": 60,
+  "passMarkPerAttempt": "15 correct answers out of 25",
+  "difficultyDistribution": {
+    "basic": 40,
+    "intermediate": 40,
+    "advanced": 20
+  },
+  "difficultyQuotaPerAttempt": null,
+  "attemptHistoryRules": {
+    "correctlyAnsweredQuestionsExcludedFromFutureAttempts": true,
+    "incorrectlyAnsweredQuestionsRemainEligible": true,
+    "preserveAttemptHistory": true,
+    "ifEligibleQuestionsBelowAttemptSize": "block_new_attempt_and_show_remaining_eligible_question_count"
+  },
+  "contentRules": {
+    "multipleChoiceOptions": true,
+    "useDirectEnglishQuestionsAndAnswers": false,
+    "arabicExplanationRequired": true,
+    "technicalReferenceRequired": true,
+    "keepSeparateFrom": [
+      "GENERAL CONSTRUCTION HSE",
+      "CONSTRUCTION HSE SCENARIO-BASED"
+    ],
+    "oneCorrectOptionRequired": true,
+    "threePlausibleDistractorsRequired": true,
+    "preserveOriginalQuestionAnswerExplanationAndReferences": true
+  },
+  "jurisdictionNote": "Several technical references use OSHA/NIOSH/NFPA/IEC sources as recognized technical references. They are not a statement that United States requirements automatically govern the Saudi project. Applicable Saudi regulations, Saudi Aramco requirements, client standards, approved project procedures, and manufacturer instructions take precedence where applicable.",
+  "questions": [
+    {
+      "id": "Q001",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is workplace safety?",
+      "options": [
+        "Workplace safety is the process of responding to accidents after they happen, without assessing hazards beforehand.",
+        "Workplace safety is the condition in which hazards are identified and risks are controlled to prevent injury, ill health, damage, and loss.",
+        "Workplace safety is limited to providing personal protective equipment to every worker.",
+        "Workplace safety is the absence of all work activities that involve any level of risk."
+      ],
+      "answer": 1,
+      "answerText": "Workplace safety is the condition in which hazards are identified and risks are controlled to prevent injury, ill health, damage, and loss.",
+      "arabicExplanation": "السلامة المهنية تعني تحديد مصادر الخطر والسيطرة على المخاطر لحماية العاملين والممتلكات والبيئة.",
+      "references": [
+        {
+          "title": "OSHA Construction Safety and Health Regulations",
+          "standard": "29 CFR 1926.20(b)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.20"
+        },
+        {
+          "title": "ISO 45001 Occupational Health and Safety Management Systems",
+          "standard": "ISO 45001:2018",
+          "url": "https://www.iso.org/standard/63787.html"
+        }
+      ]
+    },
+    {
+      "id": "Q002",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is a hazard?",
+      "options": [
+        "A hazard is a source, situation, or activity with the potential to cause injury, ill health, damage, or other loss.",
+        "A hazard is the likelihood that a worker will be injured by a specific event.",
+        "A hazard is the financial cost resulting from an incident after it occurs.",
+        "A hazard is a control measure used to eliminate exposure to dangerous conditions."
+      ],
+      "answer": 0,
+      "answerText": "A hazard is a source, situation, or activity with the potential to cause injury, ill health, damage, or other loss.",
+      "arabicExplanation": "الخطر هو مصدر أو حالة أو نشاط يمكن أن يتسبب في إصابة أو مرض أو ضرر.",
+      "references": [
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        },
+        {
+          "title": "ISO 45001 Occupational Health and Safety Management Systems",
+          "standard": "ISO 45001:2018",
+          "url": "https://www.iso.org/standard/63787.html"
+        }
+      ]
+    },
+    {
+      "id": "Q003",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is risk?",
+      "options": [
+        "Risk is the number of hazards recorded during a workplace inspection.",
+        "Risk is the severity of an injury without considering how likely it is to occur.",
+        "Risk is the amount of time a worker spends performing a task.",
+        "Risk is the combination of the likelihood of a harmful event and the severity of its possible consequences."
+      ],
+      "answer": 3,
+      "answerText": "Risk is the combination of the likelihood of a harmful event and the severity of its possible consequences.",
+      "arabicExplanation": "المخاطرة تجمع بين احتمال وقوع الحدث وشدة العواقب المحتملة.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        },
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        }
+      ]
+    },
+    {
+      "id": "Q004",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is the difference between an accident, an incident, and a near miss?",
+      "options": [
+        "An accident causes no harm, an incident always causes a fatality, and a near miss causes property damage.",
+        "An accident is a planned event, an incident is a routine task, and a near miss is a hazard found before work.",
+        "An accident is an unplanned event that causes harm or damage. An incident is an unplanned work-related event. A near miss is an event that caused no harm but had the potential to do so.",
+        "An accident and a near miss both require actual injury, while an incident refers only to equipment failure."
+      ],
+      "answer": 2,
+      "answerText": "An accident is an unplanned event that causes harm or damage. An incident is an unplanned work-related event. A near miss is an event that caused no harm but had the potential to do so.",
+      "arabicExplanation": "الحادث Accident نتج عنه ضرر، أما Incident فهو حدث غير مخطط، والـ Near Miss لم ينتج عنه ضرر رغم احتمالية حدوثه.",
+      "references": [
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        },
+        {
+          "title": "ISO 45001 Occupational Health and Safety Management Systems",
+          "standard": "ISO 45001:2018",
+          "url": "https://www.iso.org/standard/63787.html"
+        }
+      ]
+    },
+    {
+      "id": "Q005",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is the difference between an unsafe act and an unsafe condition?",
+      "options": [
+        "An unsafe act is a defective physical condition, while an unsafe condition is a worker deliberately ignoring a rule.",
+        "An unsafe act is a person's action that departs from a safe requirement. An unsafe condition is a hazardous physical or environmental condition in the workplace.",
+        "An unsafe act is any activity that causes an injury, while an unsafe condition is an event with no consequences.",
+        "An unsafe act refers only to equipment failure, while an unsafe condition refers only to poor worker attitude."
+      ],
+      "answer": 1,
+      "answerText": "An unsafe act is a person's action that departs from a safe requirement. An unsafe condition is a hazardous physical or environmental condition in the workplace.",
+      "arabicExplanation": "التصرف غير الآمن مرتبط بسلوك الشخص، أما الحالة غير الآمنة فهي عيب أو وضع خطير في بيئة العمل أو المعدة.",
+      "references": [
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q006",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is Risk Assessment?",
+      "options": [
+        "Risk Assessment is the systematic process of identifying hazards, evaluating risks, selecting controls, and reviewing whether the controls are effective.",
+        "Risk Assessment is the process of investigating an incident only after an injury has occurred.",
+        "Risk Assessment is a checklist that records PPE issued to workers without evaluating hazards.",
+        "Risk Assessment is the process of assigning blame to the person closest to an unsafe event."
+      ],
+      "answer": 0,
+      "answerText": "Risk Assessment is the systematic process of identifying hazards, evaluating risks, selecting controls, and reviewing whether the controls are effective.",
+      "arabicExplanation": "تقييم المخاطر عملية منظمة تشمل تحديد الأخطار وتقييم المخاطر واختيار وسائل التحكم ومراجعة فعاليتها.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        },
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        }
+      ]
+    },
+    {
+      "id": "Q007",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is a Job Safety Analysis (JSA)?",
+      "options": [
+        "A JSA is a general company policy that does not consider the steps of an individual task.",
+        "A JSA is a record of workers’ attendance at a toolbox talk.",
+        "A JSA is an equipment certificate confirming that a machine is fit for service.",
+        "A JSA is a task-focused method that breaks a job into steps, identifies the hazards in each step, and specifies the required controls."
+      ],
+      "answer": 3,
+      "answerText": "A JSA is a task-focused method that breaks a job into steps, identifies the hazards in each step, and specifies the required controls.",
+      "arabicExplanation": "تحليل سلامة العمل يقسم المهمة إلى خطوات، ثم يحدد مخاطر كل خطوة وإجراءات التحكم المناسبة.",
+      "references": [
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q008",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is the difference between Risk Assessment and JSA?",
+      "options": [
+        "Risk Assessment focuses only on individual job steps, while a JSA evaluates the entire site management system.",
+        "Risk Assessment and JSA are identical documents and neither needs to identify task steps.",
+        "Risk Assessment evaluates risks associated with a workplace, activity, or process. A JSA focuses on the steps of a specific job and the hazards and controls for each step.",
+        "A JSA is used only after an incident, while Risk Assessment is used only for environmental issues."
+      ],
+      "answer": 2,
+      "answerText": "Risk Assessment evaluates risks associated with a workplace, activity, or process. A JSA focuses on the steps of a specific job and the hazards and controls for each step.",
+      "arabicExplanation": "تقييم المخاطر أوسع نطاقاً وقد يغطي نشاطاً أو منطقة كاملة، بينما JSA يركز على خطوات مهمة محددة.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        },
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        }
+      ]
+    },
+    {
+      "id": "Q009",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is the correct order of the Hierarchy of Controls?",
+      "options": [
+        "PPE, Administrative Controls, Engineering Controls, Substitution, and Elimination.",
+        "Elimination, Substitution, Engineering Controls, Administrative Controls, and Personal Protective Equipment (PPE).",
+        "Substitution, Elimination, PPE, Administrative Controls, and Engineering Controls.",
+        "Elimination, Engineering Controls, Substitution, PPE, and Administrative Controls."
+      ],
+      "answer": 1,
+      "answerText": "Elimination, Substitution, Engineering Controls, Administrative Controls, and Personal Protective Equipment (PPE).",
+      "arabicExplanation": "الترتيب من الأكثر فاعلية إلى الأقل هو الإزالة، الاستبدال، الضوابط الهندسية، الضوابط الإدارية، ثم معدات الوقاية الشخصية.",
+      "references": [
+        {
+          "title": "NIOSH Hierarchy of Controls",
+          "standard": "NIOSH – Hierarchy of Controls",
+          "url": "https://www.cdc.gov/niosh/hierarchy-of-controls/about/"
+        }
+      ]
+    },
+    {
+      "id": "Q010",
+      "section": "Section 01 — Safety Fundamentals",
+      "difficulty": "basic",
+      "question": "What is residual risk?",
+      "options": [
+        "Residual risk is the level of risk that remains after the selected control measures have been implemented.",
+        "Residual risk is the original risk level before any control measures are selected.",
+        "Residual risk is the risk transferred to another company and therefore no longer needs review.",
+        "Residual risk is the number of control measures listed in the risk assessment."
+      ],
+      "answer": 0,
+      "answerText": "Residual risk is the level of risk that remains after the selected control measures have been implemented.",
+      "arabicExplanation": "المخاطر المتبقية هي مستوى الخطر الذي يبقى بعد تطبيق إجراءات التحكم.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        }
+      ]
+    },
+    {
+      "id": "Q011",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is ALARP?",
+      "options": [
+        "ALARP means eliminating every conceivable risk regardless of feasibility or proportionality.",
+        "ALARP means accepting a risk whenever the activity is commercially necessary.",
+        "ALARP means reducing risk only when the control has no cost or operational impact.",
+        "ALARP means As Low As Reasonably Practicable: reducing risk as far as reasonably practicable after considering suitable controls and the balance of effort, time, and cost."
+      ],
+      "answer": 3,
+      "answerText": "ALARP means As Low As Reasonably Practicable: reducing risk as far as reasonably practicable after considering suitable controls and the balance of effort, time, and cost.",
+      "arabicExplanation": "يعني خفض المخاطر إلى أدنى مستوى يمكن تحقيقه عملياً بصورة معقولة، مع مراعاة وسائل التحكم والجهد والوقت والتكلفة.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q012",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is a Permit to Work (PTW)?",
+      "options": [
+        "A PTW is a training certificate that permanently authorizes a worker to perform any task.",
+        "A PTW is an equipment inspection checklist completed after the work is finished.",
+        "A PTW is a formal written authorization that defines the work, location, time, hazards, precautions, and responsible persons before specified work begins.",
+        "A PTW is a verbal instruction that replaces task risk assessment and site approvals."
+      ],
+      "answer": 2,
+      "answerText": "A PTW is a formal written authorization that defines the work, location, time, hazards, precautions, and responsible persons before specified work begins.",
+      "arabicExplanation": "تصريح العمل موافقة رسمية مكتوبة تحدد المهمة والموقع والمدة والمخاطر والاحتياطات والأشخاص المسؤولين قبل بدء الأعمال المحددة.",
+      "references": [
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q013",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What are common types of work permits?",
+      "options": [
+        "Common permits include annual leave, vehicle registration, payroll approval, and visitor access permits.",
+        "Common permit types include Hot Work, Cold Work, Confined Space Entry, Excavation, Electrical Work or Isolation, and Line-Breaking permits. The exact permit categories depend on the site procedure.",
+        "Common permits include only Hot Work and Cold Work; all other activities are covered automatically.",
+        "Common permits are determined solely by the worker’s job title and do not depend on the activity."
+      ],
+      "answer": 1,
+      "answerText": "Common permit types include Hot Work, Cold Work, Confined Space Entry, Excavation, Electrical Work or Isolation, and Line-Breaking permits. The exact permit categories depend on the site procedure.",
+      "arabicExplanation": "من الأنواع الشائعة: الأعمال الساخنة والباردة، دخول الأماكن المحصورة، الحفر، الأعمال الكهربائية أو العزل، وفتح الخطوط. التصنيفات النهائية تعتمد على نظام الموقع.",
+      "references": [
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q014",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is the role of a Permit Issuer?",
+      "options": [
+        "The Permit Issuer is the authorized person who verifies the work scope, location, hazards, precautions, and required approvals before issuing the permit.",
+        "The Permit Issuer performs the task and accepts all operational responsibility on behalf of the work team.",
+        "The Permit Issuer issues permits without checking hazards, precautions, or required approvals.",
+        "The Permit Issuer is any worker who signs the toolbox talk attendance sheet."
+      ],
+      "answer": 0,
+      "answerText": "The Permit Issuer is the authorized person who verifies the work scope, location, hazards, precautions, and required approvals before issuing the permit.",
+      "arabicExplanation": "مُصدر التصريح هو الشخص المخول الذي يتحقق من نطاق العمل والموقع والمخاطر والاحتياطات والموافقات المطلوبة قبل إصدار التصريح.",
+      "references": [
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q015",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is the role of a Permit Receiver?",
+      "options": [
+        "The Permit Receiver prepares the permit approval on behalf of the issuer and changes its scope as needed.",
+        "The Permit Receiver checks only the permit expiry date and does not brief the work team.",
+        "The Permit Receiver is responsible for authorizing unrelated work outside the approved permit scope.",
+        "The Permit Receiver is the authorized person who accepts the permit, communicates its conditions to the work team, and ensures the job is carried out within the approved scope and precautions."
+      ],
+      "answer": 3,
+      "answerText": "The Permit Receiver is the authorized person who accepts the permit, communicates its conditions to the work team, and ensures the job is carried out within the approved scope and precautions.",
+      "arabicExplanation": "مستلم التصريح هو الشخص المخول الذي يستلم التصريح ويشرح شروطه للفريق ويتأكد من تنفيذ العمل ضمن النطاق والاحتياطات المعتمدة.",
+      "references": [
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q016",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is a Toolbox Talk (TBT)?",
+      "options": [
+        "A TBT is a formal annual audit of the company safety management system.",
+        "A TBT is an equipment-specific maintenance record completed by the operator.",
+        "A Toolbox Talk is a short, task-specific safety briefing that explains the work activity, hazards, controls, and worker responsibilities before work starts.",
+        "A TBT is a meeting held only after an incident to determine disciplinary action."
+      ],
+      "answer": 2,
+      "answerText": "A Toolbox Talk is a short, task-specific safety briefing that explains the work activity, hazards, controls, and worker responsibilities before work starts.",
+      "arabicExplanation": "اجتماع توعوي قصير قبل العمل يشرح النشاط ومخاطره وإجراءات التحكم ومسؤوليات العاملين.",
+      "references": [
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q017",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What does Stop Work Authority mean?",
+      "options": [
+        "Stop Work Authority may be used only by senior managers after an incident has occurred.",
+        "Stop Work Authority is the authority and responsibility to stop work when an unsafe act, condition, or uncontrolled risk is identified.",
+        "Stop Work Authority means continuing work while reporting unsafe conditions at the end of the shift.",
+        "Stop Work Authority allows workers to stop only activities that have already caused an injury."
+      ],
+      "answer": 1,
+      "answerText": "Stop Work Authority is the authority and responsibility to stop work when an unsafe act, condition, or uncontrolled risk is identified.",
+      "arabicExplanation": "صلاحية إيقاف العمل تعني حق ومسؤولية إيقاف النشاط عند اكتشاف تصرف أو حالة غير آمنة أو خطر غير مسيطر عليه.",
+      "references": [
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        },
+        {
+          "title": "OSHA Safety Training and Education",
+          "standard": "29 CFR 1926.21(b)(2)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21"
+        }
+      ]
+    },
+    {
+      "id": "Q018",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "How are Safe Man-Hours calculated?",
+      "options": [
+        "Safe Man-Hours are calculated by adding the actual hours worked by all personnel during the period being reported, in accordance with the site's reporting definition.",
+        "Safe Man-Hours are calculated by multiplying the number of incidents by the number of workers.",
+        "Safe Man-Hours count only the hours worked by HSE personnel during the reporting period.",
+        "Safe Man-Hours are the scheduled project hours, including hours when no personnel worked."
+      ],
+      "answer": 0,
+      "answerText": "Safe Man-Hours are calculated by adding the actual hours worked by all personnel during the period being reported, in accordance with the site's reporting definition.",
+      "arabicExplanation": "تحسب ساعات العمل الآمنة بجمع ساعات العمل الفعلية لجميع العاملين خلال الفترة المحددة، وفق تعريف وإجراء التقارير المعتمد بالمشروع.",
+      "references": [
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q019",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is a safety inspection?",
+      "options": [
+        "A safety inspection is a formal financial review of project costs and contractor invoices.",
+        "A safety inspection is a review of safety policies only, without checking the worksite or equipment.",
+        "A safety inspection is an investigation conducted only after a serious injury or fatality.",
+        "A safety inspection is a planned or routine check of the workplace, equipment, tools, and work practices to identify unsafe conditions and verify that required controls are in place."
+      ],
+      "answer": 3,
+      "answerText": "A safety inspection is a planned or routine check of the workplace, equipment, tools, and work practices to identify unsafe conditions and verify that required controls are in place.",
+      "arabicExplanation": "فحص السلامة هو مراجعة للموقع والمعدات والأدوات وممارسات العمل لاكتشاف الحالات غير الآمنة والتحقق من تطبيق الضوابط.",
+      "references": [
+        {
+          "title": "OSHA Construction Safety and Health Regulations",
+          "standard": "29 CFR 1926.20(b)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.20"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q020",
+      "section": "Section 02 — Safety Management & Work Control",
+      "difficulty": "basic",
+      "question": "What is a safety audit?",
+      "options": [
+        "A safety audit is a quick visual check of one work area with no review of records or procedures.",
+        "A safety audit is the daily issue of PPE to employees and the recording of sizes.",
+        "A safety audit is a systematic examination of a safety management system, procedures, records, and implementation evidence against defined requirements.",
+        "A safety audit is a test of individual workers’ technical knowledge only."
+      ],
+      "answer": 2,
+      "answerText": "A safety audit is a systematic examination of a safety management system, procedures, records, and implementation evidence against defined requirements.",
+      "arabicExplanation": "تدقيق السلامة مراجعة منهجية لنظام إدارة السلامة وإجراءاته وسجلاته وأدلة التطبيق مقارنة بمتطلبات محددة.",
+      "references": [
+        {
+          "title": "ISO 45001 Occupational Health and Safety Management Systems",
+          "standard": "ISO 45001:2018",
+          "url": "https://www.iso.org/standard/63787.html"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q021",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What is the Fire Triangle?",
+      "options": [
+        "The Fire Triangle consists of heat, fuel, and nitrogen.",
+        "The Fire Triangle consists of three elements: heat, fuel, and oxygen. Removing one of these elements can prevent or extinguish combustion.",
+        "The Fire Triangle consists of oxygen, smoke, and a chemical chain reaction.",
+        "The Fire Triangle consists of fuel, water, and an ignition source."
+      ],
+      "answer": 1,
+      "answerText": "The Fire Triangle consists of three elements: heat, fuel, and oxygen. Removing one of these elements can prevent or extinguish combustion.",
+      "arabicExplanation": "مثلث الحريق يتكون من الحرارة والوقود والأكسجين، وإزالة أحد العناصر قد تمنع الاحتراق أو توقفه.",
+      "references": [
+        {
+          "title": "NFPA Fire Extinguisher Technical Information",
+          "standard": "NFPA 10 – fire classes and extinguisher ratings",
+          "url": "https://www.nfpa.org/education-and-research/fire-protection-systems/comprehensive-guide-to-portable-fire-extinguishers"
+        }
+      ]
+    },
+    {
+      "id": "Q022",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What is the Fire Tetrahedron?",
+      "options": [
+        "The Fire Tetrahedron consists of heat, fuel, oxygen, and the chemical chain reaction that sustains combustion.",
+        "The Fire Tetrahedron consists of heat, fuel, smoke, and carbon dioxide.",
+        "The Fire Tetrahedron consists of oxygen, nitrogen, fuel, and water.",
+        "The Fire Tetrahedron consists of heat, ignition source, smoke, and ventilation."
+      ],
+      "answer": 0,
+      "answerText": "The Fire Tetrahedron consists of heat, fuel, oxygen, and the chemical chain reaction that sustains combustion.",
+      "arabicExplanation": "رباعي الحريق يضيف التفاعل الكيميائي المتسلسل إلى عناصر مثلث الحريق الثلاثة.",
+      "references": [
+        {
+          "title": "NFPA Fire Extinguisher Technical Information",
+          "standard": "NFPA 10 – fire classes and extinguisher ratings",
+          "url": "https://www.nfpa.org/education-and-research/fire-protection-systems/comprehensive-guide-to-portable-fire-extinguishers"
+        }
+      ]
+    },
+    {
+      "id": "Q023",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "How are fires classified under the NFPA system?",
+      "options": [
+        "Class A: flammable gases; Class B: ordinary combustibles; Class C: cooking oils; Class D: electrical equipment; Class K: metals.",
+        "Class A: electrical equipment; Class B: metals; Class C: ordinary combustibles; Class D: cooking oils; Class K: flammable liquids.",
+        "Class A: cooking oils; Class B: electrical equipment; Class C: flammable gases; Class D: ordinary combustibles; Class K: metals.",
+        "Class A: ordinary combustibles; Class B: flammable liquids and gases; Class C: energized electrical equipment; Class D: combustible metals; Class K: cooking oils and fats."
+      ],
+      "answer": 3,
+      "answerText": "Class A: ordinary combustibles; Class B: flammable liquids and gases; Class C: energized electrical equipment; Class D: combustible metals; Class K: cooking oils and fats.",
+      "arabicExplanation": "وفق تصنيف NFPA: A للمواد العادية، B للسوائل والغازات القابلة للاشتعال، C للمعدات الكهربائية الحية، D للمعادن القابلة للاحتراق، وK لزيوت ودهون الطهي.",
+      "references": [
+        {
+          "title": "NFPA Fire Extinguisher Technical Information",
+          "standard": "NFPA 10 – fire classes and extinguisher ratings",
+          "url": "https://www.nfpa.org/education-and-research/fire-protection-systems/comprehensive-guide-to-portable-fire-extinguishers"
+        }
+      ]
+    },
+    {
+      "id": "Q024",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What are the common types of portable fire extinguishers?",
+      "options": [
+        "Common agents include gasoline, nitrogen, sand, steam, and compressed air; selection is based mainly on cylinder size.",
+        "Common agents include water, foam, CO₂, dry chemical powder, and wet chemical, but any agent can be used on every fire class.",
+        "Common extinguisher agents include water, foam, carbon dioxide (CO₂), dry chemical powder, and wet chemical. Selection must match the fire class and the extinguisher's rating.",
+        "Common agents include water, diesel, oxygen, and detergent; selection depends only on the extinguisher colour."
+      ],
+      "answer": 2,
+      "answerText": "Common extinguisher agents include water, foam, carbon dioxide (CO₂), dry chemical powder, and wet chemical. Selection must match the fire class and the extinguisher's rating.",
+      "arabicExplanation": "من الأنواع الشائعة: الماء والرغوة وثاني أكسيد الكربون والبودرة الكيميائية والمسحوق الرطب. يجب اختيار النوع وفق فئة الحريق وتصنيف الطفاية.",
+      "references": [
+        {
+          "title": "NFPA Fire Extinguisher Technical Information",
+          "standard": "NFPA 10 – fire classes and extinguisher ratings",
+          "url": "https://www.nfpa.org/education-and-research/fire-protection-systems/comprehensive-guide-to-portable-fire-extinguishers"
+        }
+      ]
+    },
+    {
+      "id": "Q025",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What does the PASS method mean?",
+      "options": [
+        "PASS means Push the alarm, Approach the fire, Spray the smoke, and Shut the door.",
+        "PASS means Pull the pin, Aim at the base of the fire, Squeeze the handle, and Sweep from side to side.",
+        "PASS means Pull the hose, Aim above the flames, Stop the air, and Sweep toward the exit.",
+        "PASS means Protect the area, Alert the supervisor, Secure the fuel, and Stop the work."
+      ],
+      "answer": 1,
+      "answerText": "PASS means Pull the pin, Aim at the base of the fire, Squeeze the handle, and Sweep from side to side.",
+      "arabicExplanation": "تعني: اسحب مسمار الأمان، وجّه الفوهة إلى قاعدة الحريق، اضغط المقبض، وحرّك الرش من جانب إلى آخر.",
+      "references": [
+        {
+          "title": "NFPA Fire Extinguisher Technical Information",
+          "standard": "NFPA 10 – fire classes and extinguisher ratings",
+          "url": "https://www.nfpa.org/education-and-research/fire-protection-systems/comprehensive-guide-to-portable-fire-extinguishers"
+        }
+      ]
+    },
+    {
+      "id": "Q026",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What is hot work?",
+      "options": [
+        "Hot work is work that produces flames, heat, or sparks capable of igniting combustible or flammable materials, such as welding, cutting, brazing, or grinding.",
+        "Hot work is any activity performed outdoors during daylight, regardless of whether it generates ignition sources.",
+        "Hot work is work involving only electrical equipment that has been isolated and proven de-energized.",
+        "Hot work is any manual task involving lifting, carrying, or moving materials without producing heat or sparks."
+      ],
+      "answer": 0,
+      "answerText": "Hot work is work that produces flames, heat, or sparks capable of igniting combustible or flammable materials, such as welding, cutting, brazing, or grinding.",
+      "arabicExplanation": "الأعمال الساخنة هي الأعمال التي تنتج لهباً أو حرارة أو شرراً قد يشعل مواد قابلة للاحتراق، مثل اللحام والقطع والبرايزنغ والجلخ.",
+      "references": [
+        {
+          "title": "OSHA Fire Prevention for Welding and Cutting",
+          "standard": "29 CFR 1926.352",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352"
+        }
+      ]
+    },
+    {
+      "id": "Q027",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What is the role of a Fire Watch?",
+      "options": [
+        "A Fire Watch operates the welding equipment and is not required to monitor nearby or concealed areas.",
+        "A Fire Watch checks the permit before work but leaves the area as soon as welding or cutting stops.",
+        "A Fire Watch is responsible only for recording workers’ attendance and reporting housekeeping issues.",
+        "A Fire Watch monitors the hot-work area for ignition, checks exposed and adjacent areas, keeps suitable firefighting equipment ready, and remains for the required period after work as specified by the permit or procedure."
+      ],
+      "answer": 3,
+      "answerText": "A Fire Watch monitors the hot-work area for ignition, checks exposed and adjacent areas, keeps suitable firefighting equipment ready, and remains for the required period after work as specified by the permit or procedure.",
+      "arabicExplanation": "مراقب الحريق يراقب منطقة العمل الساخن والمناطق المجاورة لاحتمال الاشتعال، ويجهز معدات الإطفاء، ويبقى بعد انتهاء العمل للمدة المحددة في التصريح أو الإجراء.",
+      "references": [
+        {
+          "title": "OSHA Fire Prevention for Welding and Cutting",
+          "standard": "29 CFR 1926.352",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352"
+        }
+      ]
+    },
+    {
+      "id": "Q028",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "How should compressed-gas cylinders be handled and stored?",
+      "options": [
+        "Cylinders should be stored horizontally without restraints so that valves can be accessed quickly.",
+        "Cylinders should be lifted by their valve caps and stored beside heat sources to prevent condensation.",
+        "Cylinders should be secured against falling, protected from impact and heat, fitted with valve protection caps during transport when required, and handled using approved cylinder equipment.",
+        "Cylinders should be transported by rolling them on their sides and secured only after reaching the work area."
+      ],
+      "answer": 2,
+      "answerText": "Cylinders should be secured against falling, protected from impact and heat, fitted with valve protection caps during transport when required, and handled using approved cylinder equipment.",
+      "arabicExplanation": "يجب تثبيت الأسطوانات لمنع سقوطها، وحمايتها من الصدمات والحرارة، وتركيب أغطية حماية الصمامات أثناء النقل عند الحاجة، واستخدام وسائل النقل المعتمدة.",
+      "references": [
+        {
+          "title": "OSHA Gas Welding and Cutting",
+          "standard": "29 CFR 1926.350",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.350"
+        }
+      ]
+    },
+    {
+      "id": "Q029",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "What is the difference between fire prevention and fire protection?",
+      "options": [
+        "Fire prevention focuses on extinguishing a fire after ignition, while fire protection focuses only on housekeeping.",
+        "Fire prevention consists of measures that reduce the likelihood of a fire starting. Fire protection consists of measures that detect, control, contain, or limit the consequences of a fire.",
+        "Fire prevention and fire protection both mean removing oxygen from every work area before activities begin.",
+        "Fire prevention is the emergency response after detection, while fire protection is limited to worker training."
+      ],
+      "answer": 1,
+      "answerText": "Fire prevention consists of measures that reduce the likelihood of a fire starting. Fire protection consists of measures that detect, control, contain, or limit the consequences of a fire.",
+      "arabicExplanation": "منع الحريق يركز على تقليل احتمال نشوبه، أما الحماية من الحريق فتركز على كشفه والسيطرة عليه واحتوائه وتقليل آثاره.",
+      "references": [
+        {
+          "title": "OSHA Fire Protection",
+          "standard": "29 CFR 1926.150",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.150"
+        },
+        {
+          "title": "OSHA Fire Prevention for Welding and Cutting",
+          "standard": "29 CFR 1926.352",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352"
+        }
+      ]
+    },
+    {
+      "id": "Q030",
+      "section": "Section 03 — Fire Safety & Hot Work",
+      "difficulty": "basic",
+      "question": "Why must access to firefighting equipment remain clear?",
+      "options": [
+        "Clear access allows personnel or emergency responders to reach and use firefighting equipment without delay during an emergency.",
+        "Firefighting equipment may be temporarily blocked if the equipment remains visible to workers.",
+        "Clear access is needed only during scheduled inspections, not during normal operations.",
+        "Firefighting equipment should be stored in locked rooms to prevent unauthorized emergency use."
+      ],
+      "answer": 0,
+      "answerText": "Clear access allows personnel or emergency responders to reach and use firefighting equipment without delay during an emergency.",
+      "arabicExplanation": "يجب إبقاء الوصول إلى معدات الإطفاء خالياً من العوائق حتى يمكن استخدامها بسرعة عند الطوارئ.",
+      "references": [
+        {
+          "title": "OSHA Fire Protection",
+          "standard": "29 CFR 1926.150",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.150"
+        }
+      ]
+    },
+    {
+      "id": "Q031",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What is a confined space?",
+      "options": [
+        "A confined space is any open work area where workers remain continuously throughout the shift.",
+        "A confined space is a room designed for permanent occupancy with unrestricted entry and exit.",
+        "A confined space is any outdoor location where atmospheric testing is not required.",
+        "A confined space is an area large enough for a worker to enter, with limited or restricted entry or exit, and not designed for continuous worker occupancy."
+      ],
+      "answer": 3,
+      "answerText": "A confined space is an area large enough for a worker to enter, with limited or restricted entry or exit, and not designed for continuous worker occupancy.",
+      "arabicExplanation": "المكان المحصور مساحة تسمح بدخول العامل، لكن الدخول أو الخروج منها محدود أو مقيد، ولم تُصمم للإشغال المستمر.",
+      "references": [
+        {
+          "title": "OSHA Confined Spaces in Construction – Definitions",
+          "standard": "29 CFR 1926.1202",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1202"
+        }
+      ]
+    },
+    {
+      "id": "Q032",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What makes a confined space permit-required?",
+      "options": [
+        "A confined space is permit-required only when it is underground, regardless of its hazards.",
+        "A confined space is permit-required only when it has a single entrance, even if no serious hazard exists.",
+        "A confined space is permit-required when it contains or may contain a hazardous atmosphere, an engulfment hazard, an inwardly converging or tapering configuration that can trap an entrant, or another recognized serious hazard.",
+        "A confined space is permit-required whenever work takes longer than one hour, regardless of atmospheric or physical hazards."
+      ],
+      "answer": 2,
+      "answerText": "A confined space is permit-required when it contains or may contain a hazardous atmosphere, an engulfment hazard, an inwardly converging or tapering configuration that can trap an entrant, or another recognized serious hazard.",
+      "arabicExplanation": "يصبح المكان المحصور خاضعاً لتصريح دخول إذا احتوى أو قد يحتوي على جو خطير، أو خطر ابتلاع/انغمار، أو شكل قد يحاصر الداخل، أو خطر جسيم آخر معروف.",
+      "references": [
+        {
+          "title": "OSHA Confined Spaces in Construction – Definitions",
+          "standard": "29 CFR 1926.1202",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1202"
+        },
+        {
+          "title": "OSHA Confined Space Program",
+          "standard": "29 CFR 1926.1203–1926.1204",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1204"
+        }
+      ]
+    },
+    {
+      "id": "Q033",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What are common hazards in confined spaces?",
+      "options": [
+        "Common confined-space hazards are limited to noise, poor housekeeping, and ordinary manual handling.",
+        "Common hazards include oxygen deficiency or enrichment, toxic or flammable atmospheres, engulfment, mechanical or electrical energy, heat, restricted access, and difficult rescue.",
+        "Common hazards include only oxygen enrichment and excessive illumination; rescue access is not a concern.",
+        "Common hazards are primarily weather exposure and traffic congestion outside the space."
+      ],
+      "answer": 1,
+      "answerText": "Common hazards include oxygen deficiency or enrichment, toxic or flammable atmospheres, engulfment, mechanical or electrical energy, heat, restricted access, and difficult rescue.",
+      "arabicExplanation": "تشمل المخاطر نقص أو زيادة الأكسجين، والغازات السامة أو القابلة للاشتعال، والانغمار، والطاقة الميكانيكية أو الكهربائية، والحرارة، وصعوبة الإنقاذ.",
+      "references": [
+        {
+          "title": "OSHA Confined Spaces in Construction – Definitions",
+          "standard": "29 CFR 1926.1202",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1202"
+        },
+        {
+          "title": "OSHA Confined Space Program",
+          "standard": "29 CFR 1926.1203–1926.1204",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1204"
+        }
+      ]
+    },
+    {
+      "id": "Q034",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What oxygen range is generally treated as acceptable for permit-space entry under OSHA?",
+      "options": [
+        "OSHA defines an oxygen-deficient atmosphere as below 19.5% and an oxygen-enriched atmosphere as above 23.5% by volume. Entry must also meet the site's approved acceptance criteria.",
+        "Oxygen-deficient is below 18.0%, and oxygen-enriched is above 22.0% by volume.",
+        "Oxygen-deficient is below 20.9%, and oxygen-enriched is above 21.5% by volume.",
+        "Oxygen-deficient is below 16.0%, and oxygen-enriched is above 25.0% by volume."
+      ],
+      "answer": 0,
+      "answerText": "OSHA defines an oxygen-deficient atmosphere as below 19.5% and an oxygen-enriched atmosphere as above 23.5% by volume. Entry must also meet the site's approved acceptance criteria.",
+      "arabicExplanation": "وفق تعريف OSHA، يعتبر الأكسجين أقل من 19.5% نقصاً، وأكثر من 23.5% زيادة. ويجب أيضاً استيفاء حدود القبول المعتمدة بالموقع.",
+      "references": [
+        {
+          "title": "OSHA Permit-Required Confined Spaces",
+          "standard": "29 CFR 1910.146",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146"
+        },
+        {
+          "title": "OSHA Confined Spaces in Construction – Definitions",
+          "standard": "29 CFR 1926.1202",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1202"
+        }
+      ]
+    },
+    {
+      "id": "Q035",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What are LEL and UEL?",
+      "options": [
+        "LEL is the highest concentration that can ignite, while UEL is the lowest concentration that can ignite.",
+        "LEL is the oxygen level needed for combustion, while UEL is the concentration of toxic gas that causes poisoning.",
+        "LEL and UEL are detector alarm settings that represent the exact concentration at which every gas will explode.",
+        "LEL is the Lower Explosive Limit: the lowest concentration of a flammable gas or vapor in air that can ignite. UEL is the Upper Explosive Limit: the highest concentration that can ignite."
+      ],
+      "answer": 3,
+      "answerText": "LEL is the Lower Explosive Limit: the lowest concentration of a flammable gas or vapor in air that can ignite. UEL is the Upper Explosive Limit: the highest concentration that can ignite.",
+      "arabicExplanation": "LEL هو الحد الأدنى لتركيز الغاز أو البخار القابل للاشتعال الذي يمكن أن يشتعل في الهواء، وUEL هو الحد الأعلى القابل للاشتعال.",
+      "references": [
+        {
+          "title": "OSHA Permit-Required Confined Spaces",
+          "standard": "29 CFR 1910.146",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146"
+        },
+        {
+          "title": "OSHA Atmospheric Testing in Permit-Required Confined Spaces",
+          "standard": "OSHA Fact Sheet – verification testing",
+          "url": "https://www.osha.gov/sites/default/files/publications/ATMOSPHERIC_TEST_CONFINED.pdf"
+        }
+      ]
+    },
+    {
+      "id": "Q036",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "In what order should a confined-space atmosphere be tested?",
+      "options": [
+        "Test toxic gases first, oxygen second, and combustible gases last.",
+        "Test combustible gases first, toxic gases second, and oxygen last.",
+        "Test in this order: oxygen concentration first, combustible gases and vapors second, and toxic gases and vapors third. Follow the detector manufacturer's sampling and response-time instructions.",
+        "Test oxygen and toxic gases only; combustible gas testing is unnecessary when using a four-gas detector."
+      ],
+      "answer": 2,
+      "answerText": "Test in this order: oxygen concentration first, combustible gases and vapors second, and toxic gases and vapors third. Follow the detector manufacturer's sampling and response-time instructions.",
+      "arabicExplanation": "يكون ترتيب الفحص: الأكسجين أولاً، ثم الغازات والأبخرة القابلة للاشتعال، ثم الغازات والأبخرة السامة، مع الالتزام بزمن استجابة الجهاز وتعليمات الشركة المصنعة.",
+      "references": [
+        {
+          "title": "OSHA Atmospheric Testing in Permit-Required Confined Spaces",
+          "standard": "OSHA Fact Sheet – verification testing",
+          "url": "https://www.osha.gov/sites/default/files/publications/ATMOSPHERIC_TEST_CONFINED.pdf"
+        }
+      ]
+    },
+    {
+      "id": "Q037",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "Which gases are commonly monitored by a four-gas detector?",
+      "options": [
+        "A common four-gas detector monitors oxygen, carbon dioxide, nitrogen, and chlorine.",
+        "A common four-gas configuration monitors oxygen (O₂), flammable gas as %LEL, carbon monoxide (CO), and hydrogen sulfide (H₂S). Detector configurations can vary.",
+        "A common four-gas detector monitors hydrogen, methane, sulfur dioxide, and carbon dioxide only.",
+        "A common four-gas detector monitors oxygen, temperature, humidity, and atmospheric pressure."
+      ],
+      "answer": 1,
+      "answerText": "A common four-gas configuration monitors oxygen (O₂), flammable gas as %LEL, carbon monoxide (CO), and hydrogen sulfide (H₂S). Detector configurations can vary.",
+      "arabicExplanation": "الجهاز الرباعي الشائع يقيس الأكسجين، والغازات القابلة للاشتعال كنسبة من LEL، وأول أكسيد الكربون، وكبريتيد الهيدروجين. وقد تختلف التهيئة حسب الجهاز.",
+      "references": [
+        {
+          "title": "OSHA Atmospheric Testing in Permit-Required Confined Spaces",
+          "standard": "OSHA Fact Sheet – verification testing",
+          "url": "https://www.osha.gov/sites/default/files/publications/ATMOSPHERIC_TEST_CONFINED.pdf"
+        },
+        {
+          "title": "NIOSH Pocket Guide – Hydrogen Sulfide",
+          "standard": "NIOSH IDLH and exposure information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0337.html"
+        },
+        {
+          "title": "NIOSH Pocket Guide – Carbon Monoxide",
+          "standard": "NIOSH chemical hazard information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0105.html"
+        }
+      ]
+    },
+    {
+      "id": "Q038",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "Why must workers never rely on the smell of hydrogen sulfide (H₂S)?",
+      "options": [
+        "H₂S can cause rapid olfactory fatigue, so a worker may stop detecting its odor even while the gas remains present. Use suitable calibrated gas detection equipment.",
+        "H₂S odor remains reliable at all concentrations, so smell can replace personal gas monitoring.",
+        "H₂S is detectable by smell only after it has reached a harmless concentration.",
+        "H₂S causes workers to become more sensitive to its odor over time, making smell the safest warning method."
+      ],
+      "answer": 0,
+      "answerText": "H₂S can cause rapid olfactory fatigue, so a worker may stop detecting its odor even while the gas remains present. Use suitable calibrated gas detection equipment.",
+      "arabicExplanation": "قد يسبب H₂S إجهاداً سريعاً لحاسة الشم، فيتوقف الشخص عن الإحساس بالرائحة رغم استمرار وجود الغاز؛ لذلك يجب استخدام أجهزة كشف مناسبة ومعايرة.",
+      "references": [
+        {
+          "title": "NIOSH Pocket Guide – Hydrogen Sulfide",
+          "standard": "NIOSH IDLH and exposure information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0337.html"
+        }
+      ]
+    },
+    {
+      "id": "Q039",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What is carbon monoxide (CO) and why is it dangerous?",
+      "options": [
+        "Carbon monoxide is a visible gas that mainly irritates the skin and does not affect oxygen transport.",
+        "Carbon monoxide is a colorless, odorless gas that increases the blood’s oxygen-carrying ability.",
+        "Carbon monoxide is a non-toxic gas produced only by oxygen cylinders and is dangerous only in open areas.",
+        "Carbon monoxide is a colorless, odorless toxic gas that can interfere with the blood's ability to carry oxygen and may cause serious poisoning."
+      ],
+      "answer": 3,
+      "answerText": "Carbon monoxide is a colorless, odorless toxic gas that can interfere with the blood's ability to carry oxygen and may cause serious poisoning.",
+      "arabicExplanation": "أول أكسيد الكربون غاز سام عديم اللون والرائحة، ويؤثر في قدرة الدم على نقل الأكسجين وقد يسبب تسمماً خطيراً.",
+      "references": [
+        {
+          "title": "NIOSH Pocket Guide – Carbon Monoxide",
+          "standard": "NIOSH chemical hazard information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0105.html"
+        }
+      ]
+    },
+    {
+      "id": "Q040",
+      "section": "Section 04 — Confined Space & Gas Testing",
+      "difficulty": "basic",
+      "question": "What does IDLH mean?",
+      "options": [
+        "IDLH means a workplace atmosphere in which exposure is uncomfortable but escape remains unrestricted.",
+        "IDLH means the maximum allowable exposure averaged over a standard eight-hour shift.",
+        "IDLH means Immediately Dangerous to Life or Health. It identifies an atmosphere that can threaten life, cause irreversible health effects, or impair escape.",
+        "IDLH means an area where only flammable gases are present and respiratory protection is never required."
+      ],
+      "answer": 2,
+      "answerText": "IDLH means Immediately Dangerous to Life or Health. It identifies an atmosphere that can threaten life, cause irreversible health effects, or impair escape.",
+      "arabicExplanation": "تعني حالة خطرة فوراً على الحياة أو الصحة، وقد تسبب آثاراً صحية غير قابلة للعكس أو تعيق قدرة الشخص على الهروب.",
+      "references": [
+        {
+          "title": "NIOSH Pocket Guide – Hydrogen Sulfide",
+          "standard": "NIOSH IDLH and exposure information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0337.html"
+        },
+        {
+          "title": "OSHA Respiratory Protection",
+          "standard": "29 CFR 1910.134",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134"
+        }
+      ]
+    },
+    {
+      "id": "Q041",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of a bump test on a portable gas detector?",
+      "options": [
+        "A bump test measures the exact concentration of test gas and adjusts the detector reading automatically.",
+        "A bump test checks that the detector's sensors respond and alarms activate when exposed to a known test gas. It does not replace calibration.",
+        "A bump test checks only battery condition and screen visibility without exposing the sensors to test gas.",
+        "A bump test permanently certifies the detector for use and removes the need for future calibration."
+      ],
+      "answer": 1,
+      "answerText": "A bump test checks that the detector's sensors respond and alarms activate when exposed to a known test gas. It does not replace calibration.",
+      "arabicExplanation": "اختبار الاستجابة يعرض الجهاز لغاز معلوم للتأكد من استجابة الحساسات وعمل الإنذارات، ولا يحل محل المعايرة.",
+      "references": [
+        {
+          "title": "OSHA Atmospheric Testing in Permit-Required Confined Spaces",
+          "standard": "OSHA Fact Sheet – verification testing",
+          "url": "https://www.osha.gov/sites/default/files/publications/ATMOSPHERIC_TEST_CONFINED.pdf"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q042",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What is the difference between a bump test and calibration?",
+      "options": [
+        "A bump test confirms sensor response and alarm operation. Calibration checks the instrument's reading against a known gas concentration and adjusts it when necessary.",
+        "A bump test adjusts the detector to a reference concentration, while calibration only confirms that the alarm sounds.",
+        "A bump test and calibration are identical procedures and may be used interchangeably without manufacturer guidance.",
+        "Calibration checks the battery and alarm horn, while a bump test checks the detector casing for physical damage."
+      ],
+      "answer": 0,
+      "answerText": "A bump test confirms sensor response and alarm operation. Calibration checks the instrument's reading against a known gas concentration and adjusts it when necessary.",
+      "arabicExplanation": "اختبار الاستجابة يتأكد من عمل الحساسات والإنذارات، أما المعايرة فتقارن القراءة بتركيز معلوم وتضبط الجهاز عند الحاجة.",
+      "references": [
+        {
+          "title": "OSHA Atmospheric Testing in Permit-Required Confined Spaces",
+          "standard": "OSHA Fact Sheet – verification testing",
+          "url": "https://www.osha.gov/sites/default/files/publications/ATMOSPHERIC_TEST_CONFINED.pdf"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q043",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of mechanical ventilation in a confined space?",
+      "options": [
+        "Mechanical ventilation replaces the need for atmospheric testing once the fan is switched on.",
+        "Mechanical ventilation is used only to cool the entrant and cannot affect airborne contaminants.",
+        "Mechanical ventilation isolates all hazardous energy sources and guarantees that rescue will not be needed.",
+        "Mechanical ventilation supplies fresh air or removes contaminated air to help maintain acceptable atmospheric conditions. It does not replace atmospheric testing or isolation."
+      ],
+      "answer": 3,
+      "answerText": "Mechanical ventilation supplies fresh air or removes contaminated air to help maintain acceptable atmospheric conditions. It does not replace atmospheric testing or isolation.",
+      "arabicExplanation": "التهوية الميكانيكية تدخل هواءً نظيفاً أو تزيل الهواء الملوث للمساعدة في الحفاظ على جو مقبول، لكنها لا تستبدل فحص الجو أو العزل.",
+      "references": [
+        {
+          "title": "OSHA Confined Space Program",
+          "standard": "29 CFR 1926.1203–1926.1204",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1204"
+        },
+        {
+          "title": "OSHA Atmospheric Testing in Permit-Required Confined Spaces",
+          "standard": "OSHA Fact Sheet – verification testing",
+          "url": "https://www.osha.gov/sites/default/files/publications/ATMOSPHERIC_TEST_CONFINED.pdf"
+        }
+      ]
+    },
+    {
+      "id": "Q044",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What are the main duties of a confined-space attendant?",
+      "options": [
+        "The attendant enters the space whenever communication fails and performs rescue without waiting for the rescue team.",
+        "The attendant leaves the entrance to perform other tasks as long as the permit remains valid.",
+        "The attendant remains outside the space, maintains entrant communication and accountability, monitors conditions as assigned, summons rescue, and performs no conflicting duty that could compromise monitoring.",
+        "The attendant is responsible only for signing the entry log and has no duty to summon emergency assistance."
+      ],
+      "answer": 2,
+      "answerText": "The attendant remains outside the space, maintains entrant communication and accountability, monitors conditions as assigned, summons rescue, and performs no conflicting duty that could compromise monitoring.",
+      "arabicExplanation": "المراقب يبقى خارج المكان، ويحافظ على التواصل ومعرفة عدد الداخلين، ويراقب الظروف حسب التكليف، ويطلب الإنقاذ دون الانشغال بمهمة تعطل مراقبته.",
+      "references": [
+        {
+          "title": "OSHA Confined Space Program",
+          "standard": "29 CFR 1926.1203–1926.1204",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1204"
+        },
+        {
+          "title": "OSHA Permit-Required Confined Spaces",
+          "standard": "29 CFR 1910.146",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146"
+        }
+      ]
+    },
+    {
+      "id": "Q045",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What is the difference between SCBA and an airline respirator?",
+      "options": [
+        "SCBA supplies air through a hose from a remote compressor, while an airline respirator carries its own cylinder.",
+        "SCBA supplies breathing air from a cylinder carried by the user. An airline respirator supplies breathing air through a hose from a remote source; some configurations require an escape supply.",
+        "Both SCBA and airline respirators filter surrounding air through cartridges and do not supply breathing air.",
+        "SCBA and airline respirators are identical devices; the only difference is the colour of the facepiece."
+      ],
+      "answer": 1,
+      "answerText": "SCBA supplies breathing air from a cylinder carried by the user. An airline respirator supplies breathing air through a hose from a remote source; some configurations require an escape supply.",
+      "arabicExplanation": "جهاز SCBA يحمل المستخدم أسطوانة الهواء معه، بينما جهاز التغذية بالهواء يوصل الهواء عبر خرطوم من مصدر خارجي، وقد يحتاج إلى أسطوانة هروب حسب التهيئة.",
+      "references": [
+        {
+          "title": "OSHA Respiratory Protection",
+          "standard": "29 CFR 1910.134",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134"
+        }
+      ]
+    },
+    {
+      "id": "Q046",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "When must an air-purifying respirator not be used?",
+      "options": [
+        "An air-purifying respirator must not be used in an oxygen-deficient or IDLH atmosphere, or when the contaminant cannot be reliably identified and the respirator is not approved for it.",
+        "An air-purifying respirator must not be used only in dusty conditions, but it is suitable for oxygen-deficient atmospheres.",
+        "An air-purifying respirator is suitable for IDLH atmospheres if the worker wears two filter cartridges.",
+        "An air-purifying respirator may be used with any contaminant as long as the facepiece has a tight seal."
+      ],
+      "answer": 0,
+      "answerText": "An air-purifying respirator must not be used in an oxygen-deficient or IDLH atmosphere, or when the contaminant cannot be reliably identified and the respirator is not approved for it.",
+      "arabicExplanation": "لا يستخدم جهاز تنقية الهواء في جو ناقص الأكسجين أو IDLH، ولا عند عدم معرفة الملوث بشكل موثوق أو عدم اعتماد الجهاز له.",
+      "references": [
+        {
+          "title": "OSHA Respiratory Protection",
+          "standard": "29 CFR 1910.134",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134"
+        }
+      ]
+    },
+    {
+      "id": "Q047",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What does TWA mean in occupational exposure assessment?",
+      "options": [
+        "TWA is the highest instantaneous exposure reading recorded during a single task.",
+        "TWA is the maximum concentration permitted for a brief emergency exposure of a few seconds.",
+        "TWA is the total mass of a contaminant stored in a worker’s respiratory system.",
+        "TWA means Time-Weighted Average: the average exposure concentration over a specified reference period, commonly an eight-hour workday when the applicable limit uses that period."
+      ],
+      "answer": 3,
+      "answerText": "TWA means Time-Weighted Average: the average exposure concentration over a specified reference period, commonly an eight-hour workday when the applicable limit uses that period.",
+      "arabicExplanation": "TWA هو متوسط التعرض المرجح زمنياً خلال فترة مرجعية محددة، وغالباً ثماني ساعات عندما يكون ذلك هو أساس الحد المعتمد.",
+      "references": [
+        {
+          "title": "OSHA Occupational Noise Exposure",
+          "standard": "29 CFR 1910.95(c)",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95"
+        },
+        {
+          "title": "NIOSH Pocket Guide – Hydrogen Sulfide",
+          "standard": "NIOSH IDLH and exposure information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0337.html"
+        }
+      ]
+    },
+    {
+      "id": "Q048",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What does STEL mean?",
+      "options": [
+        "STEL is the average exposure concentration over an entire working lifetime.",
+        "STEL is a time-independent ceiling that applies only to skin contact and not inhalation.",
+        "STEL means Short-Term Exposure Limit: an exposure limit averaged over a specified short reference period defined by the applicable standard or guidance.",
+        "STEL is the average exposure measured over a full calendar month."
+      ],
+      "answer": 2,
+      "answerText": "STEL means Short-Term Exposure Limit: an exposure limit averaged over a specified short reference period defined by the applicable standard or guidance.",
+      "arabicExplanation": "STEL هو حد التعرض قصير الأمد، ويحسب على فترة مرجعية قصيرة تحددها الجهة أو المعيار المعتمد.",
+      "references": [
+        {
+          "title": "NIOSH Pocket Guide – Hydrogen Sulfide",
+          "standard": "NIOSH IDLH and exposure information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0337.html"
+        },
+        {
+          "title": "NIOSH Pocket Guide – Carbon Monoxide",
+          "standard": "NIOSH chemical hazard information",
+          "url": "https://www.cdc.gov/niosh/npg/npgd0105.html"
+        }
+      ]
+    },
+    {
+      "id": "Q049",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What is a lux meter?",
+      "options": [
+        "A lux meter measures sound pressure level in decibels (dB).",
+        "A lux meter is an instrument used to measure illuminance—the amount of light falling on a surface—in lux (lx).",
+        "A lux meter measures air velocity in metres per second (m/s).",
+        "A lux meter measures the concentration of flammable gas as a percentage of LEL."
+      ],
+      "answer": 1,
+      "answerText": "A lux meter is an instrument used to measure illuminance—the amount of light falling on a surface—in lux (lx).",
+      "arabicExplanation": "جهاز قياس شدة الاستضاءة يقيس كمية الضوء الساقط على سطح بوحدة لوكس (lx).",
+      "references": [
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q050",
+      "section": "Section 05 — Occupational Hygiene & Measurements",
+      "difficulty": "intermediate",
+      "question": "What is a Geiger-Müller counter used for?",
+      "options": [
+        "A Geiger-Müller counter is a radiation detection instrument used to detect and indicate ionizing radiation, such as beta particles and gamma radiation, within the instrument's measurement capability.",
+        "A Geiger-Müller counter measures illuminance and evaluates lighting levels in workplaces.",
+        "A Geiger-Müller counter measures noise dose and identifies hearing-protection requirements.",
+        "A Geiger-Müller counter measures oxygen concentration and detects flammable gases in confined spaces."
+      ],
+      "answer": 0,
+      "answerText": "A Geiger-Müller counter is a radiation detection instrument used to detect and indicate ionizing radiation, such as beta particles and gamma radiation, within the instrument's measurement capability.",
+      "arabicExplanation": "عداد غايغر-مولر جهاز للكشف عن الإشعاع المؤين وبيان مستواه، مثل جسيمات بيتا وأشعة غاما، ضمن نطاق وقدرة الجهاز.",
+      "references": [
+        {
+          "title": "OSHA Ionizing Radiation",
+          "standard": "29 CFR 1926.53",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.53"
+        }
+      ]
+    },
+    {
+      "id": "Q051",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What is the difference between fall prevention and fall protection?",
+      "options": [
+        "Fall prevention limits the consequences after a fall, while fall protection prevents a worker from approaching an edge.",
+        "Fall prevention and fall protection both refer only to wearing a full-body harness.",
+        "Fall prevention is used only after a fall occurs, while fall protection is limited to warning signs.",
+        "Fall prevention aims to prevent a person from reaching a fall hazard, for example by using guardrails or covers. Fall protection protects a person if a fall occurs or limits its consequences, for example with a personal fall-arrest system."
+      ],
+      "answer": 3,
+      "answerText": "Fall prevention aims to prevent a person from reaching a fall hazard, for example by using guardrails or covers. Fall protection protects a person if a fall occurs or limits its consequences, for example with a personal fall-arrest system.",
+      "arabicExplanation": "منع السقوط يبعد العامل عن خطر السقوط أو يمنع وصوله إليه، أما الحماية من السقوط فتقلل عواقب السقوط أو توقفه عند حدوثه.",
+      "references": [
+        {
+          "title": "OSHA Duty to Have Fall Protection",
+          "standard": "29 CFR 1926.501",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501"
+        },
+        {
+          "title": "OSHA Fall Protection Training",
+          "standard": "29 CFR 1926.503",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.503"
+        }
+      ]
+    },
+    {
+      "id": "Q052",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of a guardrail system?",
+      "options": [
+        "A guardrail system is designed to arrest a worker after a fall by absorbing fall energy.",
+        "A guardrail system provides a designated anchor point for connecting a self-retracting lifeline.",
+        "A guardrail system provides a physical barrier at an exposed edge to prevent workers from falling to a lower level.",
+        "A guardrail system is used mainly to support suspended loads and lifting accessories at an exposed edge."
+      ],
+      "answer": 2,
+      "answerText": "A guardrail system provides a physical barrier at an exposed edge to prevent workers from falling to a lower level.",
+      "arabicExplanation": "الحاجز الواقي يوفر حاجزاً مادياً عند الحواف المكشوفة لمنع سقوط العامل إلى مستوى أدنى.",
+      "references": [
+        {
+          "title": "OSHA Duty to Have Fall Protection",
+          "standard": "29 CFR 1926.501",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501"
+        }
+      ]
+    },
+    {
+      "id": "Q053",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What is a full-body harness?",
+      "options": [
+        "A full-body harness is a waist belt used mainly for work positioning and does not distribute fall-arrest forces.",
+        "A full-body harness is a component of a personal fall-arrest system that distributes fall-arrest forces across the body through designated straps and attachment points.",
+        "A full-body harness is a helmet-mounted device that protects the head during a fall.",
+        "A full-body harness is a horizontal lifeline installed between two structural supports."
+      ],
+      "answer": 1,
+      "answerText": "A full-body harness is a component of a personal fall-arrest system that distributes fall-arrest forces across the body through designated straps and attachment points.",
+      "arabicExplanation": "حزام الجسم الكامل جزء من نظام إيقاف السقوط، ويوزع قوى الإيقاف على مناطق الجسم عبر أحزمة ونقاط ربط مخصصة.",
+      "references": [
+        {
+          "title": "OSHA Duty to Have Fall Protection",
+          "standard": "29 CFR 1926.501",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501"
+        },
+        {
+          "title": "OSHA Fall Protection Training",
+          "standard": "29 CFR 1926.503",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.503"
+        }
+      ]
+    },
+    {
+      "id": "Q054",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What are the main components of a personal fall-arrest system?",
+      "options": [
+        "The main components are a full-body harness, a connecting subsystem such as a lanyard or self-retracting lifeline, and a suitable anchorage connector or anchorage.",
+        "The main components are a hard hat, safety boots, warning tape, and a portable fire extinguisher.",
+        "The main components are a guardrail, access ladder, toe board, and scaffold platform.",
+        "The main components are a single lanyard and a lifting hook, without a harness or suitable anchorage."
+      ],
+      "answer": 0,
+      "answerText": "The main components are a full-body harness, a connecting subsystem such as a lanyard or self-retracting lifeline, and a suitable anchorage connector or anchorage.",
+      "arabicExplanation": "يتكون النظام عادةً من حزام جسم كامل، ووسيلة ربط مثل حبل امتصاص الصدمة أو خط حياة ذاتي الارتداد، ونقطة تثبيت معتمدة.",
+      "references": [
+        {
+          "title": "OSHA Duty to Have Fall Protection",
+          "standard": "29 CFR 1926.501",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501"
+        }
+      ]
+    },
+    {
+      "id": "Q055",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What is the 4:1 rule for positioning a portable non-self-supporting ladder?",
+      "options": [
+        "The ladder base should be one unit out for every two units of vertical height, giving an angle near 60 degrees.",
+        "The ladder base should be two units out for every four units of vertical height, giving an angle near 63 degrees.",
+        "The ladder should be placed vertically against the structure with the base directly below the upper contact point.",
+        "The ladder base should be set approximately one unit out for every four units of vertical working length, giving an angle of about 75 degrees."
+      ],
+      "answer": 3,
+      "answerText": "The ladder base should be set approximately one unit out for every four units of vertical working length, giving an angle of about 75 degrees.",
+      "arabicExplanation": "توضع قاعدة السلم على مسافة أفقية تقارب وحدة واحدة لكل أربع وحدات من طول السلم الرأسي، أي بزاوية تقارب 75 درجة.",
+      "references": [
+        {
+          "title": "OSHA Ladders",
+          "standard": "29 CFR 1926.1053",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1053"
+        }
+      ]
+    },
+    {
+      "id": "Q056",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What is the three-point contact rule when using a ladder?",
+      "options": [
+        "Maintain two points of contact at all times and face away from the ladder when climbing.",
+        "Maintain four points of contact by carrying tools in both hands while keeping both feet on the rungs.",
+        "Maintain three points of contact with the ladder while climbing—two hands and one foot, or two feet and one hand—and face the ladder.",
+        "Maintain one point of contact and climb sideways to keep the body clear of the ladder rails."
+      ],
+      "answer": 2,
+      "answerText": "Maintain three points of contact with the ladder while climbing—two hands and one foot, or two feet and one hand—and face the ladder.",
+      "arabicExplanation": "حافظ على ثلاث نقاط اتصال بالسلم أثناء الصعود: يدان وقدم أو قدمَان ويد، مع مواجهة السلم.",
+      "references": [
+        {
+          "title": "OSHA Ladders",
+          "standard": "29 CFR 1926.1053",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1053"
+        }
+      ]
+    },
+    {
+      "id": "Q057",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What should be done with a ladder that has a broken rung or damaged side rail?",
+      "options": [
+        "Continue using the ladder if the damaged rung is not on the section currently being climbed.",
+        "The ladder must be removed from service, clearly marked or tagged as defective, and repaired by an approved method or discarded.",
+        "Repair the ladder temporarily with tape and return it to service after a visual check by the user.",
+        "Place the damaged ladder horizontally and use it as a temporary working platform."
+      ],
+      "answer": 1,
+      "answerText": "The ladder must be removed from service, clearly marked or tagged as defective, and repaired by an approved method or discarded.",
+      "arabicExplanation": "يجب إخراج السلم من الخدمة ووضع علامة توضح أنه تالف، ثم إصلاحه بالطريقة المعتمدة أو التخلص منه.",
+      "references": [
+        {
+          "title": "OSHA Ladders",
+          "standard": "29 CFR 1926.1053",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1053"
+        }
+      ]
+    },
+    {
+      "id": "Q058",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What is a scaffold?",
+      "options": [
+        "A scaffold is a temporary elevated work platform and its supporting structure, used to provide access and support workers, tools, and materials during work.",
+        "A scaffold is a permanent building structure designed only for storing materials at ground level.",
+        "A scaffold is a mobile lifting machine used to raise personnel and loads by a powered boom.",
+        "A scaffold is a fixed ladder system that provides access but is not intended to support workers or materials."
+      ],
+      "answer": 0,
+      "answerText": "A scaffold is a temporary elevated work platform and its supporting structure, used to provide access and support workers, tools, and materials during work.",
+      "arabicExplanation": "السقالة منصة عمل مؤقتة مرتفعة مع هيكلها الداعم، توفر الوصول والدعم للعاملين والأدوات والمواد.",
+      "references": [
+        {
+          "title": "OSHA Scaffolds – General Requirements",
+          "standard": "29 CFR 1926.451",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.451"
+        }
+      ]
+    },
+    {
+      "id": "Q059",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "When should a scaffold be inspected under OSHA construction requirements?",
+      "options": [
+        "A scaffold must be inspected only once after initial erection, regardless of subsequent use or events.",
+        "A scaffold inspection is required only after a worker reports a fall or an equipment failure.",
+        "A scaffold must be inspected at the end of each month by any available worker, without checking after events.",
+        "A competent person must inspect the scaffold and its components for visible defects before each work shift and after any occurrence that could affect structural integrity."
+      ],
+      "answer": 3,
+      "answerText": "A competent person must inspect the scaffold and its components for visible defects before each work shift and after any occurrence that could affect structural integrity.",
+      "arabicExplanation": "وفق متطلبات OSHA للإنشاءات، يفحص الشخص المختص السقالة ومكوناتها قبل كل وردية وبعد أي حدث قد يؤثر في سلامتها الإنشائية.",
+      "references": [
+        {
+          "title": "OSHA Scaffolds – General Requirements",
+          "standard": "29 CFR 1926.451",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.451"
+        }
+      ]
+    },
+    {
+      "id": "Q060",
+      "section": "Section 06 — Work at Height, Ladders & Scaffolding",
+      "difficulty": "intermediate",
+      "question": "What minimum load capacity is generally required for a scaffold under OSHA construction rules?",
+      "options": [
+        "A scaffold must support its own weight and twice the maximum intended load in all circumstances.",
+        "A scaffold must support only the weight of workers, excluding tools, materials, and its own weight.",
+        "A scaffold and its components must generally support their own weight and at least four times the maximum intended load, subject to the standard's specific exceptions.",
+        "A scaffold must support three times its own weight, regardless of the intended working load."
+      ],
+      "answer": 2,
+      "answerText": "A scaffold and its components must generally support their own weight and at least four times the maximum intended load, subject to the standard's specific exceptions.",
+      "arabicExplanation": "يجب أن تتحمل السقالة ومكوناتها وزنها الذاتي وأربعة أضعاف الحمولة القصوى المقصودة على الأقل، مع مراعاة الاستثناءات الواردة في المعيار.",
+      "references": [
+        {
+          "title": "OSHA Scaffolds – General Requirements",
+          "standard": "29 CFR 1926.451",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.451"
+        }
+      ]
+    },
+    {
+      "id": "Q061",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What does WLL mean?",
+      "options": [
+        "WLL is the load at which a lifting accessory is expected to fail during a destructive test.",
+        "WLL means Working Load Limit: the maximum load that a lifting component or accessory is rated to support under the specified conditions.",
+        "WLL is the total weight of the lifting accessory itself, excluding the load it may support.",
+        "WLL is the maximum load that may be used only during an emergency and is not a normal operating limit."
+      ],
+      "answer": 1,
+      "answerText": "WLL means Working Load Limit: the maximum load that a lifting component or accessory is rated to support under the specified conditions.",
+      "arabicExplanation": "WLL هو حد حمولة التشغيل الذي تم تصنيف ملحق الرفع لتحمله ضمن ظروف الاستخدام المحددة.",
+      "references": [
+        {
+          "title": "OSHA Rigging Equipment for Material Handling",
+          "standard": "29 CFR 1926.251",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.251"
+        }
+      ]
+    },
+    {
+      "id": "Q062",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of a crane load chart?",
+      "options": [
+        "A load chart states the crane's rated capacity for specified configurations, such as boom length, operating radius, outrigger position, and other conditions.",
+        "A crane load chart lists only the crane’s maximum boom length and does not show rated lifting capacities.",
+        "A crane load chart provides the operator’s daily checklist and the required maintenance intervals.",
+        "A crane load chart determines the permitted wind speed only and does not depend on crane configuration."
+      ],
+      "answer": 0,
+      "answerText": "A load chart states the crane's rated capacity for specified configurations, such as boom length, operating radius, outrigger position, and other conditions.",
+      "arabicExplanation": "جدول الأحمال يوضح سعة الرافعة المعتمدة حسب التهيئة، مثل طول الذراع ونصف قطر العمل ووضع الدعامات والظروف الأخرى.",
+      "references": [
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        },
+        {
+          "title": "OSHA Cranes and Derricks – Inspections",
+          "standard": "29 CFR 1926.1412",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1412"
+        }
+      ]
+    },
+    {
+      "id": "Q063",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What is a lifting plan?",
+      "options": [
+        "A lifting plan records only the load weight and does not address crane setup, personnel, communication, or hazards.",
+        "A lifting plan is a monthly maintenance schedule for the crane and its engine components.",
+        "A lifting plan is a generic toolbox talk that can be used for every lift without considering site conditions.",
+        "A lifting plan documents how a lift will be prepared and executed, including the load, crane configuration, lifting accessories, personnel, communication, ground conditions, hazards, and controls."
+      ],
+      "answer": 3,
+      "answerText": "A lifting plan documents how a lift will be prepared and executed, including the load, crane configuration, lifting accessories, personnel, communication, ground conditions, hazards, and controls.",
+      "arabicExplanation": "خطة الرفع توثق طريقة التحضير والتنفيذ، وتشمل الحمولة وتهيئة الرافعة وملحقات الرفع والأفراد والاتصالات وحالة الأرض والمخاطر والضوابط.",
+      "references": [
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        },
+        {
+          "title": "OSHA Rigging Equipment for Material Handling",
+          "standard": "29 CFR 1926.251",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.251"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q064",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "When should lifting slings and rigging accessories be inspected?",
+      "options": [
+        "Rigging accessories need inspection only after a load has been dropped or an incident has occurred.",
+        "Rigging accessories are inspected annually and may remain in service during a shift without further checks.",
+        "Rigging equipment must be inspected before use on each shift and as necessary during use. Damaged or defective equipment must be removed from service.",
+        "Rigging accessories are inspected only by the supplier before delivery, not by the user before a lift."
+      ],
+      "answer": 2,
+      "answerText": "Rigging equipment must be inspected before use on each shift and as necessary during use. Damaged or defective equipment must be removed from service.",
+      "arabicExplanation": "تفحص معدات الربط والرفع قبل الاستخدام في كل وردية، وخلال الاستخدام عند الحاجة، وتُخرج المعدات التالفة من الخدمة.",
+      "references": [
+        {
+          "title": "OSHA Rigging Equipment for Material Handling",
+          "standard": "29 CFR 1926.251",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.251"
+        }
+      ]
+    },
+    {
+      "id": "Q065",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "How does a smaller sling angle affect the tension in each sling leg?",
+      "options": [
+        "As the sling angle becomes smaller relative to the horizontal, tension in each sling leg decreases.",
+        "As the sling angle becomes smaller relative to the horizontal, the tension in each sling leg increases for the same supported load.",
+        "Sling angle has no effect on leg tension as long as the total load weight remains unchanged.",
+        "As the sling angle becomes smaller, the load is shared equally without increasing force in the sling legs."
+      ],
+      "answer": 1,
+      "answerText": "As the sling angle becomes smaller relative to the horizontal, the tension in each sling leg increases for the same supported load.",
+      "arabicExplanation": "كلما صغرت زاوية حبال الرفع بالنسبة للأفق زاد الشد في كل رجل من أرجل الحبال عند حمل الوزن نفسه.",
+      "references": [
+        {
+          "title": "OSHA Rigging Equipment for Material Handling",
+          "standard": "29 CFR 1926.251",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.251"
+        }
+      ]
+    },
+    {
+      "id": "Q066",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What is the role of a qualified rigger?",
+      "options": [
+        "A qualified rigger selects, inspects, and uses rigging components and methods appropriate to the load and lift, within the person's demonstrated qualification and assigned duties.",
+        "A qualified rigger is responsible only for operating the crane and does not select or inspect rigging gear.",
+        "A qualified rigger may use any accessory regardless of its rating if the lift is supervised by an HSE officer.",
+        "A qualified rigger approves the work permit but has no role in rigging selection or load-handling methods."
+      ],
+      "answer": 0,
+      "answerText": "A qualified rigger selects, inspects, and uses rigging components and methods appropriate to the load and lift, within the person's demonstrated qualification and assigned duties.",
+      "arabicExplanation": "الريغر المؤهل يختار ويفحص ويستخدم معدات وطرق الربط المناسبة للحمولة والرفع ضمن كفاءته وصلاحياته.",
+      "references": [
+        {
+          "title": "OSHA Rigging Equipment for Material Handling",
+          "standard": "29 CFR 1926.251",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.251"
+        },
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        }
+      ]
+    },
+    {
+      "id": "Q067",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What is the role of a crane signal person or banksman?",
+      "options": [
+        "The signal person decides the crane’s rated capacity and may instruct the operator to exceed the load chart.",
+        "The signal person connects rigging accessories and leaves the lifting area before the load is moved.",
+        "The signal person communicates only with the lifting supervisor and must not stop a lift once it has started.",
+        "The signal person communicates standardized signals to the operator, maintains a safe position with a clear view as required, and stops the lift if communication or conditions become unsafe."
+      ],
+      "answer": 3,
+      "answerText": "The signal person communicates standardized signals to the operator, maintains a safe position with a clear view as required, and stops the lift if communication or conditions become unsafe.",
+      "arabicExplanation": "الموجّه ينقل إشارات معتمدة للمشغل ويحافظ على موقع آمن ورؤية مناسبة، ويوقف الرفع إذا تعذر التواصل أو ظهرت حالة غير آمنة.",
+      "references": [
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q068",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of a tag line during a lift?",
+      "options": [
+        "A tag line is used to increase the crane’s lifting capacity by transferring part of the load to the ground crew.",
+        "A tag line should be wrapped around a worker’s hand or body to prevent the load from moving unexpectedly.",
+        "A tag line helps guide and control load rotation or movement from a safe position. It must be used without placing the worker in the line of fire or creating entanglement hazards.",
+        "A tag line is used to secure the crane hook to the load and replace certified lifting accessories."
+      ],
+      "answer": 2,
+      "answerText": "A tag line helps guide and control load rotation or movement from a safe position. It must be used without placing the worker in the line of fire or creating entanglement hazards.",
+      "arabicExplanation": "حبل التوجيه يساعد على التحكم في دوران الحمولة وحركتها من موقع آمن، مع تجنب الوقوف في خط النار أو خلق خطر التشابك.",
+      "references": [
+        {
+          "title": "OSHA Rigging Equipment for Material Handling",
+          "standard": "29 CFR 1926.251",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.251"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q069",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What is an anti-two-block device on a crane?",
+      "options": [
+        "An anti-two-block device prevents the crane from exceeding its rated load at every operating radius.",
+        "An anti-two-block device helps prevent the hook block or lifting assembly from contacting the boom tip by warning the operator or stopping the hoisting motion.",
+        "An anti-two-block device automatically levels the crane outriggers on uneven ground.",
+        "An anti-two-block device measures wind speed and selects the safest boom length for the lift."
+      ],
+      "answer": 1,
+      "answerText": "An anti-two-block device helps prevent the hook block or lifting assembly from contacting the boom tip by warning the operator or stopping the hoisting motion.",
+      "arabicExplanation": "جهاز منع اصطدام البلوك يمنع اقتراب مجموعة الخطاف واصطدامها بطرف ذراع الرافعة، من خلال التنبيه أو إيقاف حركة الرفع.",
+      "references": [
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        },
+        {
+          "title": "OSHA Cranes and Derricks – Inspections",
+          "standard": "29 CFR 1926.1412",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1412"
+        }
+      ]
+    },
+    {
+      "id": "Q070",
+      "section": "Section 07 — Crane Safety & Lifting",
+      "difficulty": "intermediate",
+      "question": "What determines the maximum permitted wind speed for a crane lift?",
+      "options": [
+        "The permitted wind limit must be determined from the crane manufacturer's instructions, the load characteristics, the lifting plan, and the site's approved procedure. There is no single universal limit for every lift.",
+        "A single fixed wind-speed limit applies to every crane, load, boom configuration, and lifting operation.",
+        "The wind limit is determined only by the crane operator’s experience and does not need to be documented.",
+        "The wind limit is based only on the ambient temperature and is independent of the load’s sail area."
+      ],
+      "answer": 0,
+      "answerText": "The permitted wind limit must be determined from the crane manufacturer's instructions, the load characteristics, the lifting plan, and the site's approved procedure. There is no single universal limit for every lift.",
+      "arabicExplanation": "حد الرياح المسموح يعتمد على تعليمات المصنع وطبيعة الحمولة وخطة الرفع وإجراء الموقع؛ ولا يوجد رقم واحد يصلح لجميع عمليات الرفع.",
+      "references": [
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q071",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "What is an excavation?",
+      "options": [
+        "An excavation is any raised platform built by placing fill material above the natural ground level.",
+        "An excavation is a naturally formed depression that has not been altered by human activity.",
+        "An excavation is any paved road surface where vehicles operate below ground level.",
+        "An excavation is any man-made cut, cavity, trench, or depression in the earth's surface formed by removing earth."
+      ],
+      "answer": 3,
+      "answerText": "An excavation is any man-made cut, cavity, trench, or depression in the earth's surface formed by removing earth.",
+      "arabicExplanation": "الحفر هو فتحة أو تجويف أو خندق أو انخفاض في سطح الأرض ينتج عن إزالة التربة.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Definitions",
+          "standard": "29 CFR 1926.650",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.650"
+        }
+      ]
+    },
+    {
+      "id": "Q072",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "When does OSHA generally require a protective system against cave-ins?",
+      "options": [
+        "A protective system is generally required only when an excavation is deeper than 10 feet (3.05 m), with no exceptions.",
+        "A protective system is required for every excavation regardless of depth, including excavations entirely in stable rock.",
+        "For construction excavations five feet (1.52 m) or deeper, employees generally require an adequate protective system, except when the excavation is entirely in stable rock. A competent person may determine that a system is not required in a shallower excavation when there is no indication of a potential cave-in.",
+        "A protective system is never required when a competent person is present, regardless of the excavation conditions."
+      ],
+      "answer": 2,
+      "answerText": "For construction excavations five feet (1.52 m) or deeper, employees generally require an adequate protective system, except when the excavation is entirely in stable rock. A competent person may determine that a system is not required in a shallower excavation when there is no indication of a potential cave-in.",
+      "arabicExplanation": "في متطلبات OSHA للإنشاءات، يحتاج الحفر بعمق خمسة أقدام (1.52 م) أو أكثر عادةً إلى نظام حماية من الانهيار، باستثناء الصخر المستقر بالكامل. وقد يقرر الشخص المختص عدم الحاجة في الحفر الأقل عمقاً إذا لم توجد مؤشرات انهيار.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Protective Systems",
+          "standard": "29 CFR 1926.652",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.652"
+        }
+      ]
+    },
+    {
+      "id": "Q073",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "How far should excavated material or equipment generally be kept from an excavation edge under OSHA construction rules?",
+      "options": [
+        "Excavated material may be placed directly at the edge if workers remain outside the trench.",
+        "Excavated material or equipment should be kept at least 2 feet (0.61 m) from the edge, or suitable retaining devices must be used to prevent it from falling or rolling into the excavation.",
+        "Excavated material must be kept at least 5 feet (1.52 m) from the edge in every case, with no alternative controls.",
+        "Excavated material may be placed inside the trench to counterbalance the soil pressure on the walls."
+      ],
+      "answer": 1,
+      "answerText": "Excavated material or equipment should be kept at least 2 feet (0.61 m) from the edge, or suitable retaining devices must be used to prevent it from falling or rolling into the excavation.",
+      "arabicExplanation": "يُبعد ناتج الحفر والمعدات مسافة لا تقل عادةً عن قدمين (0.61 م) عن الحافة، أو تستخدم وسائل تثبيت مناسبة تمنع سقوطها أو تدحرجها داخل الحفر.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        }
+      ]
+    },
+    {
+      "id": "Q074",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "When must an excavation be inspected by a competent person?",
+      "options": [
+        "It must be inspected before work starts, as needed during the shift, and after rainstorms or other events that increase hazards. Workers must be removed if dangerous conditions are found.",
+        "An excavation is inspected only after the work is completed and before the area is backfilled.",
+        "An excavation is inspected once per week, regardless of changing conditions or weather events.",
+        "An excavation is inspected only by the equipment operator before the first excavation pass."
+      ],
+      "answer": 0,
+      "answerText": "It must be inspected before work starts, as needed during the shift, and after rainstorms or other events that increase hazards. Workers must be removed if dangerous conditions are found.",
+      "arabicExplanation": "يفحص الشخص المختص الحفر قبل بدء العمل، وعند الحاجة خلال الوردية، وبعد الأمطار أو أي حدث يزيد المخاطر. ويجب إبعاد العاملين عند اكتشاف ظروف خطرة.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        }
+      ]
+    },
+    {
+      "id": "Q075",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "What access and egress is required for a trench 4 feet (1.22 m) or deeper under OSHA construction rules?",
+      "options": [
+        "For a trench 4 feet (1.22 m) or deeper, safe egress may be located up to 50 feet (15.24 m) laterally away.",
+        "A trench requires no separate means of egress if workers can climb the soil slope.",
+        "A ladder or other egress is required only for trenches deeper than 6 feet (1.83 m), with a 100-foot lateral travel limit.",
+        "A stairway, ladder, ramp, or other safe means of egress must be located so workers do not need to travel more than 25 feet (7.62 m) laterally to reach it."
+      ],
+      "answer": 3,
+      "answerText": "A stairway, ladder, ramp, or other safe means of egress must be located so workers do not need to travel more than 25 feet (7.62 m) laterally to reach it.",
+      "arabicExplanation": "يجب توفير سلم أو درج أو منحدر أو وسيلة خروج آمنة في الخنادق بعمق أربعة أقدام أو أكثر، بحيث لا تتجاوز مسافة الحركة الجانبية للوصول إليها 25 قدماً.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        }
+      ]
+    },
+    {
+      "id": "Q076",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "What must be done before excavating where underground utilities may be present?",
+      "options": [
+        "Underground utilities are located only after excavation reaches the expected service depth.",
+        "The excavator operator may determine utility locations by digging trial holes without contacting utility owners.",
+        "The estimated locations of underground utilities must be determined before excavation, and the relevant utility owners or companies must be contacted as required.",
+        "Utility locations do not need to be checked when the excavation is performed using a small machine."
+      ],
+      "answer": 2,
+      "answerText": "The estimated locations of underground utilities must be determined before excavation, and the relevant utility owners or companies must be contacted as required.",
+      "arabicExplanation": "يجب تحديد المواقع المتوقعة للخدمات المدفونة قبل الحفر، والتواصل مع الجهات المالكة أو شركات الخدمات وفق الإجراء المعتمد.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        }
+      ]
+    },
+    {
+      "id": "Q077",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "Who is a competent person in excavation work?",
+      "options": [
+        "A competent person is anyone who has attended a general safety induction, even without hazard-recognition ability or authority.",
+        "A competent person can identify existing and predictable excavation hazards and is authorized to take prompt corrective measures to eliminate them.",
+        "A competent person is a worker who can identify hazards but has no authority to take corrective action.",
+        "A competent person is an external auditor who reviews paperwork but is not involved in site conditions."
+      ],
+      "answer": 1,
+      "answerText": "A competent person can identify existing and predictable excavation hazards and is authorized to take prompt corrective measures to eliminate them.",
+      "arabicExplanation": "الشخص المختص بالحفر قادر على التعرف على المخاطر القائمة والمتوقعة، ولديه صلاحية اتخاذ إجراءات تصحيحية فورية لإزالتها.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Definitions",
+          "standard": "29 CFR 1926.650",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.650"
+        },
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        }
+      ]
+    },
+    {
+      "id": "Q078",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "Why are exclusion zones required around operating heavy equipment?",
+      "options": [
+        "Exclusion zones keep pedestrians and other workers outside areas where equipment movement, blind spots, swinging attachments, or loads could strike or crush them.",
+        "Exclusion zones are used mainly to reserve parking spaces and do not need to consider equipment movement.",
+        "Exclusion zones allow pedestrians to pass close to equipment as long as they wear high-visibility clothing.",
+        "Exclusion zones are required only when equipment is switched off and parked."
+      ],
+      "answer": 0,
+      "answerText": "Exclusion zones keep pedestrians and other workers outside areas where equipment movement, blind spots, swinging attachments, or loads could strike or crush them.",
+      "arabicExplanation": "مناطق العزل تُبقي المشاة والعاملين بعيداً عن حركة المعدة ونقاط العمى والملحقات المتحركة والحمولات التي قد تصدمهم أو تسحقهم.",
+      "references": [
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        },
+        {
+          "title": "OSHA Cranes and Derricks – Operation",
+          "standard": "29 CFR 1926.1417",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q079",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of a banksman when heavy equipment is reversing or maneuvering?",
+      "options": [
+        "A banksman takes control of the equipment steering system remotely while the operator remains outside the cab.",
+        "A banksman stands directly behind the reversing equipment in its blind spot to give hand signals at close range.",
+        "A banksman is responsible for authorizing equipment maintenance and does not guide vehicle movement.",
+        "A banksman guides the operator using agreed signals or radio communication when visibility is restricted or the movement area is congested, while remaining in a safe visible position."
+      ],
+      "answer": 3,
+      "answerText": "A banksman guides the operator using agreed signals or radio communication when visibility is restricted or the movement area is congested, while remaining in a safe visible position.",
+      "arabicExplanation": "الموجّه يساعد المشغل بالإشارات أو اللاسلكي عند محدودية الرؤية أو ازدحام منطقة الحركة، مع بقائه في موقع آمن وواضح.",
+      "references": [
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        },
+        {
+          "title": "OSHA Excavation – Specific Requirements",
+          "standard": "29 CFR 1926.651",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651"
+        }
+      ]
+    },
+    {
+      "id": "Q080",
+      "section": "Section 08 — Excavation, Heavy Equipment & Traffic",
+      "difficulty": "intermediate",
+      "question": "What is the purpose of ROPS on heavy equipment?",
+      "options": [
+        "ROPS is designed to protect the machine’s engine from damage during rollover, not the operator’s space.",
+        "ROPS is a restraint belt that prevents the equipment from overturning on sloped ground.",
+        "ROPS means Roll-Over Protective Structure. It is designed to protect the operator's survival space if the equipment rolls over, when used with the required restraint system.",
+        "ROPS is a lifting attachment used to stabilize suspended loads during crane operations."
+      ],
+      "answer": 2,
+      "answerText": "ROPS means Roll-Over Protective Structure. It is designed to protect the operator's survival space if the equipment rolls over, when used with the required restraint system.",
+      "arabicExplanation": "هيكل الحماية من الانقلاب مصمم لحماية الحيز المخصص للمشغل عند انقلاب المعدة، ويجب استخدامه مع نظام تقييد الحركة المطلوب مثل حزام الأمان.",
+      "references": [
+        {
+          "title": "OSHA ROPS Requirements",
+          "standard": "29 CFR 1926.1000–1926.1001",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1000"
+        }
+      ]
+    },
+    {
+      "id": "Q081",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is Lockout/Tagout (LOTO)?",
+      "options": [
+        "LOTO is a permit system that records maintenance hours but does not physically control hazardous energy.",
+        "LOTO is an energy-control procedure that uses locks and tags on energy-isolating devices to prevent unexpected energization, start-up, or release of stored energy during servicing or maintenance.",
+        "LOTO is a warning label placed on equipment while it remains energized and available for operation.",
+        "LOTO is a procedure used only to isolate electrical energy; mechanical, hydraulic, and stored energy are excluded."
+      ],
+      "answer": 1,
+      "answerText": "LOTO is an energy-control procedure that uses locks and tags on energy-isolating devices to prevent unexpected energization, start-up, or release of stored energy during servicing or maintenance.",
+      "arabicExplanation": "LOTO إجراء للتحكم بالطاقة يستخدم الأقفال والبطاقات على نقاط عزل الطاقة لمنع التشغيل المفاجئ أو انطلاق الطاقة المخزنة أثناء الصيانة.",
+      "references": [
+        {
+          "title": "OSHA Control of Hazardous Energy",
+          "standard": "29 CFR 1910.147 – General Industry scope; use applicable construction/site rules",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147"
+        }
+      ]
+    },
+    {
+      "id": "Q082",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What are the main steps in a safe energy-isolation and LOTO process?",
+      "options": [
+        "Identify all energy sources; notify affected personnel; shut down equipment; isolate each source; apply personal locks and tags; release or restrain stored energy; verify isolation; perform the work; then remove locks and restore energy under the approved procedure.",
+        "Apply locks before identifying energy sources, begin maintenance, and verify isolation only after the work is complete.",
+        "Shut down equipment, begin work immediately, and rely on the control switch to prevent unexpected start-up.",
+        "Notify workers, attach a shared tag without personal locks, and restore energy before removing stored energy."
+      ],
+      "answer": 0,
+      "answerText": "Identify all energy sources; notify affected personnel; shut down equipment; isolate each source; apply personal locks and tags; release or restrain stored energy; verify isolation; perform the work; then remove locks and restore energy under the approved procedure.",
+      "arabicExplanation": "الخطوات الأساسية: تحديد مصادر الطاقة، إبلاغ المتأثرين، إيقاف المعدة، عزل المصادر، تركيب الأقفال والبطاقات الشخصية، تفريغ أو تثبيت الطاقة المخزنة، التحقق من العزل، تنفيذ العمل، ثم إزالة الأقفال وإعادة الطاقة وفق الإجراء.",
+      "references": [
+        {
+          "title": "OSHA Control of Hazardous Energy",
+          "standard": "29 CFR 1910.147 – General Industry scope; use applicable construction/site rules",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147"
+        },
+        {
+          "title": "OSHA Construction Electrical – Wiring Design and Protection",
+          "standard": "29 CFR 1926.404",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.404"
+        }
+      ]
+    },
+    {
+      "id": "Q083",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What are examples of hazardous stored energy?",
+      "options": [
+        "Hazardous stored energy includes only electrical charge and excludes pressure, gravity, heat, and mechanical tension.",
+        "Hazardous stored energy is limited to chemical products in containers and does not include moving equipment parts.",
+        "Hazardous stored energy includes only energy supplied by a running engine, not energy retained after shutdown.",
+        "Examples include electrical charge, rotating or moving mechanical parts, hydraulic pressure, pneumatic pressure, steam or thermal energy, chemical energy, gravity, and tension in springs or suspended loads."
+      ],
+      "answer": 3,
+      "answerText": "Examples include electrical charge, rotating or moving mechanical parts, hydraulic pressure, pneumatic pressure, steam or thermal energy, chemical energy, gravity, and tension in springs or suspended loads.",
+      "arabicExplanation": "تشمل الطاقة المخزنة الشحنة الكهربائية، والأجزاء الميكانيكية المتحركة، والضغط الهيدروليكي والهوائي، والحرارة أو البخار، والطاقة الكيميائية، والجاذبية، والشد في النوابض أو الحمولات المعلقة.",
+      "references": [
+        {
+          "title": "OSHA Control of Hazardous Energy",
+          "standard": "29 CFR 1910.147 – General Industry scope; use applicable construction/site rules",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147"
+        },
+        {
+          "title": "OSHA Confined Spaces in Construction – Definitions",
+          "standard": "29 CFR 1926.1202",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1202"
+        }
+      ]
+    },
+    {
+      "id": "Q084",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is positive isolation?",
+      "options": [
+        "Positive isolation is a verbal confirmation that the equipment operator has switched off the control panel.",
+        "Positive isolation is the placement of a warning sign near a valve while the process connection remains open.",
+        "Positive isolation is a physical separation that provides a verified barrier between the work area and a hazardous energy or process source, using an approved method such as a correctly installed blind or physical disconnection.",
+        "Positive isolation is a software command that disables a control screen without physically separating the hazard source."
+      ],
+      "answer": 2,
+      "answerText": "Positive isolation is a physical separation that provides a verified barrier between the work area and a hazardous energy or process source, using an approved method such as a correctly installed blind or physical disconnection.",
+      "arabicExplanation": "العزل الإيجابي هو فصل مادي موثوق ومتحقق منه بين منطقة العمل ومصدر الطاقة أو العملية الخطرة، مثل تركيب Blind معتمد أو فصل مادي للخط.",
+      "references": [
+        {
+          "title": "OSHA Control of Hazardous Energy",
+          "standard": "29 CFR 1910.147 – General Industry scope; use applicable construction/site rules",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147"
+        },
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q085",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is the purpose of a Ground-Fault Circuit Interrupter (GFCI)?",
+      "options": [
+        "A GFCI detects excessive temperature in a cable and disconnects power when insulation becomes hot.",
+        "A GFCI detects an imbalance between current flowing out and returning through a circuit and rapidly interrupts power to reduce electric-shock risk.",
+        "A GFCI measures earth resistance periodically but does not interrupt the electrical circuit.",
+        "A GFCI detects overload current only and provides the same protection as a motor overload relay."
+      ],
+      "answer": 1,
+      "answerText": "A GFCI detects an imbalance between current flowing out and returning through a circuit and rapidly interrupts power to reduce electric-shock risk.",
+      "arabicExplanation": "جهاز GFCI يكتشف عدم التوازن بين التيار الخارج والعائد، ثم يفصل التغذية بسرعة لتقليل خطر الصعق الكهربائي.",
+      "references": [
+        {
+          "title": "OSHA Construction Electrical – GFCI",
+          "standard": "OSHA Construction eTool",
+          "url": "https://www.osha.gov/etools/construction/electrical-incidents/ground-fault-circuit-interrupters"
+        },
+        {
+          "title": "OSHA Construction Electrical – Wiring Design and Protection",
+          "standard": "29 CFR 1926.404",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.404"
+        }
+      ]
+    },
+    {
+      "id": "Q086",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is the difference between grounding and bonding?",
+      "options": [
+        "Grounding connects an electrical system or equipment to earth to provide a reference or fault-current path. Bonding connects conductive parts together to maintain electrical continuity and reduce dangerous potential differences.",
+        "Grounding connects conductive parts together, while bonding connects the electrical system to earth.",
+        "Grounding and bonding both mean insulating exposed metal parts so that no current can flow.",
+        "Grounding protects only against lightning, while bonding is used only to increase normal operating voltage."
+      ],
+      "answer": 0,
+      "answerText": "Grounding connects an electrical system or equipment to earth to provide a reference or fault-current path. Bonding connects conductive parts together to maintain electrical continuity and reduce dangerous potential differences.",
+      "arabicExplanation": "التأريض يربط النظام أو المعدة بالأرض لتوفير مرجع أو مسار لتيار العطل، أما الربط فيوصل الأجزاء الموصلة ببعضها للمحافظة على الاستمرارية وتقليل فرق الجهد الخطير.",
+      "references": [
+        {
+          "title": "OSHA Construction Electrical – Grounding",
+          "standard": "OSHA Construction eTool",
+          "url": "https://www.osha.gov/etools/construction/electrical-incidents/grounding"
+        },
+        {
+          "title": "OSHA Construction Electrical – Wiring Design and Protection",
+          "standard": "29 CFR 1926.404",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.404"
+        }
+      ]
+    },
+    {
+      "id": "Q087",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is a line-breaking activity?",
+      "options": [
+        "Line breaking is the routine opening of an empty, verified clean container with no hazardous contents or stored energy.",
+        "Line breaking is the external painting and inspection of a pipeline without disturbing its contents or connections.",
+        "Line breaking is the installation of a new pipe support without opening or disconnecting any process line.",
+        "Line breaking is the intentional opening or disconnection of a pipe, line, or equipment that contains or may contain hazardous material, pressure, temperature, or stored energy."
+      ],
+      "answer": 3,
+      "answerText": "Line breaking is the intentional opening or disconnection of a pipe, line, or equipment that contains or may contain hazardous material, pressure, temperature, or stored energy.",
+      "arabicExplanation": "فتح الخطوط هو فتح أو فصل أنبوب أو خط أو معدة تحتوي أو قد تحتوي على مادة خطرة أو ضغط أو حرارة أو طاقة مخزنة.",
+      "references": [
+        {
+          "title": "OSHA Confined Spaces in Construction – Definitions",
+          "standard": "29 CFR 1926.1202",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1202"
+        },
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q088",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is purging in process or pipeline work?",
+      "options": [
+        "Purging means increasing the concentration of oxygen in a system to make it safe for hot work.",
+        "Purging is the uncontrolled release of process gas directly into the work area before maintenance.",
+        "Purging is the controlled displacement or removal of unwanted gas, vapor, or other contents from a system, often using an approved inert medium, before maintenance, testing, or return to service.",
+        "Purging means pressurizing a line with its normal process fluid to confirm that the valves are closed."
+      ],
+      "answer": 2,
+      "answerText": "Purging is the controlled displacement or removal of unwanted gas, vapor, or other contents from a system, often using an approved inert medium, before maintenance, testing, or return to service.",
+      "arabicExplanation": "التطهير هو إزاحة أو إزالة الغاز أو البخار أو المحتويات غير المرغوبة من النظام بطريقة مسيطر عليها، وغالباً باستخدام وسط خامل معتمد قبل الصيانة أو الاختبار أو إعادة التشغيل.",
+      "references": [
+        {
+          "title": "Approved Site Permit-to-Work Procedure",
+          "standard": "Project/site-specific PTW system",
+          "url": ""
+        },
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q089",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is the difference between hydrotesting and hydrojetting?",
+      "options": [
+        "Hydrotesting uses a high-pressure water jet to clean surfaces, while hydrojetting applies static pressure to prove system integrity.",
+        "Hydrotesting is a pressure test using liquid to verify the strength and leak-tightness of a system. Hydrojetting uses a controlled high-pressure water jet to clean surfaces, pipes, or equipment.",
+        "Hydrotesting and hydrojetting are identical activities that both verify pipeline strength using compressed air.",
+        "Hydrotesting removes coating and rust from surfaces, while hydrojetting checks the leak-tightness of a closed system."
+      ],
+      "answer": 1,
+      "answerText": "Hydrotesting is a pressure test using liquid to verify the strength and leak-tightness of a system. Hydrojetting uses a controlled high-pressure water jet to clean surfaces, pipes, or equipment.",
+      "arabicExplanation": "الهايدروتيست اختبار ضغط بالماء للتحقق من قوة النظام وعدم وجود تسرب، أما الهايدروجتنج فهو تنظيف باستخدام نفث ماء عالي الضغط.",
+      "references": [
+        {
+          "title": "ASME B31 Piping Codes",
+          "standard": "Applicable piping code and approved pressure-test procedure",
+          "url": "https://www.asme.org/codes-standards"
+        },
+        {
+          "title": "HSE Guidance for High-Pressure Water Jetting",
+          "standard": "Follow equipment manufacturer instructions and approved jetting procedure",
+          "url": "https://www.hse.gov.uk/"
+        }
+      ]
+    },
+    {
+      "id": "Q090",
+      "section": "Section 09 — Electrical Safety, Isolation & Industrial Activities",
+      "difficulty": "advanced",
+      "question": "What is abrasive blasting, and what is a major health hazard associated with silica sand?",
+      "options": [
+        "Abrasive blasting propels abrasive material at high velocity to clean or prepare a surface. When silica-containing sand is used, respirable crystalline silica dust can cause serious lung disease; suitable media, exposure controls, and respiratory protection must be selected.",
+        "Abrasive blasting uses low-pressure water to cool a surface; silica sand is harmless because it cannot become airborne.",
+        "Abrasive blasting is a chemical coating process, and silica exposure causes only temporary eye irritation.",
+        "Abrasive blasting uses manual scraping tools, and the main silica hazard is skin absorption rather than inhalation."
+      ],
+      "answer": 0,
+      "answerText": "Abrasive blasting propels abrasive material at high velocity to clean or prepare a surface. When silica-containing sand is used, respirable crystalline silica dust can cause serious lung disease; suitable media, exposure controls, and respiratory protection must be selected.",
+      "arabicExplanation": "السفع الكاشط يوجه مادة كاشطة بسرعة عالية لتنظيف السطح أو تجهيزه. وعند استخدام رمل يحتوي على السيليكا قد يتولد غبار سيليكا قابل للاستنشاق يسبب أمراضاً رئوية خطيرة؛ لذلك يجب اختيار مادة مناسبة وتطبيق ضوابط التعرض وحماية التنفس.",
+      "references": [
+        {
+          "title": "OSHA Respirable Crystalline Silica in Construction",
+          "standard": "29 CFR 1926.1153",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153"
+        }
+      ]
+    },
+    {
+      "id": "Q091",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is the difference between HAZID and HAZOP?",
+      "options": [
+        "HAZID is a structured guide-word review of process deviations, while HAZOP is a broad early-stage hazard list.",
+        "HAZID and HAZOP are both equipment inspection checklists used only after commissioning.",
+        "HAZID quantifies individual worker exposure, while HAZOP calculates the financial cost of process downtime.",
+        "HAZID is a broad hazard-identification study used to identify major hazards early. HAZOP is a structured, team-based examination of a process design or operation using guide words to identify deviations and their consequences."
+      ],
+      "answer": 3,
+      "answerText": "HAZID is a broad hazard-identification study used to identify major hazards early. HAZOP is a structured, team-based examination of a process design or operation using guide words to identify deviations and their consequences.",
+      "arabicExplanation": "HAZID دراسة عامة لتحديد الأخطار مبكراً، بينما HAZOP دراسة منظمة لفريق متعدد التخصصات تستخدم كلمات إرشادية لاكتشاف انحرافات العملية وأسبابها وعواقبها.",
+      "references": [
+        {
+          "title": "HAZOP and HAZID",
+          "standard": "IEC 61882 – Hazard and operability studies; recognized HAZID practice",
+          "url": "https://www.iec.ch/"
+        },
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q092",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is Bow-Tie Analysis?",
+      "options": [
+        "Bow-Tie Analysis places consequences before the hazardous top event and identifies only recovery actions.",
+        "Bow-Tie Analysis is a financial model that compares the cost of preventive measures with the cost of insurance.",
+        "Bow-Tie Analysis is a risk-analysis method that places a hazardous top event between its threats and consequences, then identifies preventive barriers and mitigative barriers.",
+        "Bow-Tie Analysis is a checklist of PPE used by workers during routine maintenance."
+      ],
+      "answer": 2,
+      "answerText": "Bow-Tie Analysis is a risk-analysis method that places a hazardous top event between its threats and consequences, then identifies preventive barriers and mitigative barriers.",
+      "arabicExplanation": "تحليل ربطة العنق يعرض الحدث الرئيسي بين التهديدات والعواقب، ويحدد حواجز الوقاية قبل الحدث وحواجز التخفيف بعده.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        },
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q093",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is Quantitative Risk Assessment (QRA)?",
+      "options": [
+        "QRA is a qualitative discussion that avoids numerical data and does not estimate likelihood or consequences.",
+        "QRA uses numerical data and models to estimate the likelihood and consequences of hazardous events and to calculate or compare risk levels.",
+        "QRA is a workplace inspection that counts unsafe acts without using risk models or consequence analysis.",
+        "QRA is a training method that measures workers’ knowledge of emergency response procedures."
+      ],
+      "answer": 1,
+      "answerText": "QRA uses numerical data and models to estimate the likelihood and consequences of hazardous events and to calculate or compare risk levels.",
+      "arabicExplanation": "التقييم الكمي للمخاطر يستخدم البيانات والنماذج العددية لتقدير احتمال الأحداث الخطرة وعواقبها ومقارنة مستويات المخاطر.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        },
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q094",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is a Safety Integrity Level (SIL)?",
+      "options": [
+        "SIL is a discrete level used to specify the required risk-reduction performance of a safety instrumented function. Higher SIL levels represent higher required risk reduction.",
+        "SIL is a measure of the physical size and installation height of a safety instrumented system.",
+        "SIL is a classification of the severity of an incident after it has occurred, rather than a required risk-reduction level.",
+        "SIL is a maintenance frequency assigned to all instruments regardless of their safety function."
+      ],
+      "answer": 0,
+      "answerText": "SIL is a discrete level used to specify the required risk-reduction performance of a safety instrumented function. Higher SIL levels represent higher required risk reduction.",
+      "arabicExplanation": "مستوى تكامل السلامة تصنيف يحدد مستوى خفض المخاطر المطلوب من وظيفة سلامة آلية، والمستوى الأعلى يعني خفضاً مطلوباً أكبر للمخاطر.",
+      "references": [
+        {
+          "title": "Functional Safety",
+          "standard": "IEC 61508",
+          "url": "https://www.iec.ch/functional-safety"
+        }
+      ]
+    },
+    {
+      "id": "Q095",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is a Safety Instrumented System (SIS)?",
+      "options": [
+        "A SIS is a manual emergency team composed of operators, supervisors, and firefighters.",
+        "A SIS is a mechanical ventilation system that controls workplace temperature and humidity.",
+        "A SIS is a general alarm panel that only displays warnings and has no sensors or final control elements.",
+        "A SIS is an instrumented system composed of sensors, logic solvers, and final elements that performs safety functions to achieve or maintain a safe state when specified conditions occur."
+      ],
+      "answer": 3,
+      "answerText": "A SIS is an instrumented system composed of sensors, logic solvers, and final elements that performs safety functions to achieve or maintain a safe state when specified conditions occur.",
+      "arabicExplanation": "نظام السلامة الآلي يتكون من حساسات ووحدة منطقية وعناصر تنفيذ نهائية، ويؤدي وظائف سلامة لتحقيق الحالة الآمنة أو المحافظة عليها عند تحقق ظروف محددة.",
+      "references": [
+        {
+          "title": "Functional Safety",
+          "standard": "IEC 61508",
+          "url": "https://www.iec.ch/functional-safety"
+        },
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q096",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is Process Safety Management (PSM)?",
+      "options": [
+        "PSM is a personal protective equipment program focused on routine injuries and housekeeping only.",
+        "PSM is a financial management process for controlling maintenance budgets and contractor payments.",
+        "PSM is a systematic approach for preventing major incidents involving highly hazardous chemicals through controls such as process safety information, hazard analysis, operating procedures, training, mechanical integrity, and management of change.",
+        "PSM is an emergency evacuation plan that is activated only after a chemical release has occurred."
+      ],
+      "answer": 2,
+      "answerText": "PSM is a systematic approach for preventing major incidents involving highly hazardous chemicals through controls such as process safety information, hazard analysis, operating procedures, training, mechanical integrity, and management of change.",
+      "arabicExplanation": "إدارة سلامة العمليات نهج منظم لمنع الحوادث الكبرى المرتبطة بالمواد شديدة الخطورة، ويشمل معلومات سلامة العمليات وتحليل المخاطر والإجراءات والتدريب وسلامة المعدات وإدارة التغيير.",
+      "references": [
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q097",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is Management of Change (MOC)?",
+      "options": [
+        "MOC is an informal verbal notification made after a change has already been introduced.",
+        "MOC is a formal process for reviewing, approving, documenting, and communicating changes to equipment, materials, technology, procedures, or personnel before implementation.",
+        "MOC is a process used only to approve employee leave and shift changes, not technical or procedural changes.",
+        "MOC is a document that records equipment failures without reviewing or approving proposed changes."
+      ],
+      "answer": 1,
+      "answerText": "MOC is a formal process for reviewing, approving, documenting, and communicating changes to equipment, materials, technology, procedures, or personnel before implementation.",
+      "arabicExplanation": "إدارة التغيير عملية رسمية لمراجعة واعتماد وتوثيق وإبلاغ التغييرات في المعدات أو المواد أو التقنية أو الإجراءات أو الأفراد قبل تنفيذها.",
+      "references": [
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q098",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What are SIMOPS?",
+      "options": [
+        "SIMOPS means Simultaneous Operations: two or more activities taking place in the same or interacting areas at the same time, where their interfaces may create additional risks.",
+        "SIMOPS means two activities performed in the same area at different times with no interaction between them.",
+        "SIMOPS means one activity carried out by several workers under a single permit.",
+        "SIMOPS means emergency operations conducted only after all routine work has stopped."
+      ],
+      "answer": 0,
+      "answerText": "SIMOPS means Simultaneous Operations: two or more activities taking place in the same or interacting areas at the same time, where their interfaces may create additional risks.",
+      "arabicExplanation": "العمليات المتزامنة تعني تنفيذ نشاطين أو أكثر في نفس المنطقة أو مناطق متداخلة في الوقت نفسه، وقد ينتج عن تداخلها مخاطر إضافية.",
+      "references": [
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        },
+        {
+          "title": "OSHA Process Safety Management",
+          "standard": "29 CFR 1910.119",
+          "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119"
+        }
+      ]
+    },
+    {
+      "id": "Q099",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is a critical control?",
+      "options": [
+        "A critical control is any administrative reminder that does not need an assigned owner or verification.",
+        "A critical control is a control measure selected mainly to improve productivity rather than prevent or mitigate a serious event.",
+        "A critical control is a general safety suggestion that may be omitted when the work team is experienced.",
+        "A critical control is a control measure essential to preventing a fatal or serious unwanted event, or to minimizing its consequences if the event occurs. It requires clear ownership and verification."
+      ],
+      "answer": 3,
+      "answerText": "A critical control is a control measure essential to preventing a fatal or serious unwanted event, or to minimizing its consequences if the event occurs. It requires clear ownership and verification.",
+      "arabicExplanation": "الضابط الحرج إجراء أساسي لمنع حدث جسيم أو مميت، أو لتقليل عواقبه عند وقوعه، ويحتاج إلى مسؤولية واضحة والتحقق من فعاليته.",
+      "references": [
+        {
+          "title": "Critical Control Management",
+          "standard": "ICMM – Critical Control Management guidance",
+          "url": "https://www.icmm.com/"
+        },
+        {
+          "title": "Approved Site HSE Management Procedure",
+          "standard": "Project/site-specific HSE procedure",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "Q100",
+      "section": "Section 10 — Advanced Process & Risk Safety",
+      "difficulty": "advanced",
+      "question": "What is risk tolerance?",
+      "options": [
+        "Risk tolerance is the amount of risk that must be eliminated before an organization can pursue any objective.",
+        "Risk tolerance is the probability that a hazard will occur, without reference to organizational policy or risk criteria.",
+        "Risk tolerance is the amount and type of risk an organization is prepared to retain or accept in pursuit of its objectives, within its policy, legal duties, and risk criteria.",
+        "Risk tolerance is the financial loss already incurred after an incident and cannot be adjusted by the organization."
+      ],
+      "answer": 2,
+      "answerText": "Risk tolerance is the amount and type of risk an organization is prepared to retain or accept in pursuit of its objectives, within its policy, legal duties, and risk criteria.",
+      "arabicExplanation": "تحمل المخاطر هو مقدار ونوع المخاطر التي تقبل المنظمة الاحتفاظ بها ضمن سياستها والتزاماتها القانونية ومعايير تقييم المخاطر.",
+      "references": [
+        {
+          "title": "ISO 31000 Risk Management",
+          "standard": "ISO 31000:2018",
+          "url": "https://www.iso.org/iso-31000-risk-management.html"
+        }
+      ]
+    }
+  ],
+  "sourceBankFormat": "direct_question_and_answer"
+}

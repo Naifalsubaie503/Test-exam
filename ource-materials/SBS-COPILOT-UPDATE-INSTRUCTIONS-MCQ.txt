@@ -1,0 +1,53 @@
+COPILOT TASK — STANDARD BASIC SAFETY MCQ BANK
+
+ACTIVE SOURCE FILE:
+source-materials/standard-basic-safety-100-questions-mcq.json
+
+SUPPORTING REVIEW FILE:
+source-materials/standard-basic-safety-100-questions-mcq-review.md
+
+IMPORTANT:
+This MCQ version supersedes the earlier direct-question-and-answer format instructions for STANDARD BASIC SAFETY. Do not follow the old instruction that prohibited multiple-choice options. The original direct Q&A JSON may be retained as an archive/source record, but the MCQ JSON above is the active bank for this implementation.
+
+BANK FORMAT:
+- 100 English questions, IDs Q001–Q100.
+- Each question has exactly four English option strings.
+- Exactly one correct option per question.
+- `answer` is a zero-based integer from 0 to 3 identifying the correct option.
+- `answerText` preserves the exact original technical answer and must match `options[answer]`.
+- Preserve the Arabic explanation and all original references, including project-specific references whose URL is an empty string.
+- Difficulty distribution: 40 Basic, 40 Intermediate, 20 Advanced.
+- The correct answer position is balanced across A/B/C/D (25 each); do not assume the correct answer is always in the same position.
+
+BANK SETTINGS:
+- Bank ID: standard-basic-safety.
+- 25 randomly selected questions per attempt; no duplicate within an attempt.
+- Pass mark: 60% (15 correct out of 25).
+- No per-attempt difficulty quota.
+- Preserve candidate history rules: correctly answered questions are excluded from future attempts; incorrect questions remain eligible; preserve attempt history; if fewer than 25 eligible questions remain, block a new attempt and show the remaining eligible count.
+
+ISOLATION:
+- Keep this bank separate from GENERAL CONSTRUCTION HSE and CONSTRUCTION HSE SCENARIO-BASED.
+- Do not alter either of those banks, loaders, renderers, scoring, or history.
+- Keep the identifier `standard-basic-safety`.
+
+TECHNICAL TASK — INSPECTION FIRST:
+1. Inspect the active MCQ JSON and the supporting review file.
+2. Compare the exact fields and metadata with the current Standard Basic Safety schema, importer, frontend, backend, scoring, and history implementation.
+3. Identify mismatches, including any current schema limits such as question count or difficulty distribution.
+4. Propose the smallest safe Standard-only implementation plan. Do not silently rewrite question content or convert it back to direct Q&A.
+5. Confirm that all 100 IDs, four-option arrays, answer indexes, answerText matches, 40/40/20 distribution, Arabic explanations, references, and unique IDs validate.
+
+GRADING:
+- This is a standard MCQ bank. Grade by comparing the selected option index with `answer`.
+- Do not use free-text matching or manual self-grading.
+
+SAFETY / CHANGE CONTROL:
+- Work only on branch `hse-exam-review`.
+- Do not read, fetch, or modify `main`.
+- Do not modify files, code, database records, or Supabase during this inspection phase.
+- Do not run SQL or change RLS/policies.
+- Do not commit, push, merge, or deploy.
+- Return the compatibility report and exact minimal implementation plan first. Wait for explicit approval before making any changes.
+
+Do not claim the bank is imported, deployed, or live. The attached JSON is prepared source content only.
