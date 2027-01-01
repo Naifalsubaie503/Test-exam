@@ -45,6 +45,9 @@ Deno.serve(async (request: Request) => {
         return json(request, { error: "Unknown action." }, 400);
       }
 
+      const siteIdentity = await requireSiteIdentity(request, projectUrl, anonKey, service);
+      if (!siteIdentity) return json(request, { error: "Employee sign-in is required to access examinations." }, 401);
+
       const examId = getExamId(url.searchParams.get("examId"));
       if (!examId) return json(request, { error: "Unknown examination." }, 400);
       const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 80, 300, 600);
@@ -95,6 +98,9 @@ Deno.serve(async (request: Request) => {
       const examId = getExamId(body.examId);
       if (!examId) return json(request, { error: "Unknown examination." }, 400);
 
+      const siteIdentity = await requireSiteIdentity(request, projectUrl, anonKey, service);
+      if (!siteIdentity) return json(request, { error: "Employee sign-in is required to submit an examination." }, 401);
+
       const attemptLimit = await consumeRateLimit(service, request, serviceRoleKey, "submission", 5, 900, 1800);
       if (!attemptLimit.allowed) {
         await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "submission" });
@@ -134,7 +140,17 @@ Deno.serve(async (request: Request) => {
         );
       }
 
-      const result = await submitExam(service, body, examId);
+      const submissionBody = siteIdentity.role === "employee"
+        ? {
+            ...body,
+            candidate: {
+              ...(isRecord(body.candidate) ? body.candidate : {}),
+              name: siteIdentity.fullName,
+              studentId: siteIdentity.employeeId,
+            },
+          }
+        : body;
+      const result = await submitExam(service, submissionBody, examId);
       if (result.status === 200) {
         await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
       }
@@ -438,6 +454,61 @@ function isValidCandidate(value: unknown): value is {
       value.email.length <= 150 &&
       (value.email.length === 0 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email))
     ));
+}
+
+
+
+async function requireSiteIdentity(
+  request: Request,
+  projectUrl: string,
+  anonKey: string,
+  service: ReturnType<typeof createClient>,
+): Promise<{
+  userId: string;
+  role: "employee" | "admin";
+  employeeId?: string;
+  fullName?: string;
+} | null> {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+
+  const authClient = createClient(projectUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await authClient.auth.getUser(match[1]);
+  if (error || !data.user) return null;
+
+  const { data: admin, error: adminError } = await service
+    .from("hse_admins")
+    .select("user_id")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  if (adminError) throw adminError;
+  if (admin) return { userId: data.user.id, role: "admin" };
+
+  const { data: employee, error: employeeError } = await service
+    .from("hse_employee_allowlist")
+    .select("employee_id,status")
+    .eq("auth_user_id", data.user.id)
+    .maybeSingle();
+  if (employeeError) throw employeeError;
+  if (!employee || employee.status !== "active") return null;
+
+  const { data: profile, error: profileError } = await service
+    .from("hse_employee_profiles")
+    .select("full_name,employee_id")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile || profile.employee_id !== employee.employee_id) return null;
+
+  return {
+    userId: data.user.id,
+    role: "employee",
+    employeeId: employee.employee_id,
+    fullName: profile.full_name,
+  };
 }
 
 async function requireAdministrator(
