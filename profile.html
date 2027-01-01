@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102b3b">
+  <meta name="robots" content="noindex,nofollow">
+  <title>My Profile | SAFETY OFFICER GUIDE</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body{min-height:100vh;background:#f2f5f6}
+    .profile-shell{max-width:1100px;margin:auto;padding:25px 18px 50px}
+    .profile-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
+    .profile-brand{display:flex;align-items:center;gap:11px;color:#193849;text-decoration:none}
+    .profile-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#193849;color:#fff;font-weight:800}
+    .profile-brand strong{display:block;font-size:13px;letter-spacing:.06em}
+    .profile-brand small{display:block;margin-top:3px;color:#71818a;font-size:9px;letter-spacing:.12em}
+    .profile-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .profile-actions a,.profile-actions button{padding:10px 13px;font-size:11px}
+    .profile-hero{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-bottom:14px}
+    .profile-card,.record-panel{border:1px solid #dce4e7;border-radius:13px;background:#fff;padding:21px}
+    .profile-card h1{margin:4px 0 9px;color:#193849;font-size:28px}
+    .profile-muted{color:#687b84;font-size:12px;line-height:1.7}
+    .profile-id-box{display:flex;flex-direction:column;justify-content:center;padding:20px;border-radius:11px;background:#193849;color:#fff}
+    .profile-id-box span{color:#c9d9de;font-size:10px;letter-spacing:.1em}
+    .profile-id-box strong{margin-top:7px;font-size:26px;letter-spacing:.04em}
+    .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+    .profile-stat{padding:13px;border:1px solid #dce4e7;border-radius:10px;background:#fff}
+    .profile-stat strong{display:block;color:#193849;font-size:22px}
+    .profile-stat span{color:#71818a;font-size:10px}
+    .profile-content{display:grid;grid-template-columns: minmax(260px,.8fr) minmax(0,1.2fr);gap:13px;align-items:start}
+    .record-panel h2{margin:0 0 14px;color:#244656;font-size:18px}
+    .record-form label{display:block;margin:12px 0 5px;color:#526872;font-size:11px;font-weight:700}
+    .record-form input,.record-form select,.record-form textarea{width:100%;padding:11px;border:1px solid #cbd7dc;border-radius:8px;font:inherit;font-size:12px}
+    .record-form textarea{min-height:135px;resize:vertical;line-height:1.6}
+    .record-form button{width:100%;margin-top:14px}
+    .record-message{min-height:18px;margin:10px 0 0;color:#b33a35;font-size:11px}
+    .record-list{display:grid;gap:9px}
+    .record-item{padding:14px;border:1px solid #e1e8eb;border-radius:10px;background:#fff}
+    .record-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .record-item h3{margin:0;color:#244656;font-size:14px;line-height:1.5}
+    .record-type{color:#74858d;font-size:9px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+    .record-details{margin:10px 0;color:#566a74;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+    .record-meta{display:flex;gap:10px;flex-wrap:wrap;color:#839198;font-size:10px}
+    .record-status{padding:4px 8px;border-radius:20px;background:#eef3f5;color:#526975;font-size:9px;font-weight:700;white-space:nowrap}
+    .record-empty{padding:24px;text-align:center;border:1px dashed #cdd9de;border-radius:10px;color:#7a8b92;font-size:12px}
+    .private-note{margin-top:13px;padding:12px;border-radius:9px;background:#f2f6f6;color:#627780;font-size:10px;line-height:1.6}
+    .profile-message{margin:0 0 12px;color:#b33a35;font-size:12px}
+    [hidden]{display:none!important}
+    @media(max-width:760px){.profile-hero,.profile-content{grid-template-columns:1fr}.profile-header{align-items:flex-start;flex-direction:column}.profile-stats{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:450px){.profile-shell{padding:15px 10px 35px}.profile-card,.record-panel{padding:16px}.profile-card h1{font-size:24px}.profile-stat{padding:10px}.profile-stat strong{font-size:19px}}
+  </style>
+</head>
+<body>
+  <main class="profile-shell">
+    <header class="profile-header">
+      <a class="profile-brand" href="./">
+        <span class="profile-mark">SG</span>
+        <span><strong>SAFETY OFFICER GUIDE</strong><small>EMPLOYEE WORKSPACE</small></span>
+      </a>
+      <div class="profile-actions">
+        <a class="secondary" href="./">Back to guide</a>
+        <button class="secondary" id="signOutButton" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <p id="profileMessage" class="profile-message" role="status"></p>
+
+    <section class="profile-hero">
+      <article class="profile-card">
+        <p class="eyebrow">MY PROFILE</p>
+        <h1 id="employeeName">Loading profile...</h1>
+        <p class="profile-muted">Your private HSE workspace. Reports and safety observations submitted here are linked to your employee account.</p>
+      </article>
+      <aside class="profile-id-box">
+        <span>EMPLOYEE ID</span>
+        <strong id="employeeId">—</strong>
+        <span style="margin-top:10px">PRIVATE EMPLOYEE ACCOUNT</span>
+      </aside>
+    </section>
+
+    <section class="profile-stats" aria-label="My record summary">
+      <div class="profile-stat"><strong id="totalRecords">0</strong><span>Total records</span></div>
+      <div class="profile-stat"><strong id="reportCount">0</strong><span>Reports</span></div>
+      <div class="profile-stat"><strong id="observationCount">0</strong><span>Observations</span></div>
+    </section>
+
+    <section class="profile-content">
+      <article class="record-panel">
+        <h2>Create a record</h2>
+        <form id="recordForm" class="record-form">
+          <label for="recordType">Record type</label>
+          <select id="recordType" required>
+            <option value="report">HSE Report</option>
+            <option value="observation">Safety Observation</option>
+          </select>
+          <label for="recordTitle">Title</label>
+          <input id="recordTitle" maxlength="160" placeholder="Enter report or observation title" required>
+          <label for="recordLocation">Location</label>
+          <input id="recordLocation" maxlength="240" placeholder="Enter work location">
+          <label for="recordDetails">Details</label>
+          <textarea id="recordDetails" maxlength="12000" placeholder="Describe the activity, observation, hazards, actions taken or recommendations..." required></textarea>
+          <button class="primary" id="submitRecord" type="submit">Submit to my profile</button>
+        </form>
+        <p id="recordMessage" class="record-message" role="status"></p>
+        <div class="private-note"><strong>Privacy:</strong> Your records are visible only to your account and authorized administrators. You cannot edit a submitted record; contact the administration if a correction is needed.</div>
+      </article>
+
+      <article class="record-panel">
+        <h2>My reports &amp; observations</h2>
+        <div id="recordList" class="record-list"><div class="record-empty">Loading your records...</div></div>
+      </article>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="profile.js"></script>
+</body>
+</html>
