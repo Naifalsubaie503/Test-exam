@@ -185,7 +185,7 @@ Deno.serve(async (request: Request) => {
     if (body.action === "admin_list_employees") {
       const [{ data: employees, error: employeesError }, { data: profiles, error: profilesError }] = await Promise.all([
         service.from("hse_employee_allowlist")
-          .select("employee_id,status,activated_at,created_at,auth_user_id,password_reset_required")
+          .select("employee_id,status,activated_at,created_at,auth_user_id,password_reset_required,contact_phone")
           .order("employee_id", { ascending: true }),
         service.from("hse_employee_profiles").select("user_id,employee_id,full_name"),
       ]);
@@ -203,8 +203,35 @@ Deno.serve(async (request: Request) => {
           registered: Boolean(item.auth_user_id),
           must_change_password: item.password_reset_required === true,
           user_id: item.auth_user_id ?? null,
+          contact_phone: item.contact_phone ?? "",
         })),
       });
+    }
+
+    if (body.action === "admin_update_employee_phone") {
+      const employeeId = cleanText(body.employeeId, 6);
+      const rawPhone = cleanText(body.phone, 24).replace(/[\\s()-]/g, "");
+      let phone = rawPhone.replace(/^\\+/, "");
+      if (/^05[0-9]{8}$/.test(phone)) phone = "966" + phone.slice(1);
+      if (!/^9665[0-9]{8}$/.test(phone)) {
+        return json(request, { error: "Enter a valid Saudi mobile number, for example 05XXXXXXXX or +9665XXXXXXXX." }, 400);
+      }
+      if (!/^\\d{6}$/.test(employeeId)) return json(request, { error: "Invalid employee ID." }, 400);
+      const { data: updated, error } = await service
+        .from("hse_employee_allowlist")
+        .update({ contact_phone: phone, updated_at: new Date().toISOString() })
+        .eq("employee_id", employeeId)
+        .select("employee_id,contact_phone")
+        .maybeSingle();
+      if (error) throw error;
+      if (!updated) return json(request, { error: "Employee ID not found." }, 404);
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+        actor_user_id: identity.userId,
+        action: "profile_updated",
+        new_values: { employee_id: employeeId, contact_phone_updated: true }
+      });
+      if (auditError) throw auditError;
+      return json(request, { employeeId, contactPhone: updated.contact_phone });
     }
 
     if (body.action === "admin_issue_activation") {
