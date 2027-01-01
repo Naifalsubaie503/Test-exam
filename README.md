@@ -164,3 +164,8 @@ This is a layered access-control implementation, not a promise that any system i
 ## Home page service modes
 
 The home page includes an explicit **Are you on site right now?** selector. Choosing On Site shows field readiness, topic search, activity guides and employee reporting, plus clearly marked planned tools such as TBT/JSA builders, inspections, heat-stress monitoring and event reporting. Choosing Off Site shows the exam centre, My Profile and the planned learning-development services (knowledge gap analysis, personal improvement plan, performance history, skill badges and wrong-answer practice). Services marked Coming Soon are not implemented yet.
+
+
+## Home page cleanup
+
+The home page no longer repeats the same quick-link strip already available in the header and the On-site / Off-site selector. The activity library shows the one complete activity guide as an active link and groups planned activity topics into a single **In Development** panel rather than presenting non-clickable placeholder cards as if they were finished tools.
