@@ -230,9 +230,9 @@ test("activation code database claim is single-copy, single-use and expires", ()
 
 test("administrator credential panel provides WhatsApp handoff without collecting employee phone numbers", () => {
   assert.ok(adminHtml.includes('id="openActivationWhatsAppBtn"'));
-  assert.ok(adminHtml.includes("Choose the correct employee yourself"));
+  assert.ok(adminHtml.includes("Enter and save the employee contact mobile"));
   const admin = read("admin.js");
-  assert.ok(admin.includes("https://wa.me/?text="));
+  assert.ok(admin.includes("https://wa.me/"));
   assert.ok(admin.includes("credentialEmployeeIdForWhatsApp"));
   assert.ok(admin.includes("encodeURIComponent(shareText)"));
 });
@@ -241,7 +241,7 @@ test("administrator credential panel provides WhatsApp handoff without collectin
 test("administrator can save a separate employee contact mobile and WhatsApp targets that number", () => {
   assert.match(sql, /contact_phone text check/);
   assert.match(identity, /admin_update_employee_phone/);
-  assert.match(identity, /9665\[0-9\]\{8\}/);
+  assert.ok(identity.includes("9665[0-9]{8}"));
   assert.match(identity, /contact_phone: item\.contact_phone/);
   assert.match(admin, /Save number/);
   assert.match(admin, /https:\\/\\/wa\\.me\\/\\' \\+ phone/);
