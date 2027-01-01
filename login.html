@@ -67,6 +67,9 @@
         <input id="registerName" autocomplete="name" maxlength="100" placeholder="Enter your full name" required>
         <label for="registerEmployeeId">Employee ID</label>
         <input id="registerEmployeeId" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="Enter your authorized Employee ID" required>
+        <label for="registerPhone">Contact mobile number</label>
+        <input id="registerPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="05XXXXXXXX" required>
+        <p class="access-hint">Use the same mobile number already registered with the administrator.</p>
         <label for="activationCode">One-time activation code</label>
         <input id="activationCode" autocomplete="one-time-code" maxlength="14" placeholder="XXXX-XXXX-XXXX" required>
         <label for="registerPassword">Create password</label>
@@ -75,6 +78,8 @@
         <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
         <p class="access-hint">Use at least 12 characters. Keep your password private.</p>
         <div class="access-security"><div id="registerTurnstile"></div></div>
+        <button id="requestActivationBtn" class="secondary" type="button">Request activation code</button>
+        <p class="access-hint">After your details are verified, the administrator receives the activation code and will send it to you.</p>
         <button class="primary" type="submit">Verify ID and create account</button>
       </form>
 
