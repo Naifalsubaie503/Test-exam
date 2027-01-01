@@ -280,7 +280,7 @@ async function recordSecurityEvent(
 }
 
 async function verifyTurnstile(request: Request, secret: string, token: string) {
-  const form = new FormData();
+  const form = new URLSearchParams();
   form.set("secret", secret);
   form.set("response", token);
   const clientIp = request.headers.get("cf-connecting-ip");
@@ -288,6 +288,7 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
 
   const response = await fetch(TURNSTILE_VERIFY_URL, {
     method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: form,
     signal: AbortSignal.timeout(7000),
   });
