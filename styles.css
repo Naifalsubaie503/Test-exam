@@ -338,3 +338,41 @@ html { scroll-behavior:smooth; scroll-padding-top:92px; }
 .security-verification{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f7fafb}
 .security-verification p{margin:0 0 10px;color:var(--muted);font-size:13px}
 #turnstileWidget{min-height:65px}
+
+
+/* Daily Field Readiness Check — client-side checklist and copyable summary. */
+.field-readiness-tool{margin-top:20px;padding:23px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 8px 22px #203b4c09}
+.field-readiness-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.field-readiness-head h3{margin:0;color:var(--navy);font-size:21px}
+.field-readiness-head p:not(.eyebrow){margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.field-readiness-count{flex:none;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:#35596a;font-size:11px;font-weight:700}
+.field-readiness-progress{height:8px;margin:17px 0 12px;overflow:hidden;border-radius:999px;background:#e9eff1}
+.field-readiness-progress>span{display:block;width:0;height:100%;border-radius:inherit;background:#4b8b78;transition:width .2s ease}
+.field-readiness-guidance{margin:0 0 12px;color:#71818a;font-size:11px;line-height:1.6}
+.field-readiness-list{display:grid;gap:8px;margin:0;padding:0;border:0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.field-readiness-item{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid #e0e8eb;border-radius:10px;background:#fbfcfc;cursor:pointer}
+.field-readiness-item:has(input:checked){border-color:#a8c6bb;background:#f4f9f6}
+.field-readiness-item input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#397c69}
+.field-readiness-item span{display:block;min-width:0}
+.field-readiness-item strong{display:block;color:#294758;font-size:12px}
+.field-readiness-item small{display:block;margin-top:4px;color:#74838a;font-size:11px;line-height:1.55}
+.field-readiness-status{margin:14px 0 12px;padding:11px 13px;border-left:3px solid #d4a766;border-radius:0 8px 8px 0;background:#f7f5ef;color:#68583f;font-size:11px;line-height:1.6}
+.field-readiness-status.is-complete{border-left-color:#4b8b78;background:#f1f7f3;color:#315f50}
+.field-readiness-summary-label{display:block;margin:14px 0 6px;color:#415b68;font-size:11px;font-weight:700}
+.field-readiness-summary{display:block;width:100%;min-height:150px;margin:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:#f8fafb;color:#435660;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+.field-readiness-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.field-readiness-actions button{min-height:40px;padding:10px 14px;font-size:11px}
+.field-readiness-disclaimer{margin:14px 0 0;color:#7b898f;font-size:10px;line-height:1.65}
+.field-readiness-disclaimer strong{color:#526873}
+@media(max-width:650px){
+  .field-readiness-tool{padding:17px 14px}
+  .field-readiness-head{align-items:flex-start;flex-direction:column;gap:10px}
+  .field-readiness-head h3{font-size:19px}
+  .field-readiness-count{align-self:flex-start}
+  .field-readiness-item{padding:12px 10px}
+  .field-readiness-item strong{font-size:11px}
+  .field-readiness-item small{font-size:10px}
+  .field-readiness-actions{display:grid;grid-template-columns:1fr 1fr}
+  .field-readiness-actions button{width:100%}
+}
