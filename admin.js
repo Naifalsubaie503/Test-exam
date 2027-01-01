@@ -4,6 +4,9 @@ const url = String(config.supabaseUrl || '').replace(/\/$/, '');
 const anonKey = config.supabaseAnonKey || '';
 let accessToken = sessionStorage.getItem(SESSION_KEY);
 let submissions = [];
+const turnstileSiteKey = config.turnstileSiteKey || '';
+let loginTurnstileWidgetId = null;
+let loginCaptchaToken = null;
 
 const connectionStatus = document.getElementById('connectionStatus');
 connectionStatus.textContent = url && anonKey
@@ -18,14 +21,41 @@ document.getElementById('adminPassword').addEventListener('keydown', event => {
 
 async function login() {
   if (!url || !anonKey) return message('Configure Supabase in config.js first.', 'loginMessage');
+  if (!loginCaptchaToken) {
+    if (!turnstileSiteKey) return message('Human verification is not configured. Ask the administrator to finish security setup.', 'loginMessage');
+    if (!window.turnstile) return message('Security verification is loading or unavailable. Refresh the page and try again.', 'loginMessage');
+    if (loginTurnstileWidgetId === null) {
+      loginTurnstileWidgetId = window.turnstile.render('#adminTurnstileWidget', {
+        sitekey: turnstileSiteKey,
+        action: 'hse_admin_login',
+        callback: token => {
+          loginCaptchaToken = token;
+          message('Security check complete. Select Sign in again.', 'loginMessage', false);
+        },
+        'expired-callback': () => {
+          loginCaptchaToken = null;
+          message('Security check expired. Complete it again.', 'loginMessage');
+        },
+        'error-callback': () => {
+          loginCaptchaToken = null;
+          message('Security check failed to load. Refresh the challenge.', 'loginMessage');
+        }
+      });
+    } else {
+      window.turnstile.reset(loginTurnstileWidgetId);
+    }
+    return message('Complete the security check, then select Sign in again.', 'loginMessage');
+  }
   message('', 'loginMessage', false);
+  const captchaToken = loginCaptchaToken;
+  loginCaptchaToken = null;
   const email = document.getElementById('adminEmail').value.trim();
   const password = document.getElementById('adminPassword').value;
   try {
     const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
       method:'POST',
       headers:{apikey:anonKey,'Content-Type':'application/json'},
-      body:JSON.stringify({email,password})
+      body:JSON.stringify({email,password,captcha_token:captchaToken})
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.msg || result.message || 'Login failed.');
@@ -42,6 +72,8 @@ async function login() {
     showDashboard();
   } catch (error) {
     message(error.message, 'loginMessage');
+    if (window.turnstile && loginTurnstileWidgetId !== null) window.turnstile.reset(loginTurnstileWidgetId);
+    loginCaptchaToken = null;
   }
 }
 
