@@ -51,11 +51,22 @@ create table if not exists public.hse_employee_audit_log (
   record_id uuid references public.hse_employee_records(id) on delete set null,
   employee_user_id uuid references auth.users(id) on delete set null,
   actor_user_id uuid references auth.users(id) on delete set null,
-  action text not null check (action in ('record_created', 'record_updated', 'profile_updated', 'employee_disabled', 'employee_enabled')),
+  action text not null check (action in ('record_created', 'record_updated', 'profile_updated', 'employee_disabled', 'employee_enabled', 'activation_code_issued', 'employee_registered')),
   old_values jsonb not null default '{}'::jsonb,
   new_values jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+
+alter table public.hse_employee_audit_log
+  drop constraint if exists hse_employee_audit_log_action_check;
+alter table public.hse_employee_audit_log
+  add constraint hse_employee_audit_log_action_check
+  check (action in (
+    'record_created', 'record_updated', 'profile_updated',
+    'employee_disabled', 'employee_enabled',
+    'activation_code_issued', 'employee_registered'
+  ));
 
 create index if not exists hse_employee_audit_log_created_idx
   on public.hse_employee_audit_log (created_at desc);
@@ -179,6 +190,13 @@ begin
 
   insert into public.hse_employee_profiles (user_id, employee_id, full_name)
   values (p_user_id, p_employee_id, btrim(p_full_name));
+
+  insert into public.hse_employee_audit_log (
+    employee_user_id, actor_user_id, action, new_values
+  ) values (
+    p_user_id, p_user_id, 'employee_registered',
+    jsonb_build_object('employee_id', p_employee_id, 'full_name', btrim(p_full_name))
+  );
 
   return true;
 end;
