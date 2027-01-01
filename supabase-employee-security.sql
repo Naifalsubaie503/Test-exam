@@ -13,6 +13,7 @@ create table if not exists public.hse_employee_allowlist (
     check (activation_code_hash is null or activation_code_hash ~ '^[0-9a-f]{64}$'),
   activation_code_expires_at timestamptz,
   auth_user_id uuid unique references auth.users(id) on delete set null,
+  password_reset_required boolean not null default false,
   activated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -20,6 +21,8 @@ create table if not exists public.hse_employee_allowlist (
 
 alter table public.hse_employee_allowlist
   add column if not exists activation_code_expires_at timestamptz;
+alter table public.hse_employee_allowlist
+  add column if not exists password_reset_required boolean not null default false;
 
 create table if not exists public.hse_employee_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -551,8 +554,8 @@ grant execute on function public.consume_hse_identity_limit(text, integer, integ
 
 -- Approved employee IDs: 21 entries, 191600 through 191620 inclusive.
 insert into public.hse_employee_allowlist (employee_id)
-select value::text
-from generate_series(191600, 191620) as value
+select employee_number::text
+from generate_series(191600, 191620) as seed(employee_number)
 on conflict (employee_id) do nothing;
 
 notify pgrst, 'reload schema';
