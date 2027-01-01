@@ -165,4 +165,4 @@ document.getElementById('shuffleBtn').addEventListener('click',()=>{let parents=
 document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Clear saved progress and bookmarks on this browser?')){state={known:[],bookmarks:[],review:[],practice:false};save();filterCards();}});
 cards.forEach(c=>{let n=+c.dataset.n;c.querySelector('.bookmark').addEventListener('click',()=>{state.bookmarks=state.bookmarks.includes(n)?state.bookmarks.filter(x=>x!==n):[...state.bookmarks,n];save();});c.querySelector('.known').addEventListener('click',()=>{state.known=state.known.includes(n)?state.known.filter(x=>x!==n):[...state.known,n];state.review=state.review.filter(x=>x!==n);save();});c.querySelector('.again').addEventListener('click',()=>{state.review=state.review.includes(n)?state.review.filter(x=>x!==n):[...state.review,n];state.known=state.known.filter(x=>x!==n);save();});c.querySelector('.reveal').addEventListener('click',()=>{c.classList.add('revealed');});});
 updateProgress();
-</script></body></html>
+<script src="../help.js" defer></script></script></body></html>
