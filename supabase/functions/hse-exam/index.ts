@@ -1,31 +1,37 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://naifalsubaie503.github.io",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Vary": "Origin",
-};
+function corsHeaders(request: Request) {
+  const origin = request.headers.get("Origin");
+  const allowed = (Deno.env.get("HSE_ALLOWED_ORIGINS") || "https://naifalsubaie503.github.io")
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
 
 const MAX_REQUEST_BYTES = 600 * 1024;
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
-const json = (body: unknown, status = 200) =>
+const json = (request: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(request), "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders(request) });
   }
 
   const projectUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!projectUrl || !anonKey || !serviceRoleKey) {
-    return json({ error: "Server is not configured." }, 500);
+    return json(request, { error: "Server is not configured." }, 500);
   }
 
   const service = createClient(projectUrl, serviceRoleKey, {
@@ -36,15 +42,15 @@ Deno.serve(async (request: Request) => {
     if (request.method === "GET") {
       const url = new URL(request.url);
       if (url.searchParams.get("action") !== "questions") {
-        return json({ error: "Unknown action." }, 400);
+        return json(request, { error: "Unknown action." }, 400);
       }
 
       const examId = getExamId(url.searchParams.get("examId"));
-      if (!examId) return json({ error: "Unknown examination." }, 400);
+      if (!examId) return json(request, { error: "Unknown examination." }, 400);
       const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 80, 300, 600);
       if (!rate.allowed) {
         await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "questions" });
-        return json({ error: "Too many requests. Please wait before refreshing the examination." }, 429);
+        return json(request, { error: "Too many requests. Please wait before refreshing the examination." }, 429);
       }
 
       const bank = getExamTables(examId);
@@ -64,12 +70,12 @@ Deno.serve(async (request: Request) => {
           hasFourDistinctOptions(item.options)
         )
       ) {
-        return json({ error: "The examination question bank is incomplete or invalid." }, 503);
+        return json(request, { error: "The examination question bank is incomplete or invalid." }, 503);
       }
-      return json({ examId, questions });
+      return json(request, { examId, questions });
     }
 
-    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+    if (request.method !== "POST") return json(request, { error: "Method not allowed." }, 405);
 
     let body: unknown;
     try {
@@ -77,32 +83,32 @@ Deno.serve(async (request: Request) => {
       body = JSON.parse(rawBody);
     } catch (error) {
       if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") {
-        return json({ error: "Request is too large." }, 413);
+        return json(request, { error: "Request is too large." }, 413);
       }
-      return json({ error: "Request body must be valid JSON." }, 400);
+      return json(request, { error: "Request body must be valid JSON." }, 400);
     }
     if (!isRecord(body) || typeof body.action !== "string") {
-      return json({ error: "Invalid request." }, 400);
+      return json(request, { error: "Invalid request." }, 400);
     }
 
     if (body.action === "submit") {
       const examId = getExamId(body.examId);
-      if (!examId) return json({ error: "Unknown examination." }, 400);
+      if (!examId) return json(request, { error: "Unknown examination." }, 400);
 
       const attemptLimit = await consumeRateLimit(service, request, serviceRoleKey, "submission", 5, 900, 1800);
       if (!attemptLimit.allowed) {
         await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "submission" });
-        return json({ error: "Too many submission attempts. Please try again later." }, 429);
+        return json(request, { error: "Too many submission attempts. Please try again later." }, 429);
       }
 
       const turnstileSecret = Deno.env.get("CLOUDFLARE_TURNSTILE_SECRET_KEY");
       if (!turnstileSecret) {
         await recordSecurityEvent(service, request, serviceRoleKey, "security_unavailable", examId, 503, { control: "turnstile_secret_missing" });
-        return json({ error: "Human verification is not configured on the server." }, 503);
+        return json(request, { error: "Human verification is not configured on the server." }, 503);
       }
       if (typeof body.turnstileToken !== "string" || body.turnstileToken.length < 10 || body.turnstileToken.length > 2048) {
         await recordSecurityEvent(service, request, serviceRoleKey, "turnstile_rejected", examId, 403, { reason: "missing_or_invalid_token_shape" });
-        return json({ error: "Complete the human verification before submitting." }, 403);
+        return json(request, { error: "Complete the human verification before submitting." }, 403);
       }
 
       let verification;
@@ -110,7 +116,7 @@ Deno.serve(async (request: Request) => {
         verification = await verifyTurnstile(request, turnstileSecret, body.turnstileToken);
       } catch {
         await recordSecurityEvent(service, request, serviceRoleKey, "security_unavailable", examId, 503, { control: "turnstile_verification_unavailable" });
-        return json({ error: "Human verification is temporarily unavailable. Please try again." }, 503);
+        return json(request, { error: "Human verification is temporarily unavailable. Please try again." }, 503);
       }
       if (!verification.valid) {
         const failedChecks = await consumeRateLimit(service, request, serviceRoleKey, "turnstile_failure", 5, 600, 1800);
@@ -120,7 +126,7 @@ Deno.serve(async (request: Request) => {
           examId, failedChecks.allowed ? 403 : 429,
           { reason: verification.reason || "verification_failed" }
         );
-        return json(
+        return json(request, 
           { error: failedChecks.allowed
               ? "Human verification failed or expired. Please complete it again."
               : "Repeated failed verification attempts were blocked. Please try again later." },
@@ -139,7 +145,7 @@ Deno.serve(async (request: Request) => {
       const userId = await requireAdministrator(request, projectUrl, anonKey, service);
       if (!userId) {
         await recordSecurityEvent(service, request, serviceRoleKey, "admin_denied", null, 403, { action: body.action });
-        return json({ error: "Administrator access required." }, 403);
+        return json(request, { error: "Administrator access required." }, 403);
       }
 
       if (body.action === "admin_security_events") {
@@ -149,7 +155,7 @@ Deno.serve(async (request: Request) => {
           .order("created_at", { ascending: false })
           .limit(100);
         if (error) throw error;
-        return json({ events: events ?? [] });
+        return json(request, { events: events ?? [] });
       }
 
       if (body.action === "admin_results") {
@@ -161,30 +167,30 @@ Deno.serve(async (request: Request) => {
           ...(general ?? []).map((row) => ({ ...row, exam_id: "general" })),
           ...(scenario ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
         ].sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at));
-        return json({ submissions });
+        return json(request, { submissions });
       }
 
       const examId = getExamId(body.examId);
-      if (!examId) return json({ error: "Unknown examination." }, 400);
+      if (!examId) return json(request, { error: "Unknown examination." }, 400);
       const questions = validateQuestionBank(body.questions);
-      if (!questions) return json({ error: "Invalid question bank." }, 400);
+      if (!questions) return json(request, { error: "Invalid question bank." }, 400);
 
       const { data: published, error } = await service.rpc(
         "publish_hse_question_bank",
         { p_exam_id: examId, p_questions: questions },
       );
       if (error?.code === "55000") {
-        return json({ error: "This exam already has questions; the existing bank was not changed." }, 409);
+        return json(request, { error: "This exam already has questions; the existing bank was not changed." }, 409);
       }
       if (error) throw error;
-      return json({ examId, published });
+      return json(request, { examId, published });
     }
 
     await recordSecurityEvent(service, request, serviceRoleKey, "invalid_request", null, 400, { reason: "unknown_action_or_invalid_request" });
-    return json({ error: "Unknown action." }, 400);
+    return json(request, { error: "Unknown action." }, 400);
   } catch (error) {
     console.error("HSE exam function error:", error);
-    return json({ error: "The request could not be completed." }, 500);
+    return json(request, { error: "The request could not be completed." }, 500);
   }
 });
 
@@ -324,7 +330,7 @@ async function submitExam(
   const candidate = body.candidate;
   const answers = body.answers;
   if (!isValidCandidate(candidate) || !Array.isArray(answers)) {
-    return json({ error: "Candidate details or answers are invalid." }, 400);
+    return json(request, { error: "Candidate details or answers are invalid." }, 400);
   }
 
   const bank = getExamTables(examId);
@@ -349,7 +355,7 @@ async function submitExam(
     ) ||
     answers.length !== keys.length
   ) {
-    return json({ error: "The submitted attempt does not match the current examination." }, 400);
+    return json(request, { error: "The submitted attempt does not match the current examination." }, 400);
   }
 
   let correct = 0;
@@ -364,7 +370,7 @@ async function submitExam(
       if (Number(value) === keys[index].answer) correct++;
       normalizedAnswers.push(Number(value));
     } else {
-      return json({ error: `Invalid answer at position ${index + 1}.` }, 400);
+      return json(request, { error: `Invalid answer at position ${index + 1}.` }, 400);
     }
   }
 
@@ -384,7 +390,7 @@ async function submitExam(
   });
   if (saveError) throw saveError;
 
-  return json({ submitted: true, score, correct, total, passed: score >= 60 });
+  return json(request, { submitted: true, score, correct, total, passed: score >= 60 });
 }
 
 async function getAllSubmissions(
