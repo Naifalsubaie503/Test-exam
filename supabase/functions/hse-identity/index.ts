@@ -709,6 +709,8 @@ async function processWhatsAppWebhook(
     if (!isRecord(entry) || !Array.isArray(entry.changes)) continue;
     for (const change of entry.changes) {
       if (!isRecord(change) || !isRecord(change.value) || !Array.isArray(change.value.messages)) continue;
+      const metadata = isRecord(change.value.metadata) ? change.value.metadata : null;
+      if (!metadata || cleanText(metadata.phone_number_id, 80) !== phoneNumberId) continue;
       for (const message of change.value.messages) {
         if (!isRecord(message) || message.type !== "button" || !isRecord(message.button)) continue;
         const sender = cleanText(message.from, 24).replace(/\D/g, "");
