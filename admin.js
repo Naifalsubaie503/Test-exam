@@ -331,8 +331,7 @@ document.getElementById('exportBtn').addEventListener('click', () => {
     if (/^[\s]*[=+\-@]/.test(value)) value = `'${value}`;
     value = value.replace(/"/g,'""');
     return `"${value}"`;
-  }).join(','))].join('
-');
+  }).join(','))].join('\\n');
   const blob = new Blob([csv], {type:'text/csv'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
