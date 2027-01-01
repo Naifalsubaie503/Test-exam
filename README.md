@@ -136,7 +136,7 @@ The existing address https://naifalsubaie503.github.io/Test-exam/ is hosted by G
 - Answer keys remain server-side; the browser receives question text and options only.
 - The 60% pass mark is enforced server-side.
 - Exam access and submissions require a valid employee or administrator session.
-- Exam submissions, question retrieval, registration and authentication have server-side validation and abuse controls.
+- Exam submissions, question retrieval, registration, employee report creation and authentication have server-side validation and abuse controls. Employee accounts are limited to 20 report/observation submissions per hour.
 - The rate-limit tables and security activity log are private to the service role.
 - Run select public.prune_hse_security_events(); and select public.prune_hse_identity_rate_limits(); periodically to remove old security and registration rate-limit entries.
 
