@@ -13,7 +13,7 @@ Employees use the separate employee portal at /login.html:
 - Activation codes are random, stored only as a SHA-256 hash, single-use, and expire after 24 hours.
 - After registration, employees sign in using only their Employee ID and password. The internal synthetic email alias is generated server-side; employees do not need to enter an email.
 - Passwords must be 12–72 characters. Never store or send passwords through the administrator or GitHub tools.
-- Employee accounts do not have email-based password recovery because the internal login alias is not a mailbox. Administrators can issue a one-time temporary password from Employee access management. The employee must sign in and immediately change it from My Profile.
+- Employee accounts do not have email-based password recovery because the internal login alias is not a mailbox. Administrators can issue a one-time temporary password from Employee access management. After a reset, the employee is restricted to My Profile until they verify their current temporary password, set a new password, and complete the security check. Access to exams and other pages remains blocked until that change is completed.
 
 The administrator portal remains separate at /admin.html and uses the existing Supabase administrator account. Only the user UUID listed in public.hse_admins is an administrator. Employees cannot promote themselves.
 
@@ -25,7 +25,7 @@ Every employee has a private /profile.html profile showing their name, Employee 
 - Employees cannot choose another owner, edit a submitted record, or read another employee's records.
 - Administrators can list all employee profiles and records, correct profile names, edit records, change record status, and enable or disable employee access.
 - Administrative changes to records, profiles, account status, activation-code issuance and password resets are written to hse_employee_audit_log. Passwords and one-time credentials are never written to the audit log.
-- Employees can change their own password from My Profile after verifying the current password and completing a human-verification challenge.
+- Employees can change their own password from My Profile after verifying the current password and completing a human-verification challenge. A password reset sets a server-side must-change flag; the middleware and exam API enforce it.
 
 The Edge Function enforces ownership. The database also has Row Level Security policies as a second layer. Do not move employee records into public static JSON, HTML, JavaScript, or a public GitHub file.
 
@@ -116,7 +116,7 @@ on conflict (user_id) do nothing;
 4. Sign in at /admin.html.
 5. In Employee access management, issue an activation code for each employee ID and deliver that code privately to the matching employee. The code is displayed once and expires after 24 hours.
 6. Employees register at /login.html, then sign in with their Employee ID and password. They can change their password from My Profile.
-7. If an employee loses access, use Reset password on the employee row. Deliver the one-time temporary password privately; the employee must change it immediately after signing in.
+7. If an employee loses access, use Reset password on the employee row. Deliver the one-time temporary password privately. The server will restrict that account to My Profile until the employee changes the temporary password.
 
 ### 7. Disable the old public GitHub Pages deployment only after cutover
 
