@@ -75,6 +75,14 @@ Deno.serve(async (request: Request) => {
 
     const identity = await getIdentity(request, projectUrl, anonKey, service);
     if (!identity) return json(request, { error: "Sign in is required." }, 401);
+    if (
+      identity.role === "employee" &&
+      identity.mustChangePassword === true &&
+      body.action !== "my_profile" &&
+      body.action !== "complete_password_change"
+    ) {
+      return json(request, { error: "Change your temporary password in My Profile before continuing." }, 403);
+    }
 
     if (body.action === "my_profile") {
       const { data: profile, error: profileError } = await service
