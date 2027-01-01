@@ -67,9 +67,11 @@ async function login() {
       accessToken = null;
       return;
     }
+    await syncSiteSession();
     sessionStorage.setItem(SESSION_KEY, accessToken);
     document.getElementById('adminPassword').value = '';
     showDashboard();
+    loadEmployeeAdminData();
   } catch (error) {
     message(error.message, 'loginMessage');
     if (window.turnstile && loginTurnstileWidgetId !== null) window.turnstile.reset(loginTurnstileWidgetId);
@@ -87,11 +89,30 @@ if (accessToken && url && anonKey) restoreSession();
 
 async function restoreSession() {
   if (await refresh()) {
-    showDashboard();
+    try {
+      await syncSiteSession();
+      showDashboard();
+      loadEmployeeAdminData();
+    } catch (error) {
+      accessToken = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      message(error.message, 'loginMessage');
+    }
   } else {
     accessToken = null;
     sessionStorage.removeItem(SESSION_KEY);
   }
+}
+
+async function syncSiteSession() {
+  const response = await fetch('/api/session', {
+    method:'POST',
+    headers:{Authorization:`Bearer ${accessToken}`},
+    credentials:'same-origin'
+  });
+  if (!response.ok) throw new Error('Administrator access could not be verified for the protected site.');
+  const result = await response.json();
+  if (result.role !== 'admin') throw new Error('This account is not authorized for the administrator portal.');
 }
 
 async function callAdmin(action,payload={}) {
@@ -109,9 +130,10 @@ async function callAdmin(action,payload={}) {
   return result;
 }
 
-document.getElementById('signOutBtn').addEventListener('click', () => {
+document.getElementById('signOutBtn').addEventListener('click', async () => {
+  await fetch('/api/logout', {method:'POST', credentials:'same-origin'});
   sessionStorage.removeItem(SESSION_KEY);
-  location.reload();
+  location.replace('/login.html');
 });
 
 document.getElementById('refreshBtn').addEventListener('click', refresh);
@@ -290,3 +312,214 @@ function message(text,id,isError=true) {
   el.textContent = text;
   el.style.color = isError ? 'var(--danger)' : 'var(--success)';
 }
+
+
+// Employee account, profile-record and audit management.
+const employeeCache = [];
+let activationCodeForCopy = '';
+
+async function callIdentity(action, payload = {}) {
+  const response = await fetch(\`\${url}/functions/v1/hse-identity\`, {
+    method:'POST',
+    headers:{
+      apikey:anonKey,
+      Authorization:\`Bearer \${accessToken}\`,
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify({action,...payload})
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Employee management request failed.');
+  return result;
+}
+
+function loadEmployeeAdminData() {
+  loadEmployees();
+  loadEmployeeRecords();
+  loadEmployeeAudit();
+}
+
+async function loadEmployees() {
+  const body = document.getElementById('employeeRows');
+  if (!body) return;
+  try {
+    const result = await callIdentity('admin_list_employees');
+    employeeCache.splice(0, employeeCache.length, ...(result.employees || []));
+    body.replaceChildren();
+    if (!employeeCache.length) {
+      addTableMessage(body, 5, 'No employee IDs are registered.');
+      return;
+    }
+    employeeCache.forEach(employee => {
+      const row = document.createElement('tr');
+      addCell(row, employee.employee_id);
+      addCell(row, employee.full_name || (employee.registered ? 'Name unavailable' : 'Not registered'));
+      addCell(row, employee.status === 'active' ? 'Active' : employee.status === 'disabled' ? 'Disabled' : 'Awaiting activation');
+      addCell(row, employee.activated_at ? formatDate(employee.activated_at) : '—');
+      const actions = document.createElement('td');
+      if (!employee.registered && employee.status === 'available') {
+        const issue = makeActionButton('Issue activation code', async () => {
+          try {
+            const issued = await callIdentity('admin_issue_activation', {employeeId:employee.employee_id});
+            activationCodeForCopy = issued.activationCode;
+            document.getElementById('activationCodeValue').textContent = activationCodeForCopy;
+            document.getElementById('activationCodeBox').classList.remove('hidden');
+            message('Activation code issued for employee ' + employee.employee_id + '. Copy and deliver it privately.', 'activationCodeMessage', false);
+          } catch (error) {
+            message(error.message, 'activationCodeMessage');
+          }
+        });
+        actions.appendChild(issue);
+      }
+      if (employee.registered) {
+        const toggle = makeActionButton(employee.status === 'disabled' ? 'Enable' : 'Disable', async () => {
+          const next = employee.status === 'disabled' ? 'active' : 'disabled';
+          if (!confirm((next === 'disabled' ? 'Disable' : 'Enable') + ' access for Employee ID ' + employee.employee_id + '?')) return;
+          try {
+            await callIdentity('admin_set_employee_status', {employeeId:employee.employee_id,status:next});
+            await loadEmployees();
+            await loadEmployeeAudit();
+          } catch (error) {
+            message(error.message, 'activationCodeMessage');
+          }
+        });
+        actions.appendChild(toggle);
+        const edit = makeActionButton('Edit name', async () => {
+          const name = prompt('Enter the corrected employee full name:', employee.full_name || '');
+          if (name === null || !name.trim()) return;
+          try {
+            const profile = await callIdentity('admin_update_profile', {userId:employee.user_id,fullName:name.trim()});
+            await loadEmployees();
+            await loadEmployeeAudit();
+            message('Employee profile updated.', 'activationCodeMessage', false);
+          } catch (error) {
+            message(error.message, 'activationCodeMessage');
+          }
+        });
+        actions.appendChild(edit);
+      }
+      row.appendChild(actions);
+      body.appendChild(row);
+    });
+  } catch (error) {
+    body.replaceChildren();
+    addTableMessage(body, 5, error.message);
+  }
+}
+
+async function loadEmployeeRecords() {
+  const body = document.getElementById('employeeRecordRows');
+  if (!body) return;
+  try {
+    const result = await callIdentity('admin_list_records');
+    body.replaceChildren();
+    const records = result.records || [];
+    if (!records.length) {
+      addTableMessage(body, 6, 'No employee reports or observations have been submitted.');
+      return;
+    }
+    records.forEach(record => {
+      const row = document.createElement('tr');
+      addCell(row, formatDate(record.created_at));
+      addCell(row, record.employee ? record.employee.full_name + ' (' + record.employee.employee_id + ')' : 'Unknown employee');
+      addCell(row, record.record_type === 'observation' ? 'Observation' : 'Report');
+      addCell(row, record.title);
+      addCell(row, record.status);
+      const action = document.createElement('td');
+      action.appendChild(makeActionButton('Review / edit', async () => {
+        const title = prompt('Record title:', record.title);
+        if (title === null) return;
+        const details = prompt('Record details:', record.details);
+        if (details === null) return;
+        const location = prompt('Location:', record.location || '');
+        if (location === null) return;
+        const status = prompt('Status: submitted, under_review, or closed', record.status);
+        if (status === null) return;
+        try {
+          await callIdentity('admin_update_record', {
+            recordId:record.id,title:title.trim(),details:details.trim(),location:location.trim(),status:status.trim()
+          });
+          await loadEmployeeRecords();
+          await loadEmployeeAudit();
+          message('Employee record updated and audit entry saved.', 'adminMessage', false);
+        } catch (error) {
+          message(error.message, 'adminMessage');
+        }
+      }));
+      row.appendChild(action);
+      body.appendChild(row);
+    });
+  } catch (error) {
+    body.replaceChildren();
+    addTableMessage(body, 6, error.message);
+  }
+}
+
+async function loadEmployeeAudit() {
+  const body = document.getElementById('employeeAuditRows');
+  if (!body) return;
+  try {
+    const result = await callIdentity('admin_audit_log');
+    body.replaceChildren();
+    const events = result.events || [];
+    if (!events.length) {
+      addTableMessage(body, 5, 'No employee activity has been recorded yet.');
+      return;
+    }
+    const employeeByUser = new Map(employeeCache.map(item => [item.user_id, item]));
+    events.forEach(event => {
+      const row = document.createElement('tr');
+      const employee = employeeByUser.get(event.employee_user_id);
+      addCell(row, formatDate(event.created_at));
+      addCell(row, employee ? employee.employee_id + ' — ' + employee.full_name : '—');
+      addCell(row, event.action);
+      addCell(row, event.actor_user_id || 'System');
+      addCell(row, event.record_id ? 'Record ' + event.record_id.slice(0, 8) : 'Account/profile change');
+      body.appendChild(row);
+    });
+  } catch (error) {
+    body.replaceChildren();
+    addTableMessage(body, 5, error.message);
+  }
+}
+
+function addCell(row, value) {
+  const cell = document.createElement('td');
+  cell.textContent = value == null ? '' : String(value);
+  row.appendChild(cell);
+}
+
+function addTableMessage(body, colspan, value) {
+  const row = document.createElement('tr');
+  const cell = document.createElement('td');
+  cell.colSpan = colspan;
+  cell.textContent = value;
+  row.appendChild(cell);
+  body.appendChild(row);
+}
+
+function makeActionButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = label;
+  button.style.margin = '2px';
+  button.addEventListener('click', action);
+  return button;
+}
+
+document.getElementById('refreshEmployeesBtn')?.addEventListener('click', loadEmployees);
+document.getElementById('refreshEmployeeRecordsBtn')?.addEventListener('click', loadEmployeeRecords);
+document.getElementById('refreshEmployeeAuditBtn')?.addEventListener('click', async () => {
+  await loadEmployees();
+  await loadEmployeeAudit();
+});
+document.getElementById('copyActivationCodeBtn')?.addEventListener('click', async () => {
+  if (!activationCodeForCopy) return;
+  try {
+    await navigator.clipboard.writeText(activationCodeForCopy);
+    message('Activation code copied. Share it privately with the employee.', 'activationCodeMessage', false);
+  } catch {
+    message('Copy was blocked by the browser. Select and copy the displayed code manually.', 'activationCodeMessage');
+  }
+});
