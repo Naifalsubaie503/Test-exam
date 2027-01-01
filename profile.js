@@ -8,7 +8,7 @@
   let passwordCaptchaToken = "";
   let passwordWidgetId = null;
   const client = window.supabase?.createClient(projectUrl, anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.sessionStorage }
   });
   const message = document.getElementById("profileMessage");
   const list = document.getElementById("recordList");
