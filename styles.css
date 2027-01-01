@@ -227,10 +227,6 @@ html { scroll-behavior:smooth; scroll-padding-top:92px; }
   .guide-hero h1 { font-size:39px; }
   .guide-hero-text { font-size:13px; }
   .field-check-card { padding:18px; }
-  .guide-quick-links { grid-template-columns:repeat(2,1fr); }
-  .guide-quick-links>a { border-bottom:1px solid var(--line); }
-  .guide-quick-links>a:nth-child(2) { border-right:0; }
-  .guide-quick-links>a:nth-child(3),.guide-quick-links>a:nth-child(4) { border-bottom:0; }
   .guide-section { padding-top:47px; }
   .section-heading { align-items:flex-start; flex-direction:column; gap:9px; }
   .section-heading h2 { font-size:25px; }
@@ -423,3 +419,15 @@ a.service-card:focus-visible{outline:3px solid #c3d5dc;outline-offset:3px}
   .service-card-grid{grid-template-columns:1fr}
   .service-card{min-height:130px}
 }
+
+/* Keep the activity library honest: one full guide, one compact roadmap for pending guides. */
+.activity-grid-curated{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:stretch}
+.activity-grid-curated .activity-card{min-height:100%;align-items:center}
+.activity-roadmap-card{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:19px 20px;border:1px dashed #cbd8dd;border-radius:11px;background:#f8fafb}
+.activity-roadmap-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.activity-roadmap-head strong{color:#274757;font-size:12px}
+.activity-roadmap-head span{flex:none;color:#9a784d;font-size:8px;font-weight:800;letter-spacing:.08em}
+.activity-roadmap-card>p{margin:9px 0 13px;color:#78878e;font-size:10px;line-height:1.55}
+.activity-roadmap-tags{display:flex;flex-wrap:wrap;gap:7px}
+.activity-roadmap-tags span{padding:6px 8px;border:1px solid #e0e7e9;border-radius:6px;background:#fff;color:#586f79;font-size:9px}
+@media(max-width:650px){.activity-grid-curated{grid-template-columns:1fr}.activity-roadmap-card{padding:16px}}
