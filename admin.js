@@ -358,11 +358,11 @@ const employeeCache = [];
 let activationCodeForCopy = '';
 
 async function callIdentity(action, payload = {}) {
-  const response = await fetch(\`\${url}/functions/v1/hse-identity\`, {
+  const response = await fetch(`${url}/functions/v1/hse-identity`, {
     method:'POST',
     headers:{
       apikey:anonKey,
-      Authorization:\`Bearer \${accessToken}\`,
+      Authorization:`Bearer ${accessToken}`,
       'Content-Type':'application/json'
     },
     body:JSON.stringify({action,...payload})
