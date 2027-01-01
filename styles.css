@@ -332,3 +332,9 @@ html { scroll-behavior:smooth; scroll-padding-top:92px; }
   .activity-stop-section { padding:21px 18px; }
   .activity-stop-section h2 { font-size:20px; }
 }
+
+
+/* Anti-bot verification shown only when an exam is submitted. */
+.security-verification{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f7fafb}
+.security-verification p{margin:0 0 10px;color:var(--muted);font-size:13px}
+#turnstileWidget{min-height:65px}
