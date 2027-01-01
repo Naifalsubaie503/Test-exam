@@ -92,6 +92,16 @@
       return;
     }
     accessToken = data.session.access_token;
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" && session?.access_token) {
+        accessToken = session.access_token;
+        setTimeout(() => fetch("/api/session", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + accessToken },
+          credentials: "same-origin"
+        }), 0);
+      }
+    });
     const sessionResponse = await fetch("/api/session", {
       method: "POST",
       headers: { Authorization: "Bearer " + accessToken },
