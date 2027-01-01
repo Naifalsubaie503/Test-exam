@@ -13,6 +13,7 @@ const routes = JSON.parse(read("_routes.json"));
 const adminHtml = read("admin.html");
 const loginHtml = read("login.html");
 const profileHtml = read("profile.html");
+const profile = read("profile.js");
 
 test("approved employee allowlist contains exactly 21 sequential IDs", () => {
   assert.match(sql, /generate_series\(191600,\s*191620\)/);
