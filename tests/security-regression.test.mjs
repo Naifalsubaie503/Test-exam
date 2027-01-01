@@ -17,6 +17,7 @@ const auth = read("auth.js");
 const admin = read("admin.js");
 const profileHtml = read("profile.html");
 const profile = read("profile.js");
+const dailyFieldCheck = read("daily-field-check.js");
 
 test("approved employee allowlist contains exactly 21 sequential IDs", () => {
   assert.match(sql, /generate_series\(191600,\s*191620\)/);
@@ -293,3 +294,16 @@ test("WhatsApp approval webhook validates Meta signature and exact administrator
   assert.match(sql, /grant execute on function public\.decide_hse_activation_request\(text, text, text\)\s+to service_role/i);
 });
 
+
+test("Daily Field Readiness Check is accessible, interactive and does not authorize work", () => {
+  assert.match(read("index.html"), /id="fieldReadinessTool"/);
+  assert.equal((read("index.html").match(/data-field-check/g) || []).length, 8);
+  assert.match(read("index.html"), /id="copyFieldReadinessBtn"/);
+  assert.match(read("index.html"), /id="resetFieldReadinessBtn"/);
+  assert.match(read("index.html"), /does not authorize work|not authorization to start work/i);
+  assert.match(dailyFieldCheck, /aria-valuenow/);
+  assert.match(dailyFieldCheck, /navigator\.clipboard\.writeText/);
+  assert.match(dailyFieldCheck, /resetButton\.addEventListener/);
+  assert.match(dailyFieldCheck, /All listed items are marked verified/);
+  assert.doesNotMatch(dailyFieldCheck, /fetch\s*\(/);
+});
