@@ -490,11 +490,11 @@ async function requireSiteIdentity(
 
   const { data: employee, error: employeeError } = await service
     .from("hse_employee_allowlist")
-    .select("employee_id,status")
+    .select("employee_id,status,password_reset_required")
     .eq("auth_user_id", data.user.id)
     .maybeSingle();
   if (employeeError) throw employeeError;
-  if (!employee || employee.status !== "active") return null;
+  if (!employee || employee.status !== "active" || employee.password_reset_required === true) return null;
 
   const { data: profile, error: profileError } = await service
     .from("hse_employee_profiles")
