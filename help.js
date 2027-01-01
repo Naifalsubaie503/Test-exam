@@ -2,7 +2,7 @@
   "use strict";
   if (document.getElementById("hseHelpWidget")) return;
 
-  const phoneDisplay = "+966 55 986 0900";
+  const phoneDisplay = "+966559860900";
   const phoneDigits = "966559860900";
   const style = document.createElement("style");
   style.textContent = "#hseHelpWidget{position:fixed;right:20px;bottom:20px;z-index:9998;font-family:inherit;color:#183747}" +
