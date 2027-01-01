@@ -220,17 +220,18 @@ test("My Profile verifies current password, CAPTCHA and completes the password r
 
 
 test("activation code database claim is single-copy, single-use and expires", () => {
-  assert.equal((sql.match(/create or replace function public\\.claim_hse_employee_access/g) || []).length, 1);
-  assert.match(sql, /activation_code_expires_at > now\\(\\)/);
-  assert.match(sql, /activation_code_expires_at = null/);
-  assert.match(identity, /crypto\\.getRandomValues\\(new Uint8Array\\(12\\)\\)/);
-  assert.match(identity, /activation_code_hash: activationHash/);
+  assert.equal(sql.split("create or replace function public.claim_hse_employee_access").length - 1, 1);
+  assert.ok(sql.includes("activation_code_expires_at > now()"));
+  assert.ok(sql.includes("activation_code_expires_at = null"));
+  assert.ok(identity.includes("crypto.getRandomValues(new Uint8Array(12))"));
+  assert.ok(identity.includes("activation_code_hash: activationHash"));
 });
 
 test("administrator credential panel provides WhatsApp handoff without collecting employee phone numbers", () => {
-  assert.match(adminHtml, /id="openActivationWhatsAppBtn"/);
-  assert.match(adminHtml, /select the matching employee/i);
-  assert.match(read("admin.js"), /https:\\/\\/wa\\.me\\/\\?text=/);
-  assert.match(read("admin.js"), /credentialEmployeeIdForWhatsApp/);
-  assert.match(read("admin.js"), /encodeURIComponent\\(shareText\\)/);
+  assert.ok(adminHtml.includes('id="openActivationWhatsAppBtn"'));
+  assert.ok(adminHtml.includes("Choose the correct employee yourself"));
+  const admin = read("admin.js");
+  assert.ok(admin.includes("https://wa.me/?text="));
+  assert.ok(admin.includes("credentialEmployeeIdForWhatsApp"));
+  assert.ok(admin.includes("encodeURIComponent(shareText)"));
 });
