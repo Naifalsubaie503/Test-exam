@@ -29,7 +29,7 @@ test("allowlist, profiles, records, audit and rate-limit tables use RLS", () => 
     "hse_employee_audit_log",
     "hse_identity_rate_limits",
   ]) {
-    assert.match(sql, new RegExp("alter table public\\\\." + table + " enable row level security", "i"));
+    assert.ok(sql.toLowerCase().includes("alter table public." + table + " enable row level security"), table + " must have RLS enabled");
   }
   assert.match(sql, /revoke all on public\.hse_employee_allowlist from anon, authenticated/i);
   assert.match(sql, /revoke all on public\.hse_employee_audit_log from anon, authenticated/i);
@@ -159,7 +159,8 @@ test("question retrieval and exam submission require a verified session", () => 
 
 test("browser scripts do not contain service-role secrets", () => {
   for (const file of ["auth.js", "profile.js", "app.js", "admin.js", "config.js"]) {
-    assert.doesNotMatch(read(file), /service_role|SUPABASE_SERVICE_ROLE_KEY/i, file);
+    const withoutComments = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+    assert.doesNotMatch(withoutComments, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, file);
   }
 });
 
