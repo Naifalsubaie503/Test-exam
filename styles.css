@@ -376,3 +376,50 @@ html { scroll-behavior:smooth; scroll-padding-top:92px; }
   .field-readiness-actions{display:grid;grid-template-columns:1fr 1fr}
   .field-readiness-actions button{width:100%}
 }
+
+
+/* Context selector: separate on-site field tools from off-site learning services. */
+.service-mode-section{margin-top:30px;padding:27px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#fff,#f7fafb)}
+.service-mode-intro{max-width:720px}
+.service-mode-intro h2{margin:0;color:var(--navy);font-size:27px;letter-spacing:-.025em}
+.service-mode-intro p:not(.eyebrow){margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.65}
+.service-mode-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.service-mode-button{display:flex;align-items:center;gap:13px;min-width:0;padding:17px;border:1px solid #d5e0e5;border-radius:12px;background:#fff;color:var(--ink);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.service-mode-button:hover{border-color:#9bb3be;transform:translateY(-1px)}
+.service-mode-button[aria-pressed="true"]{border-color:#315d6e;background:#edf4f6;box-shadow:inset 0 0 0 1px #315d6e}
+.service-mode-button:focus-visible{outline:3px solid #c3d5dc;outline-offset:3px}
+.service-mode-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:11px;background:#eaf0f2;color:#244c5d;font-size:22px}
+.service-mode-button strong,.service-mode-button small{display:block}
+.service-mode-button strong{color:#203f50;font-size:13px}
+.service-mode-button small{margin-top:4px;color:#71818a;font-size:10px;line-height:1.45}
+.service-mode-arrow{margin-left:auto;color:#879ba5;font-size:18px}
+.service-mode-panel{margin-top:23px;padding-top:21px;border-top:1px solid var(--line)}
+.service-mode-panel[hidden]{display:none}
+.service-panel-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:15px}
+.service-panel-heading .eyebrow{margin-bottom:6px;color:#9a784d}
+.service-panel-heading h3{margin:0;color:var(--navy);font-size:20px}
+.service-panel-heading p:not(.eyebrow){margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+.service-panel-label{flex:none;padding:7px 10px;border-radius:999px;background:#eaf0f2;color:#35596a;font-size:9px;font-weight:800;letter-spacing:.08em}
+.service-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.service-card{position:relative;display:flex;flex-direction:column;min-height:154px;padding:15px;border:1px solid #dce5e9;border-radius:11px;background:#fff;color:var(--ink);text-decoration:none}
+a.service-card{transition:border-color .18s,box-shadow .18s,transform .18s}
+a.service-card:hover{border-color:#9db5bf;box-shadow:0 7px 18px #203b4c10;transform:translateY(-2px)}
+a.service-card:focus-visible{outline:3px solid #c3d5dc;outline-offset:3px}
+.service-card-icon{display:grid;place-items:center;width:32px;height:32px;margin-bottom:12px;border-radius:9px;background:#edf2f4;color:#31596b;font-size:17px}
+.service-card-status{position:absolute;top:17px;right:13px;color:#5b766e;font-size:8px;font-weight:800;letter-spacing:.07em}
+.service-card-soon .service-card-status{color:#9a784d}
+.service-card strong{display:block;margin-top:auto;color:#234353;font-size:12px;line-height:1.4}
+.service-card small{display:block;margin-top:6px;color:#74838a;font-size:10px;line-height:1.55}
+.service-card-soon{background:#fbfcfc;border-style:dashed}
+.service-card-soon .service-card-icon{background:#f5f0e7;color:#98794e}
+.service-mode-note{margin:13px 0 0;color:#8a969b;font-size:10px;line-height:1.5}
+@media(max-width:850px){.service-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .service-mode-section{padding:20px 14px}
+  .service-mode-intro h2{font-size:23px}
+  .service-mode-choice{grid-template-columns:1fr}
+  .service-mode-button{padding:14px}
+  .service-panel-heading{align-items:flex-start;flex-direction:column}
+  .service-card-grid{grid-template-columns:1fr}
+  .service-card{min-height:130px}
+}
