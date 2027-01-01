@@ -4,6 +4,9 @@
   const config = window.HSE_CONFIG || {};
   const projectUrl = String(config.supabaseUrl || "").replace(/\/$/, "");
   const anonKey = config.supabaseAnonKey || "";
+  const turnstileSiteKey = config.turnstileSiteKey || "";
+  let passwordCaptchaToken = "";
+  let passwordWidgetId = null;
   const client = window.supabase?.createClient(projectUrl, anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
@@ -124,6 +127,23 @@
     renderRecords(records);
   }
 
+  function initializePasswordChallenge() {
+    if (!turnstileSiteKey || !window.turnstile) {
+      setMessage("Password security verification is not configured. Contact the administrator.");
+      return;
+    }
+    passwordWidgetId = window.turnstile.render("#passwordTurnstile", {
+      sitekey: turnstileSiteKey,
+      action: "hse_employee_password_change",
+      callback: token => { passwordCaptchaToken = token; },
+      "expired-callback": () => { passwordCaptchaToken = ""; },
+      "error-callback": () => {
+        passwordCaptchaToken = "";
+        setMessage("Password security check failed. Refresh the page and try again.");
+      }
+    });
+  }
+
   document.getElementById("passwordForm").addEventListener("submit", async event => {
     event.preventDefault();
     const currentPassword = document.getElementById("currentPassword").value;
@@ -131,6 +151,11 @@
     const confirmation = document.getElementById("confirmNewPassword").value;
     const messageBox = document.getElementById("passwordMessage");
     const button = document.getElementById("changePasswordButton");
+    if (!passwordCaptchaToken) {
+      messageBox.textContent = "Complete the security check before changing your password.";
+      messageBox.style.color = "#b33a35";
+      return;
+    }
     if (newPassword.length < 12 || newPassword.length > 72) {
       messageBox.textContent = "Your new password must contain 12 to 72 characters.";
       messageBox.style.color = "#b33a35";
@@ -145,9 +170,12 @@
     try {
       const { data, error } = await client.auth.getUser();
       if (error || !data.user?.email) throw new Error("Your account could not be verified. Please sign in again.");
+      const captchaToken = passwordCaptchaToken;
+      passwordCaptchaToken = "";
       const check = await client.auth.signInWithPassword({
         email: data.user.email,
-        password: currentPassword
+        password: currentPassword,
+        options: { captchaToken }
       });
       if (check.error) throw new Error("The current password is incorrect.");
       const { error: updateError } = await client.auth.updateUser({ password: newPassword });
@@ -155,9 +183,13 @@
       document.getElementById("passwordForm").reset();
       messageBox.textContent = "Your password has been updated successfully.";
       messageBox.style.color = "#2e7654";
+      if (window.turnstile && passwordWidgetId !== null) window.turnstile.reset(passwordWidgetId);
+      passwordCaptchaToken = "";
     } catch (error) {
       messageBox.textContent = error instanceof Error ? error.message : "Password update failed.";
       messageBox.style.color = "#b33a35";
+      if (window.turnstile && passwordWidgetId !== null) window.turnstile.reset(passwordWidgetId);
+      passwordCaptchaToken = "";
     } finally {
       button.disabled = false;
     }
@@ -193,5 +225,6 @@
     location.replace("/login.html");
   });
 
+  initializePasswordChallenge();
   loadProfile().catch(error => setMessage(error instanceof Error ? error.message : "Unable to load your profile."));
 })();
