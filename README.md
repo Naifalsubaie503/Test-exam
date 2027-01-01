@@ -169,3 +169,14 @@ The home page includes an explicit **Are you on site right now?** selector. Choo
 ## Home page cleanup
 
 The home page no longer repeats the same quick-link strip already available in the header and the On-site / Off-site selector. The activity library shows the one complete activity guide as an active link and groups planned activity topics into a single **In Development** panel rather than presenting non-clickable placeholder cards as if they were finished tools.
+
+## TBT & Toolbox Talk Assistant
+
+The On-site HSE workspace contains two independent TBT tools:
+
+- **Full TBT Builder:** choose an activity, a briefing focus, and optionally enter a site-specific observation. The prepared talk includes an objective, hazards, controls, Do/Do Not points, a realistic scenario, worker discussion questions and Arabic presenter guidance.
+- **Quick TBT:** choose an activity independently and generate a short briefing with the main hazards, essential controls, a worker question and an Arabic reminder.
+
+The initial activity library covers excavation, lifting, loading/unloading, welding/fabrication, blasting/painting, hydrotesting, backfilling, vehicle/equipment maintenance and general site safety. Content is a curated local reference library rendered in the browser; it is not live AI advice and does not fetch external data. Users can copy or print either result.
+
+Every generated briefing is a draft for toolbox discussion. It must be checked against the actual worksite, approved JSA, Permit to Work, project/client procedures and competent supervision. It does not authorize work or replace required controls.
