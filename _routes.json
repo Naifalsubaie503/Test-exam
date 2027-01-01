@@ -6,7 +6,6 @@
   "exclude": [
     "/login.html",
     "/auth.js",
-    "/admin.html",
     "/admin.js",
     "/profile.js",
     "/styles.css",
