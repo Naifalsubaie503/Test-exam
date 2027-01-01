@@ -3,6 +3,9 @@ let answers = [];
 let current = 0;
 let candidate = null;
 let submitting = false;
+let accessToken = "";
+let employeeProfile = null;
+let authClient = null;
 
 const config = window.HSE_CONFIG || {};
 const url = String(config.supabaseUrl || '').replace(/\/$/, '');
@@ -49,7 +52,50 @@ if (validExamId) {
   document.getElementById('examTitle').textContent = examDetails[examId].title;
   document.getElementById('examDescription').textContent = examDetails[examId].description;
   document.title = examDetails[examId].title;
-  loadQuestions();
+  initializeEmployeeExam();
+}
+
+async function initializeEmployeeExam() {
+  try {
+    if (!window.supabase) throw new Error("The secure sign-in service is unavailable.");
+    authClient = window.supabase.createClient(url, anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
+    const { data, error } = await authClient.auth.getSession();
+    if (error || !data.session?.access_token) {
+      location.replace("/login.html?next=" + encodeURIComponent(location.pathname + location.search));
+      return;
+    }
+    accessToken = data.session.access_token;
+    const sessionResponse = await fetch("/api/session", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken },
+      credentials: "same-origin"
+    });
+    if (!sessionResponse.ok) throw new Error("Your employee account is not authorized to take this examination.");
+
+    const profileResponse = await fetch(`${url}/functions/v1/hse-identity`, {
+      method: "POST",
+      headers: { apikey: anonKey, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "my_profile" })
+    });
+    const profileResult = await profileResponse.json();
+    if (!profileResponse.ok || !profileResult.profile) {
+      throw new Error(profileResult.error || "Your employee profile could not be loaded.");
+    }
+    employeeProfile = profileResult.profile;
+    const nameInput = document.getElementById("studentName");
+    const idInput = document.getElementById("studentId");
+    nameInput.value = employeeProfile.full_name;
+    idInput.value = employeeProfile.employee_id;
+    nameInput.readOnly = true;
+    idInput.readOnly = true;
+    nameInput.setAttribute("aria-readonly", "true");
+    idInput.setAttribute("aria-readonly", "true");
+    await loadQuestions();
+  } catch (error) {
+    showStartMessage(error instanceof Error ? error.message : "Employee verification failed.");
+  }
 }
 
 async function loadQuestions() {
@@ -59,7 +105,7 @@ async function loadQuestions() {
   }
   try {
     const response = await fetch(`${url}/functions/v1/hse-exam?action=questions&examId=${examId}`, {
-      headers:{apikey:anonKey}
+      headers:{apikey:anonKey,Authorization:`Bearer ${accessToken}`}
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Could not load the examination.');
@@ -97,8 +143,8 @@ els.form.addEventListener('submit', event => {
     return;
   }
   candidate = {
-    name:document.getElementById('studentName').value.trim(),
-    studentId:document.getElementById('studentId').value.trim(),
+    name:employeeProfile?.full_name || document.getElementById('studentName').value.trim(),
+    studentId:employeeProfile?.employee_id || document.getElementById('studentId').value.trim(),
     department:document.getElementById('studentDept').value.trim(),
     email:document.getElementById('studentEmail').value.trim()
   };
@@ -233,6 +279,7 @@ async function submitExam() {
       method:'POST',
       headers:{
         apikey:anonKey,
+        Authorization:`Bearer ${accessToken}`,
         'Content-Type':'application/json'
       },
       body:JSON.stringify({action:'submit',examId,candidate,answers,turnstileToken:verifiedToken})
