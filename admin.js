@@ -608,6 +608,7 @@ document.getElementById('openActivationWhatsAppBtn')?.addEventListener('click', 
   window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   credentialForWhatsApp = '';
   credentialEmployeeIdForWhatsApp = '';
+  activationCodeForCopy = '';
   document.getElementById('openActivationWhatsAppBtn').hidden = true;
   document.getElementById('activationCodeValue').textContent = 'WhatsApp message prepared';
   message('WhatsApp was requested with a prepared message. Select the correct employee chat and press Send.', 'activationCodeMessage', false);
