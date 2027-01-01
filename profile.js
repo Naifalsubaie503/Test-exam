@@ -138,7 +138,9 @@
 
   function initializePasswordChallenge() {
     if (!turnstileSiteKey || !window.turnstile) {
-      setMessage("Password security verification is not configured. Contact the administrator.");
+      const box = document.getElementById("passwordMessage");
+      box.textContent = "Password security verification is not configured. Contact the administrator.";
+      box.style.color = "#b33a35";
       return;
     }
     passwordWidgetId = window.turnstile.render("#passwordTurnstile", {
@@ -148,7 +150,9 @@
       "expired-callback": () => { passwordCaptchaToken = ""; },
       "error-callback": () => {
         passwordCaptchaToken = "";
-        setMessage("Password security check failed. Refresh the page and try again.");
+        const box = document.getElementById("passwordMessage");
+        box.textContent = "Password security check failed. Refresh the page and try again.";
+        box.style.color = "#b33a35";
       }
     });
   }
