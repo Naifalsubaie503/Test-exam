@@ -48,7 +48,7 @@
     .private-note{margin-top:13px;padding:12px;border-radius:9px;background:#f2f6f6;color:#627780;font-size:10px;line-height:1.6}
     .profile-message{margin:0 0 12px;color:#b33a35;font-size:12px}
     [hidden]{display:none!important}
-    @media(max-width:760px){.profile-hero,.profile-content{grid-template-columns:1fr}.profile-header{align-items:flex-start;flex-direction:column}.profile-stats{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:760px){.profile-hero,.profile-content{grid-template-columns:1fr}.profile-header{align-items:flex-start;flex-direction:column}.profile-stats{grid-template-columns:repeat(3,1fr)}#passwordForm{grid-template-columns:1fr!important}}
     @media(max-width:450px){.profile-shell{padding:15px 10px 35px}.profile-card,.record-panel{padding:16px}.profile-card h1{font-size:24px}.profile-stat{padding:10px}.profile-stat strong{font-size:19px}}
   </style>
 </head>
@@ -87,6 +87,18 @@
     </section>
 
     <section class="profile-content">
+      <article class="record-panel" style="grid-column:1/-1">
+        <h2>Change password</h2>
+        <form id="passwordForm" class="record-form" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end">
+          <div><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" required></div>
+          <div><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></div>
+          <div><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></div>
+          <button class="primary" id="changePasswordButton" type="submit" style="grid-column:1/-1">Update password</button>
+        </form>
+        <p id="passwordMessage" class="record-message" role="status"></p>
+        <p class="profile-muted">Use 12–72 characters. Do not share your password with anyone.</p>
+      </article>
+
       <article class="record-panel">
         <h2>Create a record</h2>
         <form id="recordForm" class="record-form">
