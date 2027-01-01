@@ -1,0 +1,563 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const MAX_BODY_BYTES = 40 * 1024;
+const AUTH_EMAIL_DOMAIN = "employees.safetyofficerguide.invalid";
+
+function corsHeaders(request: Request) {
+  const origin = request.headers.get("Origin");
+  const allowed = (Deno.env.get("HSE_ALLOWED_ORIGINS") || "https://naifalsubaie503.github.io")
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+
+function json(request: Request, body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(request), "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+Deno.serve(async (request: Request) => {
+  const cors = corsHeaders(request);
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: cors });
+  }
+
+  const projectUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!projectUrl || !anonKey || !serviceRoleKey) {
+    return json(request, { error: "Identity service is not configured." }, 503);
+  }
+
+  const service = createClient(projectUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    if (request.method === "GET") {
+      const url = new URL(request.url);
+      if (url.searchParams.get("action") !== "authorize") {
+        return json(request, { error: "Unknown action." }, 400);
+      }
+      const identity = await getIdentity(request, projectUrl, anonKey, service);
+      if (!identity) return json(request, { authorized: false }, 401);
+      return json(request, { authorized: true, role: identity.role, employeeId: identity.employeeId ?? null });
+    }
+
+    if (request.method !== "POST") return json(request, { error: "Method not allowed." }, 405);
+
+    let body: unknown;
+    try {
+      body = JSON.parse(await readLimitedBody(request));
+    } catch {
+      return json(request, { error: "Request body must be valid JSON." }, 400);
+    }
+    if (!isRecord(body) || typeof body.action !== "string") {
+      return json(request, { error: "Invalid request." }, 400);
+    }
+
+    if (body.action === "register_employee") {
+      return await registerEmployee(request, body, service, serviceRoleKey);
+    }
+
+    const identity = await getIdentity(request, projectUrl, anonKey, service);
+    if (!identity) return json(request, { error: "Sign in is required." }, 401);
+
+    if (body.action === "my_profile") {
+      const { data: profile, error: profileError } = await service
+        .from("hse_employee_profiles")
+        .select("user_id,employee_id,full_name,created_at,updated_at")
+        .eq("user_id", identity.userId)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) return json(request, { error: "Employee profile was not found." }, 404);
+
+      const { data: records, error: recordsError } = await service
+        .from("hse_employee_records")
+        .select("id,record_type,title,details,location,status,created_at,updated_at")
+        .eq("employee_user_id", identity.userId)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (recordsError) throw recordsError;
+      return json(request, { profile, records: records ?? [] });
+    }
+
+    if (body.action === "create_record") {
+      if (identity.role !== "employee") {
+        return json(request, { error: "Employee account required for this action." }, 403);
+      }
+      const recordType = body.recordType;
+      const title = cleanText(body.title, 160);
+      const details = cleanText(body.details, 12000);
+      const location = cleanText(body.location ?? "", 240);
+      if (
+        (recordType !== "report" && recordType !== "observation") ||
+        title.length < 3 || details.length < 5
+      ) {
+        return json(request, { error: "Enter a valid title, details and record type." }, 400);
+      }
+
+      const { data: record, error } = await service
+        .from("hse_employee_records")
+        .insert({
+          employee_user_id: identity.userId,
+          record_type: recordType,
+          title,
+          details,
+          location,
+          status: "submitted",
+        })
+        .select("id,record_type,title,details,location,status,created_at,updated_at")
+        .single();
+      if (error) throw error;
+
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+        record_id: record.id,
+        employee_user_id: identity.userId,
+        actor_user_id: identity.userId,
+        action: "record_created",
+        new_values: {
+          record_type: record.record_type,
+          title: record.title,
+          location: record.location,
+          status: record.status,
+        },
+      });
+      if (auditError) throw auditError;
+      return json(request, { record });
+    }
+
+    if (!identity.isAdmin) {
+      return json(request, { error: "Administrator access required." }, 403);
+    }
+
+    if (body.action === "admin_list_employees") {
+      const [{ data: employees, error: employeesError }, { data: profiles, error: profilesError }] = await Promise.all([
+        service.from("hse_employee_allowlist")
+          .select("employee_id,status,activated_at,created_at,auth_user_id")
+          .order("employee_id", { ascending: true }),
+        service.from("hse_employee_profiles").select("user_id,employee_id,full_name"),
+      ]);
+      if (employeesError) throw employeesError;
+      if (profilesError) throw profilesError;
+      const names = new Map((profiles ?? []).map((item) => [item.employee_id, item.full_name]));
+      return json(request, {
+        employees: (employees ?? []).map((item) => ({
+          employee_id: item.employee_id,
+          status: item.status,
+          activated_at: item.activated_at,
+          full_name: names.get(item.employee_id) ?? "",
+          registered: Boolean(item.auth_user_id),
+        })),
+      });
+    }
+
+    if (body.action === "admin_issue_activation") {
+      const employeeId = cleanText(body.employeeId, 6);
+      if (!/^\d{6}$/.test(employeeId)) return json(request, { error: "Invalid employee ID." }, 400);
+      const { data: employee, error: findError } = await service
+        .from("hse_employee_allowlist")
+        .select("employee_id,status,auth_user_id")
+        .eq("employee_id", employeeId)
+        .maybeSingle();
+      if (findError) throw findError;
+      if (!employee || employee.status !== "available" || employee.auth_user_id) {
+        return json(request, { error: "This employee ID is not available for first-time activation." }, 409);
+      }
+
+      const activationCode = createActivationCode();
+      const activationHash = await sha256(normalizeActivationCode(activationCode));
+      const { data: updated, error: updateError } = await service
+        .from("hse_employee_allowlist")
+        .update({ activation_code_hash: activationHash, updated_at: new Date().toISOString() })
+        .eq("employee_id", employeeId)
+        .eq("status", "available")
+        .is("auth_user_id", null)
+        .select("employee_id")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json(request, { error: "Activation could not be issued. Refresh and try again." }, 409);
+      return json(request, { employeeId, activationCode, message: "Show this code to the employee once. It will not be displayed again." });
+    }
+
+    if (body.action === "admin_set_employee_status") {
+      const employeeId = cleanText(body.employeeId, 6);
+      const requestedStatus = body.status;
+      if (!/^\d{6}$/.test(employeeId) || !["active", "disabled"].includes(String(requestedStatus))) {
+        return json(request, { error: "Invalid employee status request." }, 400);
+      }
+      const { data: employee, error: findError } = await service
+        .from("hse_employee_allowlist")
+        .select("employee_id,status,auth_user_id")
+        .eq("employee_id", employeeId)
+        .maybeSingle();
+      if (findError) throw findError;
+      if (!employee) return json(request, { error: "Employee ID not found." }, 404);
+      const nextStatus = requestedStatus === "disabled"
+        ? "disabled"
+        : employee.auth_user_id ? "active" : "available";
+      const { error: updateError } = await service
+        .from("hse_employee_allowlist")
+        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .eq("employee_id", employeeId);
+      if (updateError) throw updateError;
+      await service.from("hse_employee_audit_log").insert({
+        employee_user_id: employee.auth_user_id,
+        actor_user_id: identity.userId,
+        action: requestedStatus === "disabled" ? "employee_disabled" : "employee_enabled",
+        old_values: { status: employee.status },
+        new_values: { status: nextStatus, employee_id: employeeId },
+      });
+      return json(request, { employeeId, status: nextStatus });
+    }
+
+    if (body.action === "admin_list_records") {
+      const { data: records, error: recordsError } = await service
+        .from("hse_employee_records")
+        .select("id,employee_user_id,record_type,title,details,location,status,created_at,updated_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (recordsError) throw recordsError;
+      const userIds = [...new Set((records ?? []).map((item) => item.employee_user_id))];
+      let profileMap = new Map<string, { employee_id: string; full_name: string }>();
+      if (userIds.length) {
+        const { data: profiles, error: profilesError } = await service
+          .from("hse_employee_profiles")
+          .select("user_id,employee_id,full_name")
+          .in("user_id", userIds);
+        if (profilesError) throw profilesError;
+        profileMap = new Map((profiles ?? []).map((item) => [item.user_id, {
+          employee_id: item.employee_id,
+          full_name: item.full_name,
+        }]));
+      }
+      return json(request, {
+        records: (records ?? []).map((item) => ({
+          ...item,
+          employee: profileMap.get(item.employee_user_id) ?? null,
+        })),
+      });
+    }
+
+    if (body.action === "admin_update_record") {
+      const recordId = cleanText(body.recordId, 36);
+      if (!isUuid(recordId)) return json(request, { error: "Invalid record ID." }, 400);
+      const title = cleanText(body.title, 160);
+      const details = cleanText(body.details, 12000);
+      const location = cleanText(body.location ?? "", 240);
+      const status = body.status;
+      if (title.length < 3 || details.length < 5 || !["submitted", "under_review", "closed"].includes(String(status))) {
+        return json(request, { error: "Record details or status are invalid." }, 400);
+      }
+
+      const { data: oldRecord, error: oldError } = await service
+        .from("hse_employee_records")
+        .select("id,employee_user_id,record_type,title,details,location,status")
+        .eq("id", recordId)
+        .maybeSingle();
+      if (oldError) throw oldError;
+      if (!oldRecord) return json(request, { error: "Record not found." }, 404);
+
+      const { data: updated, error: updateError } = await service
+        .from("hse_employee_records")
+        .update({
+          title,
+          details,
+          location,
+          status,
+          updated_at: new Date().toISOString(),
+          updated_by: identity.userId,
+        })
+        .eq("id", recordId)
+        .select("id,employee_user_id,record_type,title,details,location,status,created_at,updated_at")
+        .single();
+      if (updateError) throw updateError;
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+        record_id: recordId,
+        employee_user_id: oldRecord.employee_user_id,
+        actor_user_id: identity.userId,
+        action: "record_updated",
+        old_values: oldRecord,
+        new_values: updated,
+      });
+      if (auditError) throw auditError;
+      return json(request, { record: updated });
+    }
+
+    if (body.action === "admin_update_profile") {
+      const profileUserId = cleanText(body.userId, 36);
+      const fullName = cleanText(body.fullName, 100);
+      if (!isUuid(profileUserId) || fullName.length < 2) {
+        return json(request, { error: "Invalid profile update." }, 400);
+      }
+      const { data: oldProfile, error: oldError } = await service
+        .from("hse_employee_profiles")
+        .select("user_id,employee_id,full_name")
+        .eq("user_id", profileUserId)
+        .maybeSingle();
+      if (oldError) throw oldError;
+      if (!oldProfile) return json(request, { error: "Profile not found." }, 404);
+      const { data: updated, error: updateError } = await service
+        .from("hse_employee_profiles")
+        .update({ full_name: fullName, updated_at: new Date().toISOString() })
+        .eq("user_id", profileUserId)
+        .select("user_id,employee_id,full_name,updated_at")
+        .single();
+      if (updateError) throw updateError;
+      await service.from("hse_employee_audit_log").insert({
+        employee_user_id: profileUserId,
+        actor_user_id: identity.userId,
+        action: "profile_updated",
+        old_values: oldProfile,
+        new_values: updated,
+      });
+      return json(request, { profile: updated });
+    }
+
+    if (body.action === "admin_audit_log") {
+      const { data, error } = await service
+        .from("hse_employee_audit_log")
+        .select("id,record_id,employee_user_id,actor_user_id,action,old_values,new_values,created_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return json(request, { events: data ?? [] });
+    }
+
+    return json(request, { error: "Unknown action." }, 400);
+  } catch (error) {
+    console.error("HSE identity function error:", error);
+    return json(request, { error: "The identity request could not be completed." }, 500);
+  }
+});
+
+async function registerEmployee(
+  request: Request,
+  body: Record<string, unknown>,
+  service: ReturnType<typeof createClient>,
+  serviceRoleKey: string,
+) {
+  const employeeId = cleanText(body.employeeId, 6);
+  const fullName = cleanText(body.fullName, 100);
+  const activationCode = normalizeActivationCode(cleanText(body.activationCode, 32));
+  const password = typeof body.password === "string" ? body.password : "";
+  const turnstileToken = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
+
+  if (
+    !/^\d{6}$/.test(employeeId) ||
+    fullName.length < 2 ||
+    !/^[A-Z2-9]{12}$/.test(activationCode) ||
+    password.length < 12 || password.length > 72
+  ) {
+    return json(request, { error: "Check the employee ID, full name, activation code and password requirements." }, 400);
+  }
+
+  const limited = await consumeRegistrationLimit(service, request, serviceRoleKey);
+  if (!limited) return json(request, { error: "Too many registration attempts. Please try again later." }, 429);
+
+  const secret = Deno.env.get("CLOUDFLARE_TURNSTILE_SECRET_KEY");
+  if (!secret || turnstileToken.length < 10 || turnstileToken.length > 2048) {
+    return json(request, { error: "Security verification is not configured or was not completed." }, 503);
+  }
+  const verification = await verifyTurnstile(request, secret, turnstileToken);
+  if (!verification.valid) {
+    return json(request, { error: "Security verification failed. Complete the check and try again." }, 403);
+  }
+
+  const activationHash = await sha256(activationCode);
+  const { data: employee, error: employeeError } = await service
+    .from("hse_employee_allowlist")
+    .select("employee_id,status,activation_code_hash,auth_user_id")
+    .eq("employee_id", employeeId)
+    .maybeSingle();
+  if (employeeError) throw employeeError;
+
+  // Use one generic failure to avoid revealing which IDs are in the allowlist.
+  if (
+    !employee ||
+    employee.status !== "available" ||
+    employee.auth_user_id ||
+    !employee.activation_code_hash ||
+    employee.activation_code_hash !== activationHash
+  ) {
+    return json(request, { error: "The employee ID or activation code is invalid, already used, or not enabled. Contact the administrator." }, 403);
+  }
+
+  const email = employeeAuthEmail(employeeId);
+  const { data: created, error: createError } = await service.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { employee_id: employeeId, full_name: fullName },
+    app_metadata: { hse_role: "employee" },
+  });
+  if (createError || !created.user) {
+    // Do not reveal whether an internal login identity already exists.
+    console.error("Employee auth account creation failed:", createError?.message || "missing user");
+    return json(request, { error: "The account could not be created. Contact the administrator." }, 409);
+  }
+
+  const { data: claimed, error: claimError } = await service.rpc("claim_hse_employee_access", {
+    p_employee_id: employeeId,
+    p_activation_hash: activationHash,
+    p_user_id: created.user.id,
+    p_full_name: fullName,
+  });
+
+  if (claimError || claimed !== true) {
+    await service.auth.admin.deleteUser(created.user.id);
+    if (claimError) console.error("Employee allowlist claim failed:", claimError.message);
+    return json(request, { error: "This employee ID has already been activated or its activation code has expired." }, 409);
+  }
+
+  return json(request, { registered: true, message: "Account created. Sign in using your Employee ID and password." });
+}
+
+async function getIdentity(
+  request: Request,
+  projectUrl: string,
+  anonKey: string,
+  service: ReturnType<typeof createClient>,
+) {
+  const match = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const token = match[1];
+  const authClient = createClient(projectUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await authClient.auth.getUser(token);
+  if (error || !data.user) return null;
+
+  const { data: admin, error: adminError } = await service
+    .from("hse_admins").select("user_id").eq("user_id", data.user.id).maybeSingle();
+  if (adminError) throw adminError;
+  if (admin) return { userId: data.user.id, role: "admin" as const, isAdmin: true };
+
+  const { data: employee, error: employeeError } = await service
+    .from("hse_employee_allowlist")
+    .select("employee_id,status")
+    .eq("auth_user_id", data.user.id)
+    .maybeSingle();
+  if (employeeError) throw employeeError;
+  if (!employee || employee.status !== "active") return null;
+  return {
+    userId: data.user.id,
+    role: "employee" as const,
+    isAdmin: false,
+    employeeId: employee.employee_id,
+  };
+}
+
+async function verifyTurnstile(request: Request, secret: string, token: string) {
+  const form = new URLSearchParams();
+  form.set("secret", secret);
+  form.set("response", token);
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip) form.set("remoteip", ip);
+
+  const response = await fetch(TURNSTILE_VERIFY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form,
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) return { valid: false };
+  const result = await response.json();
+  const allowedHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "naifalsubaie503.github.io")
+    .split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+  const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
+  return {
+    valid: result.success === true &&
+      result.action === "hse_employee_register" &&
+      allowedHostnames.includes(hostname),
+  };
+}
+
+async function consumeRegistrationLimit(
+  service: ReturnType<typeof createClient>,
+  request: Request,
+  secret: string,
+) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown-ip";
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode("hse-employee-registration:" + ip),
+  );
+  const fingerprint = Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await service.rpc("consume_hse_identity_limit", {
+    p_identity_hash: fingerprint,
+    p_max_attempts: 5,
+    p_window_seconds: 1800,
+    p_block_seconds: 1800,
+  });
+  if (error || !Array.isArray(data) || !data.length) throw new Error("Registration rate limit unavailable.");
+  return data[0].allowed === true;
+}
+
+function employeeAuthEmail(employeeId: string) {
+  return "employee-" + employeeId + "@" + AUTH_EMAIL_DOMAIN;
+}
+
+function createActivationCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const chars = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]);
+  const raw = chars.join("");
+  return raw.slice(0, 4) + "-" + raw.slice(4, 8) + "-" + raw.slice(8);
+}
+
+function normalizeActivationCode(value: string) {
+  return value.replace(/-/g, "").trim().toUpperCase();
+}
+
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function cleanText(value: unknown, maxLength: number) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function readLimitedBody(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      throw new Error("Request is too large.");
+    }
+    chunks.push(value);
+  }
+  const joined = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(joined);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
