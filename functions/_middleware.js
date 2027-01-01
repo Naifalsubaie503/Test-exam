@@ -3,6 +3,7 @@ const PUBLIC_PATHS = new Set([
   "/login.html",
   "/auth.js",
   "/admin.js",
+  "/profile.js",
   "/styles.css",
   "/config.js",
   "/favicon.svg",
@@ -137,9 +138,17 @@ export async function onRequest(context) {
     return secureResponse(await next(), false);
   }
 
-  if (PUBLIC_PATHS.has(path)) return secureResponse(await next(), false);
-
   if (!identity) return redirectTo(url, "/login.html");
+
+  if (
+    identity.role === "employee" &&
+    identity.mustChangePassword === true &&
+    !["/profile.html", "/profile.js", "/styles.css", "/config.js", "/favicon.svg"].includes(path)
+  ) {
+    return redirectTo(url, "/profile.html");
+  }
+
+  if (PUBLIC_PATHS.has(path)) return secureResponse(await next(), false);
 
   if (path === "/admin.html" && identity.role !== "admin") {
     return redirectTo(url, "/");
