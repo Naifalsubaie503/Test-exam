@@ -210,13 +210,13 @@ Deno.serve(async (request: Request) => {
 
     if (body.action === "admin_update_employee_phone") {
       const employeeId = cleanText(body.employeeId, 6);
-      const rawPhone = cleanText(body.phone, 24).replace(/[\\s()-]/g, "");
-      let phone = rawPhone.replace(/^\\+/, "");
+      const rawPhone = cleanText(body.phone, 24).replace(/[\s()-]/g, "");
+      let phone = rawPhone.replace(/^\+/, "");
       if (/^05[0-9]{8}$/.test(phone)) phone = "966" + phone.slice(1);
       if (!/^9665[0-9]{8}$/.test(phone)) {
         return json(request, { error: "Enter a valid Saudi mobile number, for example 05XXXXXXXX or +9665XXXXXXXX." }, 400);
       }
-      if (!/^\\d{6}$/.test(employeeId)) return json(request, { error: "Invalid employee ID." }, 400);
+      if (!/^\d{6}$/.test(employeeId)) return json(request, { error: "Invalid employee ID." }, 400);
       const { data: updated, error } = await service
         .from("hse_employee_allowlist")
         .update({ contact_phone: phone, updated_at: new Date().toISOString() })
