@@ -101,7 +101,7 @@ Add these Cloudflare Pages environment variables for both Preview and Production
 - SUPABASE_URL
 - SUPABASE_ANON_KEY
 
-The middleware invokes the identity Edge Function before serving protected files, sets a Secure, HttpOnly, SameSite session cookie, rejects employees from administrator routes, and adds security response headers. All routes are included in _routes.json; do not exclude guide pages, activity pages, exam pages, source files, or private profile files from middleware.
+The middleware invokes the identity Edge Function before serving protected files, sets a Secure, HttpOnly, SameSite session cookie, rejects employees from administrator routes, and adds security response headers. All content-bearing routes (the homepage, guide modules, activity pages, examinations, employee profile page and administrator page) remain included in _routes.json. Only deliberately public sign-in and browser-code assets are excluded to reduce unnecessary function invocations; never exclude guide pages, activity pages, exam pages, source files or private profile HTML.
 
 After deployment, use the Pages hostname in HSE_ALLOWED_ORIGINS, HSE_TURNSTILE_HOSTNAMES, and the Turnstile widget's hostname list.
 
