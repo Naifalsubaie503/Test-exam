@@ -160,3 +160,7 @@ Do not merge this branch to main or announce the platform as protected until all
 - [ ] Browser tests completed on desktop and mobile.
 
 This is a layered access-control implementation, not a promise that any system is impossible to hack. Production protection depends on the migrations, Edge Function secrets, Cloudflare deployment, repository visibility and direct-access tests being completed.
+
+## Home page service modes
+
+The home page includes an explicit **Are you on site right now?** selector. Choosing On Site shows field readiness, topic search, activity guides and employee reporting, plus clearly marked planned tools such as TBT/JSA builders, inspections, heat-stress monitoring and event reporting. Choosing Off Site shows the exam centre, My Profile and the planned learning-development services (knowledge gap analysis, personal improvement plan, performance history, skill badges and wrong-answer practice). Services marked Coming Soon are not implemented yet.
