@@ -1,57 +1,154 @@
-# HSE Professional Examination
+# SAFETY OFFICER GUIDE — Protected Employee Platform
 
-The static student and administrator pages are hosted on GitHub Pages. Examination answers, scoring, and result records are handled by a Supabase Edge Function; answer keys and submissions are not available to the public browser.
+This repository contains the SAFETY OFFICER GUIDE website, two separate HSE examinations, a private employee area, administrator tools, and Supabase server functions.
 
-The homepage offers two independent examination banks: General Construction HSE and Construction HSE Scenario-Based. Both require four distinct options and use a 60% pass mark. The scenario question bank and answer keys are stored separately from the existing general bank and results.
+**Important deployment status:** the employee access system in this branch is code only until the SQL migrations are applied, the Edge Functions are deployed, and the branch is published through Cloudflare Pages. The existing GitHub Pages address does not run Cloudflare Pages middleware and remains publicly reachable until GitHub Pages is disabled after a verified cutover. Do not describe the current live GitHub Pages site as protected.
 
-## Safe Supabase setup
+## Employee access model
 
-1. Back up the database, then run `supabase-schema.sql` in its SQL Editor. The migration preserves existing rows, copies the legacy `hse_questions` bank only if the split General bank is empty, removes the prototype's permissive policies, and creates the service-role-only `publish_hse_question_bank` transaction used by the Edge Function. It never replaces an existing bank.
-2. Deploy the Edge Function from the repository root with the Supabase CLI:
+The approved employee allowlist is seeded with **21 IDs: 191600 through 191620 inclusive**. The ID 161900 is not included.
 
-   ```sh
-   supabase login
-   supabase link --project-ref YOUR_PROJECT_REF
-   supabase functions deploy hse-exam --no-verify-jwt
-   ```
+Employees use the separate employee portal at /login.html:
+- First registration requires full name, Employee ID, a one-time activation code issued by an administrator, and a new password.
+- Activation codes are random, stored only as a SHA-256 hash, single-use, and expire after 24 hours.
+- After registration, employees sign in using only their Employee ID and password. The internal synthetic email alias is generated server-side; employees do not need to enter an email.
+- Passwords must be 12–72 characters. Never store or send passwords through the administrator or GitHub tools.
+- Employee accounts do not have email-based password recovery because the internal login alias is not a mailbox. A secure administrator reset workflow should be used until a verified recovery channel is added.
 
-   The function reads `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from its server environment. If the service-role secret is not present in Edge Function secrets, set it in the Supabase Dashboard under **Edge Functions → Secrets**. Never put it in `config.js`, browser storage, GitHub, or any public file.
-3. In `config.js`, set the Supabase **Project URL** and **anon/publishable key**. These two values are public client configuration; database RLS and the Edge Function enforce access. Never substitute a service-role key.
-4. Create the first administrator from the Supabase Dashboard, not from the public website:
-   - Open **Authentication → Users** and add a user with your own email address. Set a strong password privately, or use Supabase's invitation flow and set it from the email you receive. Do not put the password in this repository or send it to anyone.
-   - Copy the new user's UUID. In the Supabase SQL Editor, register only that UUID as an administrator:
+The administrator portal remains separate at /admin.html and uses the existing Supabase administrator account. Only the user UUID listed in public.hse_admins is an administrator. Employees cannot promote themselves.
 
-   ```sql
-   insert into public.hse_admins (user_id)
-   values ('PASTE_THE_USER_UUID_HERE'::uuid)
-   on conflict (user_id) do nothing;
+## My Profile and private records
 
-   select user_id
-   from public.hse_admins
-   where user_id = 'PASTE_THE_USER_UUID_HERE'::uuid;
-   ```
+Every employee has a private /profile.html profile showing their name, Employee ID, reports, and safety observations.
 
-   The verification query should return exactly that user. Only `hse_admins` members can read all results or publish questions. There is no public signup or admin-promotion flow. If this project should only have administrator logins, disable public signups in Supabase Auth settings; students do not need Supabase accounts to take exams.
-5. To reset access, use Supabase Authentication's user-management/recovery flow for the registered email; complete the recovery link from that mailbox and choose a new password privately. If the email must change, update it through Supabase Auth and complete any required email confirmation before requesting recovery. Never change credentials in public files.
-6. Open `/admin.html` and sign in. The dashboard verifies administrator membership before it opens. The General bank is migrated from `hse_questions` when the new bank is empty. Do not import over it. The Scenario bank requires the original approved 100-question bank as JSON with four approved options and a correct-answer index for each question. No approved Scenario question bank is included here; do not generate options from a model-answer guide. The import operation refuses to overwrite a non-empty bank. Answer keys stay server-side; after a saved submission, the student receives only their score and pass/fail status.
+- Employees can create and view records linked by the server to their own account.
+- Employees cannot choose another owner, edit a submitted record, or read another employee's records.
+- Administrators can list all employee profiles and records, correct profile names, edit records, change record status, and enable or disable employee access.
+- Administrative changes to records, profiles, and account status are written to hse_employee_audit_log.
 
-Students can open either examination without accounts. Their browser sends the selected exam ID and answers to the Edge Function, which returns the saved score, correct-answer count, and pass/fail status without revealing the answer key. General and Scenario submissions are stored in separate tables; only registered administrators can retrieve results.
+The Edge Function enforces ownership. The database also has Row Level Security policies as a second layer. Do not move employee records into public static JSON, HTML, JavaScript, or a public GitHub file.
 
-## Free anti-bot and abuse protection
+## Required setup — perform in this order
 
-1. Run `supabase-security-hardening.sql` in the Supabase SQL Editor **after** `supabase-schema.sql`. It creates server-only atomic rate-limit counters and a security-event log. It does not change existing exam questions or submission rows.
-2. Create a Cloudflare Turnstile widget and allow the hostname `naifalsubaie503.github.io`. Put its **site key** in `turnstileSiteKey` in `config.js`. The site key is public; never add the secret key to GitHub or browser code.
-3. In Supabase Dashboard → Authentication → Bot and Abuse Protection, enable CAPTCHA protection, choose Cloudflare Turnstile and enter the Turnstile secret key. The administrator login sends the human-verification token to Supabase Auth.
-4. In Supabase Dashboard → Edge Functions → Secrets, set `CLOUDFLARE_TURNSTILE_SECRET_KEY` to the same Turnstile secret key. Optionally set `HSE_TURNSTILE_HOSTNAMES` to a comma-separated list of approved hostnames; by default, only `naifalsubaie503.github.io` is accepted.
-5. Deploy the updated `hse-exam` Edge Function. Exam submissions fail closed until both the SQL migration and the server-side Turnstile secret are configured. The function validates the single-use token, expected action and hostname.
-6. The Edge Function applies server-side limits: question retrieval is limited to 80 requests per 5 minutes; submissions to 5 per 15 minutes followed by a 30-minute block; failed human checks to 5 per 10 minutes followed by a 30-minute block. The administrator page shows the latest 100 recorded security events. Visitor IP addresses are not stored; an HMAC fingerprint is used for temporary rate-limit grouping.
-7. Run `select public.prune_hse_security_events();` periodically (for example, monthly) to delete security events older than 90 days and stale rate-limit rows.
+### 1. Back up and migrate Supabase
 
-This is a free layered baseline, not a guarantee against every attack. Turnstile is free for most production use and requires server-side Siteverify validation. The default `github.io` hostname is not a domain controlled by this project, so Cloudflare DNS proxy and domain-level Bot Fight Mode cannot be enabled on that hostname. A custom domain owned by the project would be needed for Cloudflare's network-level protections.
+Run the SQL files in the Supabase SQL Editor in this exact order:
 
-## GitHub Pages
+1. supabase-schema.sql
+2. supabase-security-hardening.sql
+3. supabase-employee-security.sql
 
-GitHub Pages should use `main` and `/ (root)`.
+The third migration creates the private employee allowlist, employee profiles, employee records, audit log, registration rate-limit table, one-time activation claim function, and the 21 approved employee IDs. It does not add activation codes; administrators issue those after deployment.
 
-- Student page: `https://naifalsubaie503.github.io/Test-exam/`
-- Admin page: `https://naifalsubaie503.github.io/Test-exam/admin.html`
+### 2. Configure Cloudflare Turnstile
+
+Create a Turnstile widget for the final Cloudflare Pages hostname (and any custom domain that will be used).
+
+- Put the public site key into turnstileSiteKey in config.js.
+- Keep the Turnstile secret key out of GitHub and all browser files.
+- In Supabase Dashboard → Authentication → Bot and Abuse Protection, enable CAPTCHA and select Cloudflare Turnstile with the secret key.
+- In Supabase Edge Function secrets, set CLOUDFLARE_TURNSTILE_SECRET_KEY.
+- Set HSE_TURNSTILE_HOSTNAMES to the exact comma-separated hostnames allowed by the Turnstile widget, for example your-project.pages.dev,your-domain.example.
+
+Registration and administrator login fail closed if CAPTCHA is not configured. Exam submission also requires server-side Turnstile verification.
+
+### 3. Configure Supabase Edge Function secrets
+
+In Supabase Dashboard → Edge Functions → Secrets, ensure these server secrets exist:
+
+- SUPABASE_URL
+- SUPABASE_ANON_KEY
+- SUPABASE_SERVICE_ROLE_KEY
+- CLOUDFLARE_TURNSTILE_SECRET_KEY
+- HSE_TURNSTILE_HOSTNAMES
+- HSE_ALLOWED_ORIGINS
+
+Set HSE_ALLOWED_ORIGINS to the exact HTTPS origins that will host the site, comma-separated if there is more than one. For example: https://your-project.pages.dev,https://your-domain.example. Do not use a wildcard.
+
+Never place the service-role key in config.js, JavaScript, HTML, GitHub Actions logs, or a public repository.
+
+### 4. Deploy both Edge Functions
+
+From the repository root with the Supabase CLI:
+
+~~~sh
+supabase login
+supabase link --project-ref YOUR_PROJECT_REF
+supabase functions deploy hse-exam --no-verify-jwt
+supabase functions deploy hse-identity --no-verify-jwt
+~~~
+
+The hse-identity function validates employee activation, creates employee Auth accounts server-side, checks employee/admin roles, serves private profiles and records, and restricts administrator actions. The hse-exam function now requires an active employee or administrator session to retrieve question banks or submit an exam.
+
+### 5. Deploy the review branch to Cloudflare Pages
+
+Create a Cloudflare Pages project connected to this GitHub repository. During review, deploy the hse-exam-review branch, not main.
+
+Use a static HTML deployment from the repository root:
+- Build command: none (or a harmless no-op if the dashboard requires a command).
+- Build output directory: repository root (.).
+- Ensure functions/_middleware.js and _routes.json are included in the deployed project.
+
+Add these Cloudflare Pages environment variables for both Preview and Production as appropriate:
+
+- SUPABASE_URL
+- SUPABASE_ANON_KEY
+
+The middleware invokes the identity Edge Function before serving protected files, sets a Secure, HttpOnly, SameSite session cookie, rejects employees from administrator routes, and adds security response headers. All routes are included in _routes.json; do not exclude guide pages, activity pages, exam pages, source files, or private profile files from middleware.
+
+After deployment, use the Pages hostname in HSE_ALLOWED_ORIGINS, HSE_TURNSTILE_HOSTNAMES, and the Turnstile widget's hostname list.
+
+### 6. Register the administrator and issue employee activation codes
+
+The administrator account is provisioned separately:
+
+1. In Supabase Dashboard → Authentication → Users, create or select the administrator's email/password account.
+2. Copy that Auth user's UUID.
+3. Run the following SQL with that UUID:
+
+~~~sql
+insert into public.hse_admins (user_id)
+values ('PASTE_ADMIN_USER_UUID_HERE'::uuid)
+on conflict (user_id) do nothing;
+~~~
+
+4. Sign in at /admin.html.
+5. In Employee access management, issue an activation code for each employee ID and deliver that code privately to the matching employee. The code is displayed once and expires after 24 hours.
+6. Employees register at /login.html, then sign in with their Employee ID and password.
+
+### 7. Disable the old public GitHub Pages deployment only after cutover
+
+The existing address https://naifalsubaie503.github.io/Test-exam/ is hosted by GitHub Pages and does not run the new middleware. It must be disabled after Cloudflare Pages has been fully configured and tested. Otherwise visitors can bypass Cloudflare by opening the old GitHub Pages URL.
+
+**Repository visibility matters too:** a public GitHub repository exposes its source files independently of the hosted website. For a private employee platform, change the repository to private before the production cutover, or move any content that must remain private out of the public repository. The Cloudflare login page does not hide public GitHub source files.
+
+## Existing HSE examination and security controls
+
+- General Construction HSE and Construction HSE Scenario-Based remain separate 100-question examinations.
+- Answer keys remain server-side; the browser receives question text and options only.
+- The 60% pass mark is enforced server-side.
+- Exam access and submissions require a valid employee or administrator session.
+- Exam submissions, question retrieval, registration and authentication have server-side validation and abuse controls.
+- The rate-limit tables and security activity log are private to the service role.
+- Run select public.prune_hse_security_events(); and select public.prune_hse_identity_rate_limits(); periodically to remove old security and registration rate-limit entries.
+
+## Review checklist before any production release
+
+Do not merge this branch to main or announce the platform as protected until all of the following have been completed:
+
+- [ ] Supabase migrations applied in the order above.
+- [ ] Both Edge Functions deployed with the required secrets.
+- [ ] Turnstile enabled in Supabase Auth and configured for the final host.
+- [ ] Cloudflare Pages environment variables set.
+- [ ] Employee registration tested with one valid activation code.
+- [ ] Reused, expired and incorrect activation codes rejected.
+- [ ] A normal employee cannot access another employee's profile or records.
+- [ ] A normal employee cannot open administrator pages or use administrator actions.
+- [ ] A disabled employee loses access.
+- [ ] A direct URL request to every protected HTML, JS, SQL, JSON and activity file redirects or is denied without a valid session.
+- [ ] A direct unauthenticated call to question retrieval and exam submission is rejected.
+- [ ] Admin record edits and status changes appear in the audit log.
+- [ ] The old GitHub Pages deployment is disabled and the repository visibility decision is completed.
+- [ ] Browser tests completed on desktop and mobile.
+
+This is a layered access-control implementation, not a promise that any system is impossible to hack. Production protection depends on the migrations, Edge Function secrets, Cloudflare deployment, repository visibility and direct-access tests being completed.
