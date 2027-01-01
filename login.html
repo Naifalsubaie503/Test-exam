@@ -71,11 +71,7 @@
         <input id="registerEmployeeId" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="Enter your authorized Employee ID" required>
         <label for="registerPhone">Contact mobile number</label>
         <input id="registerPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="05XXXXXXXX" required>
-        <p class="access-hint">Use the same mobile number already registered with the administrator.</p>
-        <label class="access-consent" for="registerWhatsAppConsent">
-          <input id="registerWhatsAppConsent" type="checkbox" required>
-          I agree to receive my account activation code and related account messages from SAFETY OFFICER GUIDE on WhatsApp at this number.
-        </label>
+        <p class="access-hint">Enter a mobile number where the administrator can contact you.</p>
         <label for="activationCode">One-time activation code</label>
         <input id="activationCode" autocomplete="one-time-code" maxlength="14" placeholder="XXXX-XXXX-XXXX" required>
         <label for="registerPassword">Create password</label>
@@ -85,7 +81,7 @@
         <p class="access-hint">Use at least 12 characters. Keep your password private.</p>
         <div class="access-security"><div id="registerTurnstile"></div></div>
         <button id="requestActivationBtn" class="secondary" type="button">Request activation code</button>
-        <p class="access-hint">After verification, the activation code is sent to your WhatsApp number. The administrator also receives a notification.</p>
+        <p class="access-hint">Your request and contact number will be sent to the administrator for manual identity verification. The administrator will send your activation code after verification.</p>
         <button class="primary" type="submit">Verify ID and create account</button>
       </form>
 
