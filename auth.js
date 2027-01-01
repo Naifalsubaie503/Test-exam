@@ -38,7 +38,7 @@
   }
 
   const client = window.supabase.createClient(projectUrl, anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.sessionStorage }
   });
 
   function employeeEmail(employeeId) {
@@ -56,7 +56,13 @@
   }
 
   function safeNext(value) {
-    return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+    try {
+      const target = new URL(value || "/", location.origin);
+      if (target.origin !== location.origin) return "/";
+      return target.pathname + target.search + target.hash;
+    } catch {
+      return "/";
+    }
   }
 
   client.auth.onAuthStateChange((event, session) => {
