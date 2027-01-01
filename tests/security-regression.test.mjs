@@ -228,6 +228,8 @@ test("activation code database claim is single-copy, single-use and expires", ()
   assert.ok(sql.includes("activation_code_expires_at > now()"));
   assert.ok(sql.includes("activation_code_expires_at = null"));
   assert.match(sql, /status = 'registered'[\s\S]*activation_code_ciphertext = null/);
+  assert.match(sql, /status in \('pending', 'approved', 'delivered', 'approved_delivery_failed'\)[\s\S]*activation_code_expires_at <= now\(\)/);
+  assert.match(sql, /if not p_delivered then[\s\S]*activation_code_hash = null/);
   assert.ok(identity.includes("crypto.getRandomValues(new Uint8Array(12))"));
   assert.ok(identity.includes("activation_code_hash: activationHash"));
 });
@@ -263,6 +265,7 @@ test("activation requests wait for signed WhatsApp approval before delivering th
   assert.match(fn, /WHATSAPP_ACTIVATION_ENCRYPTION_KEY/);
   assert.match(fn, /buttonPayloads: \[approveToken, rejectToken\]/);
   assert.match(fn, /parameters: \[fullName, employeeId, phone\]/);
+  assert.match(fn, /status: "notification_failed"[\s\S]*activation_code_ciphertext: null/);
   assert.doesNotMatch(fn, /activationCode: activationCode/);
   assert.doesNotMatch(fn, /parameters: \[fullName, employeeId, phone, activationCode/);
   assert.match(loginHtml, /id="registerPhone"/);
