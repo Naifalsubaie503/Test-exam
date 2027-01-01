@@ -10,7 +10,9 @@ create table if not exists public.hse_employee_allowlist (
   status text not null default 'available'
     check (status in ('available', 'active', 'disabled')),
   activation_code_hash text
-    check (activation_code_hash is null or activation_code_hash ~ '^[0-9a-f]{64} references auth.users(id) on delete set null,
+    check (activation_code_hash is null or activation_code_hash ~ '^[0-9a-f]{64}$'),
+  activation_code_expires_at timestamptz,
+  auth_user_id uuid unique references auth.users(id) on delete set null,
   activated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
