@@ -123,6 +123,7 @@ test("Cloudflare Pages middleware is applied to all routes", () => {
   assert.match(middleware, /HttpOnly; SameSite=Strict/);
   assert.match(middleware, /Cache-Control", "private, no-store"/);
   assert.doesNotMatch(middleware, /includeSubDomains/);
+  assert.ok(middleware.includes('"/help.js"'), "Help Me widget asset must load before employee sign-in");
   for (const page of ["/profile.html", "/index.html", "/admin.html"]) {
     assert.ok(!middleware.includes('"' + page + '"'), page + " must not be a public static path");
   }
@@ -170,4 +171,19 @@ test("client JavaScript and Pages middleware are syntactically valid", () => {
   }
   const middlewareSource = middleware.replace("export async function onRequest", "async function onRequest");
   assert.doesNotThrow(() => new Function(middlewareSource), "functions/_middleware.js");
+});
+
+
+test("Help Me widget shows the approved support number and safe contact links", () => {
+  const help = read("help.js");
+  assert.match(help, /Help Me/);
+  assert.match(help, /\+966 55 986 0900/);
+  assert.match(help, /tel:\+/);
+  assert.match(help, /https:\/\/wa\.me\/966559860900/);
+  assert.match(help, /noopener noreferrer/);
+  assert.match(help, /clipboard\.writeText/);
+  assert.match(help, /aria-expanded/);
+  assert.match(help, /Escape/);
+  assert.doesNotMatch(help, /innerHTML\s*=/);
+  assert.doesNotMatch(help, /eval\s*\(/);
 });
