@@ -92,10 +92,10 @@
                 <span class="service-card-icon">▤</span><span class="service-card-status">AVAILABLE · SIGN-IN</span>
                 <strong>Reports &amp; Observations</strong><small>Submit and follow up your HSE reports and safety observations.</small>
               </a>
-              <article class="service-card service-card-soon">
-                <span class="service-card-icon">▣</span><span class="service-card-status">COMING SOON</span>
-                <strong>TBT &amp; Toolbox Talk Builder</strong><small>Prepare clear, task-specific safety briefings for the work team.</small>
-              </article>
+              <a class="service-card service-card-live" href="#tbtTool">
+                <span class="service-card-icon">▣</span><span class="service-card-status">AVAILABLE</span>
+                <strong>TBT &amp; Toolbox Talk Builder</strong><small>Create a full toolbox talk or a quick activity-based briefing.</small>
+              </a>
               <article class="service-card service-card-soon">
                 <span class="service-card-icon">≡</span><span class="service-card-status">COMING SOON</span>
                 <strong>JSA &amp; Risk Assessment Builder</strong><small>Build task steps, hazards, controls and responsible persons.</small>
@@ -117,6 +117,98 @@
                 <strong>Equipment Safety Support</strong><small>Pre-use checks, defect tracking and equipment safety reminders.</small>
               </article>
             </div>
+
+
+            <!-- COMMENT: Split TBT into two independent tools: a comprehensive builder and an activity-based quick briefing. -->
+            <section class="tbt-builder" id="tbtTool" aria-labelledby="tbtToolTitle">
+              <div class="tbt-builder-heading">
+                <div>
+                  <p class="eyebrow">FIELD BRIEFING TOOL</p>
+                  <h3 id="tbtToolTitle">TBT &amp; Toolbox Talk Assistant</h3>
+                  <p>Choose the level of briefing you need. Each tool keeps its own activity selection.</p>
+                </div>
+                <span class="tbt-builder-tag">ON-SITE TOOL</span>
+              </div>
+
+              <div class="tbt-mode-grid">
+                <article class="tbt-mode-card" id="fullTbtCard">
+                  <div class="tbt-mode-heading">
+                    <span class="tbt-mode-number">01</span>
+                    <div><h4>Full TBT Builder</h4><p>Prepare a complete toolbox talk with discussion and presenter guidance.</p></div>
+                  </div>
+                  <div class="tbt-form-grid">
+                    <label for="fullTbtActivity">Select work activity
+                      <select id="fullTbtActivity">
+                        <option value="excavation">Excavation &amp; Earthworks</option>
+                        <option value="lifting">Lifting &amp; Rigging</option>
+                        <option value="loading">Loading &amp; Unloading</option>
+                        <option value="hotwork">Welding &amp; Fabrication</option>
+                        <option value="blasting">Sand Blasting &amp; Painting</option>
+                        <option value="hydrotest">Hydrotesting</option>
+                        <option value="backfilling">Backfilling</option>
+                        <option value="maintenance">Vehicle &amp; Equipment Maintenance</option>
+                        <option value="general">General Site Safety</option>
+                      </select>
+                    </label>
+                    <label for="fullTbtFocus">Select TBT focus
+                      <select id="fullTbtFocus">
+                        <option value="main">Main activity hazards</option>
+                        <option value="lineOfFire">Line of Fire</option>
+                        <option value="communication">Communication &amp; Coordination</option>
+                        <option value="ppe">PPE &amp; Exposure Prevention</option>
+                        <option value="housekeeping">Housekeeping &amp; Work Area</option>
+                        <option value="permit">Permit, JSA &amp; Work Authorization</option>
+                      </select>
+                    </label>
+                    <label class="tbt-wide-field" for="fullTbtObservation">Add a site-specific observation (optional)
+                      <textarea id="fullTbtObservation" rows="3" maxlength="500" placeholder="Example: Two excavators are operating in the same work area. Confirm the agreed communication method and separation controls."></textarea>
+                    </label>
+                  </div>
+                  <button type="button" class="primary tbt-generate-button" id="generateFullTbtBtn">Generate Full TBT</button>
+                  <p class="tbt-form-hint">The site observation you enter will be added to the discussion section. Verify all details at the worksite.</p>
+                  <section class="tbt-output" id="fullTbtOutput" aria-label="Full TBT result" aria-live="polite" hidden>
+                    <div class="tbt-output-content" id="fullTbtOutputContent"></div>
+                    <div class="tbt-output-actions">
+                      <button type="button" class="secondary" id="copyFullTbtBtn">Copy Full TBT</button>
+                      <button type="button" class="secondary" id="printFullTbtBtn">Print Full TBT</button>
+                    </div>
+                  </section>
+                  <p class="tbt-feedback" id="fullTbtFeedback" role="status" aria-live="polite"></p>
+                </article>
+
+                <article class="tbt-mode-card tbt-quick-card" id="quickTbtCard">
+                  <div class="tbt-mode-heading">
+                    <span class="tbt-mode-number">02</span>
+                    <div><h4>Quick TBT</h4><p>A short, ready-to-deliver briefing based on the activity you select.</p></div>
+                  </div>
+                  <label for="quickTbtActivity">Select work activity
+                    <select id="quickTbtActivity">
+                      <option value="excavation">Excavation &amp; Earthworks</option>
+                      <option value="lifting">Lifting &amp; Rigging</option>
+                      <option value="loading">Loading &amp; Unloading</option>
+                      <option value="hotwork">Welding &amp; Fabrication</option>
+                      <option value="blasting">Sand Blasting &amp; Painting</option>
+                      <option value="hydrotest">Hydrotesting</option>
+                      <option value="backfilling">Backfilling</option>
+                      <option value="maintenance">Vehicle &amp; Equipment Maintenance</option>
+                      <option value="general">General Site Safety</option>
+                    </select>
+                  </label>
+                  <button type="button" class="primary tbt-generate-button" id="generateQuickTbtBtn">Generate Quick TBT</button>
+                  <p class="tbt-form-hint">Designed for a short toolbox talk before the selected activity starts.</p>
+                  <section class="tbt-output" id="quickTbtOutput" aria-label="Quick TBT result" aria-live="polite" hidden>
+                    <div class="tbt-output-content" id="quickTbtOutputContent"></div>
+                    <div class="tbt-output-actions">
+                      <button type="button" class="secondary" id="copyQuickTbtBtn">Copy Quick TBT</button>
+                      <button type="button" class="secondary" id="printQuickTbtBtn">Print Quick TBT</button>
+                    </div>
+                  </section>
+                  <p class="tbt-feedback" id="quickTbtFeedback" role="status" aria-live="polite"></p>
+                </article>
+              </div>
+              <p class="tbt-disclaimer"><strong>Safety note:</strong> This tool provides a briefing draft only. Review it against the approved JSA, Permit to Work, project/client procedures, actual site conditions and competent supervision. It does not authorize or replace the approved work controls.</p>
+            </section>
+
           </section>
 
           <section class="service-mode-panel" id="offSiteServices" aria-labelledby="offSiteServicesTitle" hidden>
@@ -452,6 +544,8 @@
   <script src="app.js"></script>
 <script src="help.js" defer></script>
   <script src="daily-field-check.js" defer></script>
+  <script src="tbt-content.js" defer></script>
+  <script src="tbt-builder.js" defer></script>
   <script src="service-mode.js" defer></script>
 </body>
 </html>
