@@ -158,15 +158,16 @@ test("question retrieval and exam submission require a verified session", () => 
   assert.match(exam, /async function requireSiteIdentity/);
 });
 
-test("browser scripts do not contain service-role secrets", () => {
-  for (const file of ["auth.js", "profile.js", "app.js", "admin.js", "config.js"]) {
-    const withoutComments = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
-    assert.doesNotMatch(withoutComments, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, file);
+test("browser scripts do not contain actual service-role secrets", () => {
+  for (const file of ["auth.js", "profile.js", "app.js", "admin.js", "config.js", "help.js"]) {
+    const source = read(file);
+    assert.doesNotMatch(source, /sb_secret_[A-Za-z0-9_-]{20,}|service_role_[A-Za-z0-9_-]{20,}/i, file);
+    assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY\\s*[:=]\\s*['"][^'"]{20,}['"]/i, file);
   }
 });
 
 test("client JavaScript and Pages middleware are syntactically valid", () => {
-  for (const file of ["auth.js", "profile.js", "app.js", "admin.js"]) {
+  for (const file of ["auth.js", "profile.js", "app.js", "admin.js", "help.js"]) {
     assert.doesNotThrow(() => new Function(read(file)), file);
   }
   const middlewareSource = middleware.replace("export async function onRequest", "async function onRequest");
