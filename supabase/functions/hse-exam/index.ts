@@ -150,7 +150,7 @@ Deno.serve(async (request: Request) => {
             },
           }
         : body;
-      const result = await submitExam(service, submissionBody, examId);
+      const result = await submitExam(request, service, submissionBody, examId);
       if (result.status === 200) {
         await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
       }
@@ -339,6 +339,7 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
 }
 
 async function submitExam(
+  request: Request,
   service: ReturnType<typeof createClient>,
   body: Record<string, unknown>,
   examId: ExamId,
