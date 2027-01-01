@@ -254,11 +254,7 @@ Deno.serve(async (request: Request) => {
         : employee.auth_user_id ? "active" : "available";
       const { error: updateError } = await service
         .from("hse_employee_allowlist")
-        .update({
-          status: nextStatus,
-          password_reset_required: requestedStatus === "disabled" ? employee.password_reset_required : employee.password_reset_required,
-          updated_at: new Date().toISOString()
-        })
+        .update({ status: nextStatus, updated_at: new Date().toISOString() })
         .eq("employee_id", employeeId);
       if (updateError) throw updateError;
       const { error: auditError } = await service.from("hse_employee_audit_log").insert({
