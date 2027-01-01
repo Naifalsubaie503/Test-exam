@@ -232,3 +232,38 @@ async function submitExam() {
 function showStartMessage(text) {
   els.startMessage.textContent = text;
 }
+
+ 
+// Guide homepage: lightweight client-side search across visible guide modules.
+(function initGuideSearch() {
+  const search = document.getElementById('guideSearch');
+  const clear = document.getElementById('clearGuideSearch');
+  const count = document.getElementById('guideSearchCount');
+  const empty = document.getElementById('guideSearchEmpty');
+  const cards = [...document.querySelectorAll('[data-guide-card]')];
+  if (!search || !clear || !count || !empty || !cards.length) return;
+
+  function applySearch() {
+    const term = search.value.trim().toLowerCase();
+    let shown = 0;
+    cards.forEach(card => {
+      const haystack = (card.textContent + ' ' + (card.dataset.search || '')).toLowerCase();
+      const match = !term || haystack.includes(term);
+      card.hidden = !match;
+      if (match) shown++;
+      if (!match && card.tagName === 'DETAILS') card.open = false;
+    });
+    count.textContent = term
+      ? 'Showing ' + shown + ' of ' + cards.length + ' matching guide modules'
+      : 'Showing all guide modules';
+    empty.hidden = shown !== 0;
+  }
+
+  search.addEventListener('input', applySearch);
+  clear.addEventListener('click', () => {
+    search.value = '';
+    applySearch();
+    search.focus();
+  });
+  applySearch();
+})();
