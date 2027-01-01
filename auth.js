@@ -161,9 +161,6 @@
     if (!fullName || !/^\d{6}$/.test(employeeId) || !/^9665[0-9]{8}$/.test(phone)) {
       return showMessage("Enter your full name, valid 6-digit Employee ID and Saudi mobile number (05XXXXXXXX).");
     }
-    if (!document.getElementById("registerWhatsAppConsent").checked) {
-      return showMessage("Please agree to receive your activation message on WhatsApp.");
-    }
     if (!registerToken) return showMessage("Complete the security check before requesting an activation code.");
     const button = document.getElementById("requestActivationBtn");
     const captchaToken = registerToken;
@@ -179,7 +176,6 @@
           fullName,
           employeeId,
           phone,
-          whatsappConsent: true,
           turnstileToken: captchaToken
         })
       });
