@@ -1,2 +1,5 @@
 [functions.hse-exam]
 verify_jwt = false
+
+[functions.hse-identity]
+verify_jwt = false
