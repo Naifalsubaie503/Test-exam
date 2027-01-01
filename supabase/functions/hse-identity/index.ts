@@ -190,10 +190,17 @@ Deno.serve(async (request: Request) => {
         .maybeSingle();
       if (updateError) throw updateError;
       if (!updated) return json(request, { error: "Activation could not be issued. Refresh and try again." }, 409);
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+        actor_user_id: identity.userId,
+        action: "activation_code_issued",
+        new_values: { employee_id: employeeId, expires_at: expiresAt }
+      });
+      if (auditError) throw auditError;
       return json(request, {
         employeeId,
         activationCode,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        expiresAt,
         message: "Show this code to the employee once. It will not be displayed again."
       });
     }
