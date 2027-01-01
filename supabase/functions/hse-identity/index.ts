@@ -69,6 +69,10 @@ Deno.serve(async (request: Request) => {
       return json(request, { error: "Invalid request." }, 400);
     }
 
+    if (body.action === "request_activation") {
+      return await requestActivation(request, body, service, serviceRoleKey);
+    }
+
     if (body.action === "register_employee") {
       return await registerEmployee(request, body, service, serviceRoleKey);
     }
@@ -473,6 +477,170 @@ Deno.serve(async (request: Request) => {
   }
 });
 
+async function requestActivation(
+  request: Request,
+  body: Record<string, unknown>,
+  service: ReturnType<typeof createClient>,
+  serviceRoleKey: string,
+) {
+  const employeeId = cleanText(body.employeeId, 6);
+  const fullName = cleanText(body.fullName, 100);
+  const phone = normalizeSaudiMobile(cleanText(body.phone, 24));
+  const turnstileToken = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
+
+  if (!/^\\d{6}$/.test(employeeId) || fullName.length < 2 || !phone) {
+    return json(request, { error: "Enter your full name, valid Employee ID and Saudi contact mobile." }, 400);
+  }
+
+  const limited = await consumeRegistrationLimit(service, request, serviceRoleKey, employeeId);
+  if (!limited) return json(request, { error: "Too many activation requests. Please try again later." }, 429);
+
+  const turnstileSecret = Deno.env.get("CLOUDFLARE_TURNSTILE_SECRET_KEY");
+  if (!turnstileSecret || turnstileToken.length < 10 || turnstileToken.length > 2048) {
+    return json(request, { error: "Security verification is not configured or was not completed." }, 503);
+  }
+  const verification = await verifyTurnstile(request, turnstileSecret, turnstileToken);
+  if (!verification.valid) {
+    return json(request, { error: "Security verification failed. Complete the check and try again." }, 403);
+  }
+
+  const { data: employee, error: employeeError } = await service
+    .from("hse_employee_allowlist")
+    .select("employee_id,status,auth_user_id,contact_phone,activation_code_hash,activation_code_expires_at")
+    .eq("employee_id", employeeId)
+    .maybeSingle();
+  if (employeeError) throw employeeError;
+
+  // Match the phone number already verified/entered by the administrator.
+  // Return a generic response so the public endpoint cannot enumerate valid employee IDs.
+  if (
+    !employee ||
+    employee.status !== "available" ||
+    employee.auth_user_id ||
+    !employee.contact_phone ||
+    employee.contact_phone !== phone
+  ) {
+    return json(request, {
+      error: "The details could not be verified. Contact the administrator."
+    }, 403);
+  }
+
+  const now = Date.now();
+  if (employee.activation_code_hash && employee.activation_code_expires_at &&
+      Date.parse(employee.activation_code_expires_at) > now) {
+    return json(request, {
+      requested: true,
+      message: "An activation code has already been issued. Please contact the administrator."
+    });
+  }
+
+  const accessToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
+  const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
+  const adminTo = (Deno.env.get("WHATSAPP_ADMIN_TO") || "966559860900").replace(/\\D/g, "");
+  const templateName = Deno.env.get("WHATSAPP_TEMPLATE_NAME") || "hse_activation_notice";
+  const templateLanguage = Deno.env.get("WHATSAPP_TEMPLATE_LANGUAGE") || "en_US";
+  const graphVersion = Deno.env.get("WHATSAPP_API_VERSION") || "v27.0";
+  if (!accessToken || !phoneNumberId || !/^9665[0-9]{8}$/.test(adminTo)) {
+    return json(request, { error: "Automatic WhatsApp notifications are not configured yet. Please contact the administrator." }, 503);
+  }
+
+  const activationCode = createActivationCode();
+  const activationHash = await sha256(normalizeActivationCode(activationCode));
+  const expiresAt = new Date(now + 24 * 60 * 60 * 1000).toISOString();
+  const { data: updated, error: updateError } = await service
+    .from("hse_employee_allowlist")
+    .update({
+      activation_code_hash: activationHash,
+      activation_code_expires_at: expiresAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("employee_id", employeeId)
+    .eq("status", "available")
+    .eq("contact_phone", phone)
+    .is("auth_user_id", null)
+    .or("activation_code_expires_at.is.null,activation_code_expires_at.lte." + new Date(now).toISOString())
+    .select("employee_id")
+    .maybeSingle();
+  if (updateError) throw updateError;
+  if (!updated) {
+    return json(request, { error: "An activation request is already being processed. Contact the administrator." }, 409);
+  }
+
+  const sent = await sendAdminWhatsAppTemplate({
+    accessToken,
+    phoneNumberId,
+    adminTo,
+    graphVersion,
+    templateName,
+    templateLanguage,
+    parameters: [fullName, employeeId, phone, activationCode, "24 hours"],
+  });
+  if (!sent) {
+    await service.from("hse_employee_allowlist")
+      .update({ activation_code_hash: null, activation_code_expires_at: null, updated_at: new Date().toISOString() })
+      .eq("employee_id", employeeId)
+      .eq("activation_code_hash", activationHash);
+    return json(request, { error: "The activation notice could not be delivered. Please try again later." }, 503);
+  }
+
+  const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+    action: "activation_request_received",
+    new_values: {
+      employee_id: employeeId,
+      full_name: fullName,
+      contact_phone: phone,
+      expires_at: expiresAt,
+      notification: "whatsapp_sent",
+    },
+  });
+  if (auditError) console.error("Activation request audit could not be saved.");
+
+  return json(request, {
+    requested: true,
+    message: "Your details were verified. The activation code has been sent to the administrator, who will share it with you."
+  });
+}
+
+async function sendAdminWhatsAppTemplate(args: {
+  accessToken: string;
+  phoneNumberId: string;
+  adminTo: string;
+  graphVersion: string;
+  templateName: string;
+  templateLanguage: string;
+  parameters: string[];
+}) {
+  try {
+    const response = await fetch(
+      "https://graph.facebook.com/" + args.graphVersion + "/" + args.phoneNumberId + "/messages",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + args.accessToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: args.adminTo,
+          type: "template",
+          template: {
+            name: args.templateName,
+            language: { code: args.templateLanguage },
+            components: [{
+              type: "body",
+              parameters: args.parameters.map((value) => ({ type: "text", text: value })),
+            }],
+          },
+        }),
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function registerEmployee(
   request: Request,
   body: Record<string, unknown>,
@@ -736,6 +904,12 @@ function normalizeActivationCode(value: string) {
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function normalizeSaudiMobile(value: string) {
+  let phone = value.replace(/[\\s()-]/g, "").replace(/^\\+/, "");
+  if (/^05[0-9]{8}$/.test(phone)) phone = "966" + phone.slice(1);
+  return /^9665[0-9]{8}$/.test(phone) ? phone : "";
 }
 
 function cleanText(value: unknown, maxLength: number) {
