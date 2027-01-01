@@ -128,7 +128,7 @@ export async function onRequest(context) {
 
   if (path === "/login.html") {
     if (identity) return redirectTo(url, identity.role === "admin" ? "/admin.html" : "/");
-    return next();
+    return secureResponse(await next(), false);
   }
 
   if (path === "/admin.html" && !identity) {
