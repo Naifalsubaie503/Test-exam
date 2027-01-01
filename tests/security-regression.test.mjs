@@ -332,3 +332,14 @@ test("Service mode separates on-site tools from off-site learning services", () 
   assert.match(serviceMode, /offSitePanel\.hidden/);
   assert.match(home, /services marked Coming Soon/i);
 });
+
+test("home page avoids duplicate quick-link strip and non-functional activity placeholder cards", () => {
+  const home = read("index.html");
+  assert.doesNotMatch(home, /class="guide-quick-links"/);
+  assert.equal((home.match(/class="activity-card activity-card-link"/g) || []).length, 1);
+  assert.match(home, /activity-roadmap-card/);
+  assert.match(home, /IN DEVELOPMENT/);
+  assert.doesNotMatch(home, /<article class="activity-card" data-guide-card/);
+  assert.doesNotMatch(home, /<strong>My Profile<\/strong>/);
+  assert.match(home, /<strong>Reports &amp; Observations<\/strong>/);
+});
