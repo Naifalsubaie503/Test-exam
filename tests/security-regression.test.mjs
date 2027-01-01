@@ -178,7 +178,7 @@ test("client JavaScript and Pages middleware are syntactically valid", () => {
 test("Help Me widget shows the approved support number and safe contact links", () => {
   const help = read("help.js");
   assert.match(help, /Help Me/);
-  assert.match(help, /\+966 55 986 0900/);
+  assert.match(help, /\+966559860900/);
   assert.match(help, /tel:\+/);
   assert.match(help, /https:\/\/wa\.me\/966559860900/);
   assert.match(help, /noopener noreferrer/);
