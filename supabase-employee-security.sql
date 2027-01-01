@@ -14,7 +14,9 @@ create table if not exists public.hse_employee_allowlist (
   activation_code_expires_at timestamptz,
   auth_user_id uuid unique references auth.users(id) on delete set null,
   password_reset_required boolean not null default false,
-  contact_phone text check (contact_phone is null or contact_phone ~ '^9665[0-9]{8} timestamptz not null default now(),
+  contact_phone text check (contact_phone is null or contact_phone ~ '^9665[0-9]{8}$'),
+  activated_at timestamptz,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
@@ -28,13 +30,7 @@ alter table public.hse_employee_allowlist
   drop constraint if exists hse_employee_allowlist_contact_phone_check;
 alter table public.hse_employee_allowlist
   add constraint hse_employee_allowlist_contact_phone_check
-  check (contact_phone is null or contact_phone ~ '^9665[0-9]{8}create table if not exists public.hse_employee_profiles (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  employee_id text not null unique references public.hse_employee_allowlist(employee_id),
-  full_name text not null check (length(btrim(full_name)) between 2 and 100),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
+  check (contact_phone is null or contact_phone ~ '^9665[0-9]{8}$');
 
 create table if not exists public.hse_employee_records (
   id uuid primary key default gen_random_uuid(),
