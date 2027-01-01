@@ -198,7 +198,7 @@ test("administrator temporary password forces the next employee sign-in into pas
   assert.match(identity, /update\(\{ password_reset_required: true/i);
   assert.match(identity, /mustChangePassword: identity\.role === "employee" && identity\.mustChangePassword === true/);
   assert.match(middleware, /identity\.mustChangePassword === true/);
-  assert.match(middleware, /!\\["\/profile\.html", "\/profile\.js"/);
+  assert.ok(middleware.includes('!["/profile.html", "/profile.js"'), "temporary password users must be confined to My Profile");
   assert.match(profileHtml, /id="passwordForm"/);
 });
 
@@ -216,4 +216,21 @@ test("My Profile verifies current password, CAPTCHA and completes the password r
   assert.match(profile, /updateUser\(\{ password: newPassword \}\)/);
   assert.match(profile, /callIdentity\("complete_password_change"\)/);
   assert.match(profile, /fetch\("\/api\/session"/);
+});
+
+
+test("activation code database claim is single-copy, single-use and expires", () => {
+  assert.equal((sql.match(/create or replace function public\\.claim_hse_employee_access/g) || []).length, 1);
+  assert.match(sql, /activation_code_expires_at > now\\(\\)/);
+  assert.match(sql, /activation_code_expires_at = null/);
+  assert.match(identity, /crypto\\.getRandomValues\\(new Uint8Array\\(12\\)\\)/);
+  assert.match(identity, /activation_code_hash: activationHash/);
+});
+
+test("administrator credential panel provides WhatsApp handoff without collecting employee phone numbers", () => {
+  assert.match(adminHtml, /id="openActivationWhatsAppBtn"/);
+  assert.match(adminHtml, /select the matching employee/i);
+  assert.match(read("admin.js"), /https:\\/\\/wa\\.me\\/\\?text=/);
+  assert.match(read("admin.js"), /credentialEmployeeIdForWhatsApp/);
+  assert.match(read("admin.js"), /encodeURIComponent\\(shareText\\)/);
 });
