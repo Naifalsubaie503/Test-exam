@@ -1,10 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://naifalsubaie503.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Vary": "Origin",
 };
+
+const MAX_REQUEST_BYTES = 600 * 1024;
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -37,6 +41,12 @@ Deno.serve(async (request: Request) => {
 
       const examId = getExamId(url.searchParams.get("examId"));
       if (!examId) return json({ error: "Unknown examination." }, 400);
+      const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 80, 300, 600);
+      if (!rate.allowed) {
+        await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "questions" });
+        return json({ error: "Too many requests. Please wait before refreshing the examination." }, 429);
+      }
+
       const bank = getExamTables(examId);
       const { data, error } = await service
         .from(bank.questions)
@@ -63,8 +73,12 @@ Deno.serve(async (request: Request) => {
 
     let body: unknown;
     try {
-      body = await request.json();
-    } catch {
+      const rawBody = await readLimitedBody(request, MAX_REQUEST_BYTES);
+      body = JSON.parse(rawBody);
+    } catch (error) {
+      if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") {
+        return json({ error: "Request is too large." }, 413);
+      }
       return json({ error: "Request body must be valid JSON." }, 400);
     }
     if (!isRecord(body) || typeof body.action !== "string") {
@@ -74,12 +88,69 @@ Deno.serve(async (request: Request) => {
     if (body.action === "submit") {
       const examId = getExamId(body.examId);
       if (!examId) return json({ error: "Unknown examination." }, 400);
-      return await submitExam(service, body, examId);
+
+      const attemptLimit = await consumeRateLimit(service, request, serviceRoleKey, "submission", 5, 900, 1800);
+      if (!attemptLimit.allowed) {
+        await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "submission" });
+        return json({ error: "Too many submission attempts. Please try again later." }, 429);
+      }
+
+      const turnstileSecret = Deno.env.get("CLOUDFLARE_TURNSTILE_SECRET_KEY");
+      if (!turnstileSecret) {
+        await recordSecurityEvent(service, request, serviceRoleKey, "security_unavailable", examId, 503, { control: "turnstile_secret_missing" });
+        return json({ error: "Human verification is not configured on the server." }, 503);
+      }
+      if (typeof body.turnstileToken !== "string" || body.turnstileToken.length < 10 || body.turnstileToken.length > 2048) {
+        await recordSecurityEvent(service, request, serviceRoleKey, "turnstile_rejected", examId, 403, { reason: "missing_or_invalid_token_shape" });
+        return json({ error: "Complete the human verification before submitting." }, 403);
+      }
+
+      let verification;
+      try {
+        verification = await verifyTurnstile(request, turnstileSecret, body.turnstileToken);
+      } catch {
+        await recordSecurityEvent(service, request, serviceRoleKey, "security_unavailable", examId, 503, { control: "turnstile_verification_unavailable" });
+        return json({ error: "Human verification is temporarily unavailable. Please try again." }, 503);
+      }
+      if (!verification.valid) {
+        const failedChecks = await consumeRateLimit(service, request, serviceRoleKey, "turnstile_failure", 5, 600, 1800);
+        await recordSecurityEvent(
+          service, request, serviceRoleKey,
+          failedChecks.allowed ? "turnstile_rejected" : "turnstile_blocked",
+          examId, failedChecks.allowed ? 403 : 429,
+          { reason: verification.reason || "verification_failed" }
+        );
+        return json(
+          { error: failedChecks.allowed
+              ? "Human verification failed or expired. Please complete it again."
+              : "Repeated failed verification attempts were blocked. Please try again later." },
+          failedChecks.allowed ? 403 : 429
+        );
+      }
+
+      const result = await submitExam(service, body, examId);
+      if (result.status === 200) {
+        await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
+      }
+      return result;
     }
 
-    if (body.action === "admin_results" || body.action === "publish_questions") {
+    if (body.action === "admin_results" || body.action === "admin_security_events" || body.action === "publish_questions") {
       const userId = await requireAdministrator(request, projectUrl, anonKey, service);
-      if (!userId) return json({ error: "Administrator access required." }, 403);
+      if (!userId) {
+        await recordSecurityEvent(service, request, serviceRoleKey, "admin_denied", null, 403, { action: body.action });
+        return json({ error: "Administrator access required." }, 403);
+      }
+
+      if (body.action === "admin_security_events") {
+        const { data: events, error } = await service
+          .from("hse_security_events")
+          .select("id,created_at,event_type,identity_hash,exam_id,http_status")
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (error) throw error;
+        return json({ events: events ?? [] });
+      }
 
       if (body.action === "admin_results") {
         const [general, scenario] = await Promise.all([
@@ -109,12 +180,140 @@ Deno.serve(async (request: Request) => {
       return json({ examId, published });
     }
 
+    await recordSecurityEvent(service, request, serviceRoleKey, "invalid_request", null, 400, { reason: "unknown_action_or_invalid_request" });
     return json({ error: "Unknown action." }, 400);
   } catch (error) {
     console.error("HSE exam function error:", error);
     return json({ error: "The request could not be completed." }, 500);
   }
 });
+
+async function readLimitedBody(request: Request, maxBytes: number): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("REQUEST_TOO_LARGE");
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
+async function hashClientIdentity(secret: string, request: Request): Promise<string> {
+  // Use the managed edge-ingress client-IP header; do not trust a client-supplied
+  // first X-Forwarded-For entry. The raw address is never written to the database.
+  const ip = request.headers.get("cf-connecting-ip") || "unknown-ip";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("hse-guide-ip:" + ip));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function consumeRateLimit(
+  service: ReturnType<typeof createClient>,
+  request: Request,
+  secret: string,
+  scope: "questions" | "submission" | "turnstile_failure",
+  maxAttempts: number,
+  windowSeconds: number,
+  blockSeconds: number,
+) {
+  const identityHash = await hashClientIdentity(secret, request);
+  const { data, error } = await service.rpc("consume_hse_security_limit", {
+    p_scope: scope,
+    p_identity_hash: identityHash,
+    p_max_attempts: maxAttempts,
+    p_window_seconds: windowSeconds,
+    p_block_seconds: blockSeconds,
+  });
+  if (error || !Array.isArray(data) || !data.length) {
+    console.error("Security rate-limit service unavailable:", error?.message || "empty response");
+    throw new Error("Security controls are unavailable.");
+  }
+  return {
+    allowed: data[0].allowed === true,
+    attempts: Number(data[0].attempt_count || 0),
+    retryAfter: Number(data[0].retry_after_seconds || 0),
+  };
+}
+
+async function recordSecurityEvent(
+  service: ReturnType<typeof createClient>,
+  request: Request,
+  secret: string,
+  eventType: string,
+  examId: ExamId | null,
+  httpStatus: number,
+  details: Record<string, unknown>,
+) {
+  try {
+    const identityHash = await hashClientIdentity(secret, request);
+    const { error } = await service.from("hse_security_events").insert({
+      event_type: eventType,
+      identity_hash: identityHash,
+      exam_id: examId,
+      http_status: httpStatus,
+      details,
+    });
+    if (error) console.error("Security event could not be recorded:", error.message);
+  } catch (error) {
+    console.error("Security event could not be prepared:", error);
+  }
+}
+
+async function verifyTurnstile(request: Request, secret: string, token: string) {
+  const form = new FormData();
+  form.set("secret", secret);
+  form.set("response", token);
+  const clientIp = request.headers.get("cf-connecting-ip");
+  if (clientIp) form.set("remoteip", clientIp);
+
+  const response = await fetch(TURNSTILE_VERIFY_URL, {
+    method: "POST",
+    body: form,
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) throw new Error("Turnstile verification service returned an error.");
+  const result = await response.json();
+
+  const allowedHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "naifalsubaie503.github.io")
+    .split(",")
+    .map(value => value.trim().toLowerCase())
+    .filter(Boolean);
+  const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
+  const valid = result.success === true &&
+    result.action === "hse_exam_submit" &&
+    allowedHostnames.includes(hostname);
+
+  return {
+    valid,
+    reason: !result.success
+      ? "siteverify_rejected"
+      : result.action !== "hse_exam_submit"
+        ? "action_mismatch"
+        : !allowedHostnames.includes(hostname)
+          ? "hostname_mismatch"
+          : "verification_failed",
+  };
+}
 
 async function submitExam(
   service: ReturnType<typeof createClient>,
