@@ -271,6 +271,9 @@ test("activation requests wait for signed WhatsApp approval before delivering th
   assert.match(auth, /action: "request_activation"/);
   assert.match(sql, /create table if not exists public\.hse_activation_requests/i);
   assert.match(sql, /create unique index if not exists hse_activation_requests_one_pending_employee_idx/i);
+  assert.match(sql, /activation_request_approved/);
+  assert.match(sql, /activation_request_rejected/);
+  assert.match(sql, /insert into public\.hse_employee_audit_log/);
 });
 
 test("WhatsApp approval webhook validates Meta signature and exact administrator sender", () => {
@@ -278,6 +281,7 @@ test("WhatsApp approval webhook validates Meta signature and exact administrator
   assert.match(identity, /x-hub-signature-256/);
   assert.match(identity, /verifyWhatsAppWebhookSignature/);
   assert.match(identity, /sender !== adminTo/);
+  assert.match(identity, /metadata\.phone_number_id/);
   assert.match(identity, /decide_hse_activation_request/);
   assert.match(identity, /complete_hse_activation_delivery/);
   assert.match(identity, /WHATSAPP_EMPLOYEE_TEMPLATE_NAME/);
