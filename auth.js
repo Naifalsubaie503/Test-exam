@@ -152,6 +152,47 @@
     }
   });
 
+  document.getElementById("requestActivationBtn")?.addEventListener("click", async () => {
+    const fullName = document.getElementById("registerName").value.trim();
+    const employeeId = document.getElementById("registerEmployeeId").value.trim();
+    let phone = document.getElementById("registerPhone").value.trim().replace(/[\\s()-]/g, "");
+    phone = phone.replace(/^\\+/, "");
+    if (/^05[0-9]{8}$/.test(phone)) phone = "966" + phone.slice(1);
+    if (!fullName || !/^\\d{6}$/.test(employeeId) || !/^9665[0-9]{8}$/.test(phone)) {
+      return showMessage("Enter your full name, valid 6-digit Employee ID and Saudi mobile number (05XXXXXXXX).");
+    }
+    if (!registerToken) return showMessage("Complete the security check before requesting an activation code.");
+    const button = document.getElementById("requestActivationBtn");
+    const captchaToken = registerToken;
+    registerToken = "";
+    button.disabled = true;
+    showMessage("Verifying your details and requesting an activation code...", false);
+    try {
+      const response = await fetch(projectUrl + "/functions/v1/hse-identity", {
+        method: "POST",
+        headers: { apikey: anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "request_activation",
+          fullName,
+          employeeId,
+          phone,
+          turnstileToken: captchaToken
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || result.requested !== true) {
+        throw new Error(result.error || "The activation request could not be completed.");
+      }
+      showMessage(result.message || "Request sent. The administrator will contact you.", false);
+      resetWidget("register");
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : "Activation request failed.");
+      resetWidget("register");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   registerForm.addEventListener("submit", async event => {
     event.preventDefault();
     const fullName = document.getElementById("registerName").value.trim();
