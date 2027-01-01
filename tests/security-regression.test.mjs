@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 const root = process.cwd();
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
@@ -19,6 +20,11 @@ const profileHtml = read("profile.html");
 const profile = read("profile.js");
 const dailyFieldCheck = read("daily-field-check.js");
 const serviceMode = read("service-mode.js");
+const tbtContentSource = read("tbt-content.js");
+const tbtBuilder = read("tbt-builder.js");
+const tbtContext = { window: {} };
+vm.runInNewContext(tbtContentSource, tbtContext);
+const tbtLibrary = tbtContext.window.TBT_CONTENT;
 
 test("approved employee allowlist contains exactly 21 sequential IDs", () => {
   assert.match(sql, /generate_series\(191600,\s*191620\)/);
@@ -342,4 +348,50 @@ test("home page avoids duplicate quick-link strip and non-functional activity pl
   assert.doesNotMatch(home, /<article class="activity-card" data-guide-card/);
   assert.doesNotMatch(home, /<strong>My Profile<\/strong>/);
   assert.match(home, /<strong>Reports &amp; Observations<\/strong>/);
+});
+
+
+test("TBT assistant keeps Full TBT and Quick TBT separate and independently selectable", () => {
+  const home = read("index.html");
+  assert.match(home, /id="tbtTool"/);
+  assert.match(home, /id="fullTbtActivity"/);
+  assert.match(home, /id="fullTbtFocus"/);
+  assert.match(home, /id="fullTbtObservation"/);
+  assert.match(home, /id="quickTbtActivity"/);
+  assert.match(home, /id="generateFullTbtBtn"/);
+  assert.match(home, /id="generateQuickTbtBtn"/);
+  assert.match(home, /href="#tbtTool"/);
+  assert.match(tbtBuilder, /fullActivity\.value/);
+  assert.match(tbtBuilder, /quickActivity\.value/);
+  assert.match(tbtBuilder, /generateFullTbt/);
+  assert.match(tbtBuilder, /generateQuickTbt/);
+  assert.match(tbtBuilder, /copyOutput/);
+  assert.match(tbtBuilder, /printOutput/);
+  assert.doesNotMatch(tbtBuilder, /fetch\s*\(/);
+  assert.doesNotMatch(tbtBuilder, /innerHTML|insertAdjacentHTML/);
+  assert.match(tbtBuilder, /textContent/);
+  assert.match(home, /TBT &amp; Toolbox Talk Assistant/);
+});
+
+test("TBT activity library provides usable English controls and Arabic presenter notes", () => {
+  const expectedActivities = [
+    "excavation", "lifting", "loading", "hotwork", "blasting",
+    "hydrotest", "backfilling", "maintenance", "general"
+  ];
+  assert.deepEqual(Object.keys(tbtLibrary.activities).sort(), expectedActivities.sort());
+  for (const [key, activity] of Object.entries(tbtLibrary.activities)) {
+    assert.ok(activity.label, key + " needs a label");
+    assert.ok(activity.briefing, key + " needs a quick briefing");
+    assert.ok(activity.hazards.length >= 3, key + " needs activity-specific hazards");
+    assert.ok(activity.controls.length >= 4, key + " needs practical controls");
+    assert.ok(activity.dos.length >= 2, key + " needs Do points");
+    assert.ok(activity.donts.length >= 2, key + " needs Do Not points");
+    assert.ok(activity.questions.length >= 2, key + " needs discussion questions");
+    assert.ok(activity.scenario, key + " needs a site scenario");
+    assert.ok(/[\u0600-\u06FF]/.test(activity.arabicNote), key + " needs Arabic presenter guidance");
+  }
+  for (const key of ["main", "lineOfFire", "communication", "ppe", "housekeeping", "permit"]) {
+    assert.ok(tbtLibrary.focuses[key], key + " focus must exist");
+  }
+  assert.match(read("index.html"), /does not authorize or replace the approved work controls/i);
 });
