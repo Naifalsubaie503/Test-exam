@@ -450,7 +450,7 @@ async function registerEmployee(
     return json(request, { error: "Check the employee ID, full name, activation code and password requirements." }, 400);
   }
 
-  const limited = await consumeRegistrationLimit(service, request, serviceRoleKey);
+  const limited = await consumeRegistrationLimit(service, request, serviceRoleKey, employeeId);
   if (!limited) return json(request, { error: "Too many registration attempts. Please try again later." }, 429);
 
   const secret = Deno.env.get("CLOUDFLARE_TURNSTILE_SECRET_KEY");
@@ -578,24 +578,49 @@ async function consumeRegistrationLimit(
   service: ReturnType<typeof createClient>,
   request: Request,
   secret: string,
+  employeeId: string,
 ) {
-  const ip = request.headers.get("cf-connecting-ip") || "unknown-ip";
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
-  );
-  const signature = await crypto.subtle.sign(
-    "HMAC", key, new TextEncoder().encode("hse-employee-registration:" + ip),
-  );
-  const fingerprint = Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const { data, error } = await service.rpc("consume_hse_identity_limit", {
-    p_identity_hash: fingerprint,
+  async function fingerprint(value: string) {
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+    );
+    const signature = await crypto.subtle.sign(
+      "HMAC", key, new TextEncoder().encode("hse-employee-registration:" + value),
+    );
+    return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  // Limit attempts per employee ID, even when the source IP is unavailable.
+  const employeeHash = await fingerprint("employee:" + employeeId);
+  const employeeLimit = await service.rpc("consume_hse_identity_limit", {
+    p_identity_hash: employeeHash,
     p_max_attempts: 5,
     p_window_seconds: 1800,
     p_block_seconds: 1800,
   });
-  if (error || !Array.isArray(data) || !data.length) throw new Error("Registration rate limit unavailable.");
-  return data[0].allowed === true;
+  if (employeeLimit.error || !Array.isArray(employeeLimit.data) || !employeeLimit.data.length) {
+    throw new Error("Registration rate limit unavailable.");
+  }
+  if (employeeLimit.data[0].allowed !== true) return false;
+
+  // Office networks can share one public IP; allow a reasonable batch for a worksite.
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip) {
+    const ipHash = await fingerprint("ip:" + ip);
+    const ipLimit = await service.rpc("consume_hse_identity_limit", {
+      p_identity_hash: ipHash,
+      p_max_attempts: 30,
+      p_window_seconds: 1800,
+      p_block_seconds: 3600,
+    });
+    if (ipLimit.error || !Array.isArray(ipLimit.data) || !ipLimit.data.length) {
+      throw new Error("Registration rate limit unavailable.");
+    }
+    if (ipLimit.data[0].allowed !== true) return false;
+  }
+
+  return true;
 }
 
 function employeeAuthEmail(employeeId: string) {
