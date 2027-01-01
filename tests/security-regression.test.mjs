@@ -227,6 +227,7 @@ test("activation code database claim is single-copy, single-use and expires", ()
   assert.equal(sql.split("create or replace function public.claim_hse_employee_access").length - 1, 1);
   assert.ok(sql.includes("activation_code_expires_at > now()"));
   assert.ok(sql.includes("activation_code_expires_at = null"));
+  assert.match(sql, /status = 'registered'[\s\S]*activation_code_ciphertext = null/);
   assert.ok(identity.includes("crypto.getRandomValues(new Uint8Array(12))"));
   assert.ok(identity.includes("activation_code_hash: activationHash"));
 });
