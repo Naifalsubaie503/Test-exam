@@ -355,7 +355,7 @@ function message(text,id,isError=true) {
 
 // Employee account, profile-record and audit management.
 const employeeCache = [];
-let activationCodeForCopy = '';
+let activationCodeForCopy = '';\nlet credentialForWhatsApp = '';\nlet credentialEmployeeIdForWhatsApp = '';\nlet credentialTypeForWhatsApp = 'activation code';
 
 async function callIdentity(action, payload = {}) {
   const response = await fetch(`${url}/functions/v1/hse-identity`, {
@@ -577,8 +577,28 @@ document.getElementById('copyActivationCodeBtn')?.addEventListener('click', asyn
     await navigator.clipboard.writeText(activationCodeForCopy);
     activationCodeForCopy = '';
     document.getElementById('activationCodeValue').textContent = 'Copied — credential hidden';
-    message('Credential copied. Share it privately with the matching employee. It will no longer be available in this page.', 'activationCodeMessage', false);
+    message('Credential copied. You can paste it manually or open WhatsApp to choose the matching employee.', 'activationCodeMessage', false);
   } catch {
     message('Copy was blocked by the browser. Select and copy the displayed code manually.', 'activationCodeMessage');
   }
+});
+
+
+document.getElementById('openActivationWhatsAppBtn')?.addEventListener('click', () => {
+  if (!credentialForWhatsApp || !credentialEmployeeIdForWhatsApp) return;
+  const isActivation = credentialTypeForWhatsApp === 'activation code';
+  const shareText = isActivation
+    ? 'Hello, your Safety Officer Guide activation code is: ' + credentialForWhatsApp +
+      '. Employee ID: ' + credentialEmployeeIdForWhatsApp +
+      '. It expires in 24 hours and can be used once. Please register using your Employee ID, this code and your own password.'
+    : 'Hello, your temporary Safety Officer Guide password is: ' + credentialForWhatsApp +
+      '. Employee ID: ' + credentialEmployeeIdForWhatsApp +
+      '. Sign in with this temporary password and change it immediately in My Profile.';
+  const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(shareText);
+  window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  credentialForWhatsApp = '';
+  credentialEmployeeIdForWhatsApp = '';
+  document.getElementById('openActivationWhatsAppBtn').hidden = true;
+  document.getElementById('activationCodeValue').textContent = 'WhatsApp message prepared';
+  message('WhatsApp was requested with a prepared message. Select the correct employee chat and press Send.', 'activationCodeMessage', false);
 });
