@@ -173,7 +173,7 @@ Deno.serve(async (request: Request) => {
     if (body.action === "admin_list_employees") {
       const [{ data: employees, error: employeesError }, { data: profiles, error: profilesError }] = await Promise.all([
         service.from("hse_employee_allowlist")
-          .select("employee_id,status,activated_at,created_at,auth_user_id")
+          .select("employee_id,status,activated_at,created_at,auth_user_id,password_reset_required")
           .order("employee_id", { ascending: true }),
         service.from("hse_employee_profiles").select("user_id,employee_id,full_name"),
       ]);
@@ -187,6 +187,7 @@ Deno.serve(async (request: Request) => {
           activated_at: item.activated_at,
           full_name: names.get(item.employee_id) ?? "",
           registered: Boolean(item.auth_user_id),
+          must_change_password: item.password_reset_required === true,
           user_id: item.auth_user_id ?? null,
         })),
       });
