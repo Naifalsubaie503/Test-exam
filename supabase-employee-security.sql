@@ -94,7 +94,7 @@ revoke all on public.hse_employee_records from anon, authenticated;
 revoke all on public.hse_employee_audit_log from anon, authenticated;
 
 grant select on public.hse_employee_profiles, public.hse_employee_records to authenticated;
-grant insert on public.hse_employee_records to authenticated;
+revoke insert, update, delete on public.hse_employee_records from anon, authenticated;
 grant select on public.hse_employee_audit_log to authenticated;
 grant all on public.hse_employee_allowlist, public.hse_employee_profiles,
   public.hse_employee_records, public.hse_employee_audit_log,
