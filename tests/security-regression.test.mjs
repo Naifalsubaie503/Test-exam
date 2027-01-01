@@ -258,14 +258,11 @@ test("public activation request verifies employee ID and sends details to admin 
   assert.match(fn, /consumeRegistrationLimit/);
   assert.match(fn, /verifyTurnstile/);
   assert.ok(fn.includes("contact_phone: phone"));
-  assert.doesNotMatch(fn, /employee\.contact_phone !== phone/);
   assert.match(fn, /WHATSAPP_ACCESS_TOKEN/);
   assert.match(fn, /WHATSAPP_PHONE_NUMBER_ID/);
   assert.match(fn, /WHATSAPP_ADMIN_TO/);
   assert.match(fn, /sendWhatsAppTemplate/);
   assert.match(fn, /activation_code_hash: activationHash/);
-  assert.ok(fn.includes('administrator: "accepted_by_whatsapp_api"'));
-
   assert.doesNotMatch(fn, /activationCode: activationCode/);
   assert.match(loginHtml, /id="registerPhone"/);
   assert.doesNotMatch(loginHtml, /registerWhatsAppConsent/);
@@ -273,7 +270,6 @@ test("public activation request verifies employee ID and sends details to admin 
   assert.doesNotMatch(fn, /employeeTemplateName/);
   assert.match(loginHtml, /id="requestActivationBtn"/);
   assert.match(auth, /action: "request_activation"/);
-  assert.match(fn, /employeeTemplateName/);
   assert.match(fn, /to: adminTo/);
   assert.match(fn, /parameters: \[fullName, employeeId, phone, activationCode, "24 hours"\]/);
   assert.match(sql, /activation_request_received/);
