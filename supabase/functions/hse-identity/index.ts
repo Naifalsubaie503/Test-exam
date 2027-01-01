@@ -30,6 +30,22 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204, headers: cors });
   }
 
+  // Meta verifies the public webhook URL with this challenge request.
+  if (request.method === "GET") {
+    const url = new URL(request.url);
+    if (url.searchParams.has("hub.mode")) {
+      const expectedToken = Deno.env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN") || "";
+      const isValid = url.searchParams.get("hub.mode") === "subscribe" &&
+        expectedToken.length >= 20 &&
+        url.searchParams.get("hub.verify_token") === expectedToken;
+      if (!isValid) return new Response("Forbidden", { status: 403 });
+      return new Response(url.searchParams.get("hub.challenge") || "", {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+  }
+
   const projectUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -60,11 +76,24 @@ Deno.serve(async (request: Request) => {
     if (request.method !== "POST") return json(request, { error: "Method not allowed." }, 405);
 
     let body: unknown;
+    let rawBody = "";
     try {
-      body = JSON.parse(await readLimitedBody(request));
+      rawBody = await readLimitedBody(request);
+      body = JSON.parse(rawBody);
     } catch {
       return json(request, { error: "Request body must be valid JSON." }, 400);
     }
+
+    // Meta webhook callbacks are authenticated with X-Hub-Signature-256.
+    if (isRecord(body) && body.object === "whatsapp_business_account") {
+      const appSecret = Deno.env.get("WHATSAPP_APP_SECRET") || "";
+      const signature = request.headers.get("x-hub-signature-256") || "";
+      if (!appSecret || !(await verifyWhatsAppWebhookSignature(rawBody, signature, appSecret))) {
+        return json(request, { error: "Invalid WhatsApp webhook signature." }, 401);
+      }
+      return await processWhatsAppWebhook(request, body, service);
+    }
+
     if (!isRecord(body) || typeof body.action !== "string") {
       return json(request, { error: "Invalid request." }, 400);
     }
@@ -506,97 +535,103 @@ async function requestActivation(
 
   const { data: employee, error: employeeError } = await service
     .from("hse_employee_allowlist")
-    .select("employee_id,status,auth_user_id,contact_phone,activation_code_hash,activation_code_expires_at")
+    .select("employee_id,status,auth_user_id,activation_code_hash,activation_code_expires_at")
     .eq("employee_id", employeeId)
     .maybeSingle();
   if (employeeError) throw employeeError;
 
-  // The employee supplies their own contact mobile. The administrator manually
-  // verifies the person's identity before sharing the code.
-  if (
-    !employee ||
-    employee.status !== "available" ||
-    employee.auth_user_id
-  ) {
+  // The employee supplies their own mobile. The administrator decides manually.
+  if (!employee || employee.status !== "available" || employee.auth_user_id) {
     return json(request, {
       error: "The details could not be verified. Contact the administrator."
     }, 403);
   }
 
-  const now = Date.now();
   if (employee.activation_code_hash && employee.activation_code_expires_at &&
-      Date.parse(employee.activation_code_expires_at) > now) {
+      Date.parse(employee.activation_code_expires_at) > Date.now()) {
     return json(request, {
       requested: true,
-      message: "An activation code has already been issued. Please contact the administrator."
+      message: "An activation request or valid activation code is already being processed. Please contact the administrator."
     });
   }
 
   const accessToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
   const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
+  const encryptionKey = Deno.env.get("WHATSAPP_ACTIVATION_ENCRYPTION_KEY") || "";
   const adminTo = (Deno.env.get("WHATSAPP_ADMIN_TO") || "966559860900").replace(/\D/g, "");
-  const adminTemplateName = Deno.env.get("WHATSAPP_ADMIN_TEMPLATE_NAME") ||
-    Deno.env.get("WHATSAPP_TEMPLATE_NAME") || "hse_activation_notice";
+  const adminTemplateName = Deno.env.get("WHATSAPP_ADMIN_TEMPLATE_NAME") || "hse_activation_approval";
   const templateLanguage = Deno.env.get("WHATSAPP_TEMPLATE_LANGUAGE") || "en_US";
   const graphVersion = Deno.env.get("WHATSAPP_API_VERSION") || "v27.0";
-  if (!accessToken || !phoneNumberId || !/^9665[0-9]{8}$/.test(adminTo)) {
-    return json(request, { error: "Automatic WhatsApp notifications are not configured yet. Please contact the administrator." }, 503);
+  if (!accessToken || !phoneNumberId || !/^9665[0-9]{8}$/.test(adminTo) || !encryptionKey) {
+    return json(request, { error: "WhatsApp approval security is not configured yet. Please contact the administrator." }, 503);
   }
 
   const activationCode = createActivationCode();
   const activationHash = await sha256(normalizeActivationCode(activationCode));
-  const expiresAt = new Date(now + 24 * 60 * 60 * 1000).toISOString();
-  const { data: updated, error: updateError } = await service
-    .from("hse_employee_allowlist")
-    .update({
-      activation_code_hash: activationHash,
-      activation_code_expires_at: expiresAt,
-      contact_phone: phone,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("employee_id", employeeId)
-    .eq("status", "available")
-    .is("auth_user_id", null)
-    .or("activation_code_expires_at.is.null,activation_code_expires_at.lte." + new Date(now).toISOString())
-    .select("employee_id")
-    .maybeSingle();
-  if (updateError) throw updateError;
-  if (!updated) {
-    return json(request, { error: "An activation request is already being processed. Contact the administrator." }, 409);
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const encryptedCode = await encryptActivationCode(activationCode, encryptionKey);
+  const approveToken = createOpaqueToken();
+  const rejectToken = createOpaqueToken();
+
+  const { data: requestId, error: createRequestError } = await service.rpc("create_hse_activation_request", {
+    p_employee_id: employeeId,
+    p_full_name: fullName,
+    p_contact_phone: phone,
+    p_activation_code_hash: activationHash,
+    p_activation_code_ciphertext: encryptedCode,
+    p_activation_code_expires_at: expiresAt,
+    p_approve_token_hash: await sha256(approveToken),
+    p_reject_token_hash: await sha256(rejectToken),
+  });
+  if (createRequestError) throw createRequestError;
+  if (typeof requestId !== "string" || !isUuid(requestId)) {
+    return json(request, {
+      error: "An activation request is already pending or this employee ID is unavailable. Contact the administrator."
+    }, 409);
   }
 
-  const adminNotification = await sendWhatsAppTemplate({
+  const notification = await sendWhatsAppTemplate({
     accessToken,
     phoneNumberId,
     to: adminTo,
     graphVersion,
     templateName: adminTemplateName,
     templateLanguage,
-    parameters: [fullName, employeeId, phone, activationCode, "24 hours"],
+    parameters: [fullName, employeeId, phone],
+    buttonPayloads: [approveToken, rejectToken],
   });
-  if (!adminNotification) {
+  if (!notification.ok) {
+    await service.from("hse_activation_requests")
+      .update({ status: "notification_failed", approve_token_hash: null, reject_token_hash: null })
+      .eq("id", requestId)
+      .eq("status", "pending");
     await service.from("hse_employee_allowlist")
       .update({ activation_code_hash: null, activation_code_expires_at: null, updated_at: new Date().toISOString() })
       .eq("employee_id", employeeId)
       .eq("activation_code_hash", activationHash);
-    return json(request, { error: "The administrator WhatsApp notice could not be accepted. No activation code was issued." }, 503);
+    return json(request, { error: "The administrator approval message could not be sent. No activation code was delivered." }, 503);
   }
+
+  await service.from("hse_activation_requests")
+    .update({ admin_message_id: notification.messageId })
+    .eq("id", requestId);
 
   const { error: auditError } = await service.from("hse_employee_audit_log").insert({
     action: "activation_request_received",
     new_values: {
+      request_id: requestId,
       employee_id: employeeId,
       full_name: fullName,
       contact_phone: phone,
       expires_at: expiresAt,
-      notification: "administrator_whatsapp_accepted_pending_human_verification",
+      notification: "administrator_whatsapp_approval_requested",
     },
   });
   if (auditError) console.error("Activation request audit could not be saved.");
 
   return json(request, {
     requested: true,
-    message: "Your request has been sent for administrator verification. If approved, the administrator will send your activation code to the mobile number you provided."
+    message: "Your activation request has been sent. The administrator must approve it before an activation code is sent to your mobile."
   });
 }
 
@@ -608,8 +643,22 @@ async function sendWhatsAppTemplate(args: {
   templateName: string;
   templateLanguage: string;
   parameters: string[];
+  buttonPayloads?: string[];
 }) {
   try {
+    const components: Record<string, unknown>[] = [{
+      type: "body",
+      parameters: args.parameters.map((value) => ({ type: "text", text: value })),
+    }];
+    for (const [index, payload] of (args.buttonPayloads || []).entries()) {
+      components.push({
+        type: "button",
+        sub_type: "quick_reply",
+        index: String(index),
+        parameters: [{ type: "payload", payload }],
+      });
+    }
+
     const response = await fetch(
       "https://graph.facebook.com/" + args.graphVersion + "/" + args.phoneNumberId + "/messages",
       {
@@ -625,19 +674,154 @@ async function sendWhatsAppTemplate(args: {
           template: {
             name: args.templateName,
             language: { code: args.templateLanguage },
-            components: [{
-              type: "body",
-              parameters: args.parameters.map((value) => ({ type: "text", text: value })),
-            }],
+            components,
           },
         }),
         signal: AbortSignal.timeout(8000),
       },
     );
-    return response.ok;
+    const result: unknown = await response.json().catch(() => null);
+    const messageId = isRecord(result) && Array.isArray(result.messages) &&
+      isRecord(result.messages[0]) && typeof result.messages[0].id === "string"
+      ? result.messages[0].id
+      : "";
+    return { ok: response.ok && Boolean(messageId), messageId };
   } catch {
-    return false;
+    return { ok: false, messageId: "" };
   }
+}
+
+async function processWhatsAppWebhook(
+  request: Request,
+  body: Record<string, unknown>,
+  service: ReturnType<typeof createClient>,
+) {
+  const adminTo = (Deno.env.get("WHATSAPP_ADMIN_TO") || "966559860900").replace(/\D/g, "");
+  const accessToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
+  const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
+  const encryptionKey = Deno.env.get("WHATSAPP_ACTIVATION_ENCRYPTION_KEY") || "";
+  const employeeTemplateName = Deno.env.get("WHATSAPP_EMPLOYEE_TEMPLATE_NAME") || "hse_activation_code";
+  const templateLanguage = Deno.env.get("WHATSAPP_TEMPLATE_LANGUAGE") || "en_US";
+  const graphVersion = Deno.env.get("WHATSAPP_API_VERSION") || "v27.0";
+
+  const entries = Array.isArray(body.entry) ? body.entry : [];
+  for (const entry of entries) {
+    if (!isRecord(entry) || !Array.isArray(entry.changes)) continue;
+    for (const change of entry.changes) {
+      if (!isRecord(change) || !isRecord(change.value) || !Array.isArray(change.value.messages)) continue;
+      for (const message of change.value.messages) {
+        if (!isRecord(message) || message.type !== "button" || !isRecord(message.button)) continue;
+        const sender = cleanText(message.from, 24).replace(/\D/g, "");
+        const payload = cleanText(message.button.payload, 160);
+        const messageId = cleanText(message.id, 160);
+        if (sender !== adminTo || !payload || !messageId) continue;
+
+        const { data: decisionRows, error: decisionError } = await service.rpc("decide_hse_activation_request", {
+          p_token_hash: await sha256(payload),
+          p_admin_wa_id: sender,
+          p_message_id: messageId,
+        });
+        if (decisionError) throw decisionError;
+        const decision = Array.isArray(decisionRows) ? decisionRows[0] : decisionRows;
+        if (!isRecord(decision) || decision.decision !== "approved") continue;
+
+        const expiresAt = typeof decision.activation_code_expires_at === "string"
+          ? Date.parse(decision.activation_code_expires_at)
+          : NaN;
+        if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() ||
+            !accessToken || !phoneNumberId || !encryptionKey) {
+          await service.rpc("complete_hse_activation_delivery", {
+            p_request_id: decision.request_id,
+            p_message_id: "",
+            p_delivered: false,
+          });
+          continue;
+        }
+
+        const activationCode = await decryptActivationCode(
+          String(decision.activation_code_ciphertext || ""),
+          encryptionKey,
+        );
+        const delivery = await sendWhatsAppTemplate({
+          accessToken,
+          phoneNumberId,
+          to: String(decision.contact_phone || ""),
+          graphVersion,
+          templateName: employeeTemplateName,
+          templateLanguage,
+          parameters: [activationCode, "24 hours"],
+        });
+        const { error: completeError } = await service.rpc("complete_hse_activation_delivery", {
+          p_request_id: decision.request_id,
+          p_message_id: delivery.messageId,
+          p_delivered: delivery.ok,
+        });
+        if (completeError) throw completeError;
+      }
+    }
+  }
+  return json(request, { received: true });
+}
+
+async function verifyWhatsAppWebhookSignature(rawBody: string, signature: string, appSecret: string) {
+  if (!/^sha256=[a-f0-9]{64}$/i.test(signature)) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(appSecret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const expected = new Uint8Array(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(rawBody),
+  ));
+  const suppliedHex = signature.slice(7);
+  const supplied = new Uint8Array(suppliedHex.match(/.{2}/g)!.map((part) => parseInt(part, 16)));
+  if (expected.length !== supplied.length) return false;
+  let mismatch = 0;
+  for (let index = 0; index < expected.length; index++) mismatch |= expected[index] ^ supplied[index];
+  return mismatch === 0;
+}
+
+function createOpaqueToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return encodeBase64Url(bytes);
+}
+
+function encodeBase64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value: string) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+async function encryptActivationCode(code: string, encodedKey: string) {
+  const rawKey = decodeBase64Url(encodedKey);
+  if (rawKey.length !== 32) throw new Error("WHATSAPP_ACTIVATION_ENCRYPTION_KEY must decode to exactly 32 bytes.");
+  const key = await crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(code));
+  return encodeBase64Url(iv) + "." + encodeBase64Url(new Uint8Array(encrypted));
+}
+
+async function decryptActivationCode(ciphertext: string, encodedKey: string) {
+  const [ivPart, dataPart] = ciphertext.split(".");
+  if (!ivPart || !dataPart) throw new Error("Invalid activation code ciphertext.");
+  const rawKey = decodeBase64Url(encodedKey);
+  if (rawKey.length !== 32) throw new Error("WHATSAPP_ACTIVATION_ENCRYPTION_KEY must decode to exactly 32 bytes.");
+  const key = await crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["decrypt"]);
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: decodeBase64Url(ivPart) },
+    key,
+    decodeBase64Url(dataPart),
+  );
+  return new TextDecoder().decode(plaintext);
 }
 
 async function registerEmployee(
