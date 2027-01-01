@@ -7,6 +7,9 @@ let submitting = false;
 const config = window.HSE_CONFIG || {};
 const url = String(config.supabaseUrl || '').replace(/\/$/, '');
 const anonKey = config.supabaseAnonKey || '';
+const turnstileSiteKey = config.turnstileSiteKey || '';
+let turnstileWidgetId = null;
+let turnstileToken = null;
 const examId = new URLSearchParams(location.search).get('exam');
 const validExamId = examId === 'general' || examId === 'scenario';
 const examDetails = {
@@ -27,6 +30,7 @@ const els = {
   form:document.getElementById('studentForm'),
   startMessage:document.getElementById('startMessage'),
   examMessage:document.getElementById('examMessage'),
+  securityVerification:document.getElementById('securityVerification'),
   questionText:document.getElementById('questionText'),
   options:document.getElementById('options'),
   questionNumber:document.getElementById('questionNumber'),
@@ -184,6 +188,44 @@ async function submitExam() {
   if (submitting) return;
   const unanswered = answers.filter(value => value === null).length;
   if (unanswered && !confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return;
+
+  // Fail closed: submissions must have a configured, server-verified Turnstile token.
+  if (!turnstileToken) {
+    if (!turnstileSiteKey) {
+      els.examMessage.textContent = 'Human verification is not configured yet. Please contact the administrator.';
+      return;
+    }
+    if (!window.turnstile) {
+      els.examMessage.textContent = 'Security verification is loading or unavailable. Please refresh the page and try again.';
+      return;
+    }
+    els.securityVerification.hidden = false;
+    if (turnstileWidgetId === null) {
+      turnstileWidgetId = window.turnstile.render('#turnstileWidget', {
+        sitekey: turnstileSiteKey,
+        action: 'hse_exam_submit',
+        callback: token => {
+          turnstileToken = token;
+          els.examMessage.textContent = 'Human verification complete. Select Submit examination again.';
+        },
+        'expired-callback': () => {
+          turnstileToken = null;
+          els.examMessage.textContent = 'The security check expired. Please complete it again.';
+        },
+        'error-callback': () => {
+          turnstileToken = null;
+          els.examMessage.textContent = 'The security check could not be completed. Please refresh the challenge.';
+        }
+      });
+    } else {
+      window.turnstile.reset(turnstileWidgetId);
+    }
+    els.examMessage.textContent = 'Complete the security check, then select Submit examination again.';
+    return;
+  }
+
+  const verifiedToken = turnstileToken;
+  turnstileToken = null;
   submitting = true;
   els.next.disabled = true;
   try {
@@ -193,7 +235,7 @@ async function submitExam() {
         apikey:anonKey,
         'Content-Type':'application/json'
       },
-      body:JSON.stringify({action:'submit',examId,candidate,answers})
+      body:JSON.stringify({action:'submit',examId,candidate,answers,turnstileToken:verifiedToken})
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Submission failed.');
@@ -222,7 +264,9 @@ async function submitExam() {
     els.exam.hidden = true;
     els.result.hidden = false;
   } catch (error) {
-    els.examMessage.textContent = `Submission failed: ${error.message}. Your answers are still on this page; please retry.`;
+    els.examMessage.textContent = `Submission failed: ${error.message}. Your answers are still on this page; please retry the security check before submitting again.`;
+    if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+    turnstileToken = null;
   } finally {
     submitting = false;
     els.next.disabled = false;
