@@ -236,3 +236,14 @@ test("administrator credential panel provides WhatsApp handoff without collectin
   assert.ok(admin.includes("credentialEmployeeIdForWhatsApp"));
   assert.ok(admin.includes("encodeURIComponent(shareText)"));
 });
+
+
+test("administrator can save a separate employee contact mobile and WhatsApp targets that number", () => {
+  assert.match(sql, /contact_phone text check/);
+  assert.match(identity, /admin_update_employee_phone/);
+  assert.match(identity, /9665\[0-9\]\{8\}/);
+  assert.match(identity, /contact_phone: item\.contact_phone/);
+  assert.match(admin, /Save number/);
+  assert.match(admin, /https:\\/\\/wa\\.me\\/\\' \\+ phone/);
+  assert.match(adminHtml, /Contact mobile/);
+});
