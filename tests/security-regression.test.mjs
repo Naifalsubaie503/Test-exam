@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
+const sql = read("supabase-employee-security.sql");
+const identity = read("supabase/functions/hse-identity/index.ts");
+const exam = read("supabase/functions/hse-exam/index.ts");
+const middleware = read("functions/_middleware.js");
+const routes = JSON.parse(read("_routes.json"));
+const adminHtml = read("admin.html");
+const loginHtml = read("login.html");
+const profileHtml = read("profile.html");
+
+test("approved employee allowlist contains exactly 21 sequential IDs", () => {
+  assert.match(sql, /generate_series\(191600,\s*191620\)/);
+  assert.match(sql, /seed\(employee_number\)/);
+  assert.doesNotMatch(sql, /161900/);
+  assert.match(sql, /on conflict \(employee_id\) do nothing/i);
+});
+
+test("allowlist, profiles, records, audit and rate-limit tables use RLS", () => {
+  for (const table of [
+    "hse_employee_allowlist",
+    "hse_employee_profiles",
+    "hse_employee_records",
+    "hse_employee_audit_log",
+    "hse_identity_rate_limits",
+  ]) {
+    assert.match(sql, new RegExp("alter table public\\\\." + table + " enable row level security", "i"));
+  }
+  assert.match(sql, /revoke all on public\.hse_employee_allowlist from anon, authenticated/i);
+  assert.match(sql, /revoke all on public\.hse_employee_audit_log from anon, authenticated/i);
+  assert.match(sql, /revoke insert, update, delete on public\.hse_employee_records from anon, authenticated/i);
+});
+
+test("employee profile and records are owner-scoped in database policies", () => {
+  assert.match(sql, /user_id = auth\.uid\(\) or public\.is_hse_admin\(\)/i);
+  assert.match(sql, /employee_user_id = auth\.uid\(\) or public\.is_hse_admin\(\)/i);
+  assert.match(sql, /employee_user_id = auth\.uid\(\) and status = 'submitted'/i);
+  assert.match(sql, /using \(public\.is_hse_admin\(\)\)/i);
+});
+
+test("activation claim is atomic, single-use, and expires", () => {
+  const start = sql.indexOf("create or replace function public.claim_hse_employee_access");
+  const end = sql.indexOf("$function$;", start + 1);
+  assert.ok(start >= 0 && end > start);
+  const fn = sql.slice(start, end);
+  assert.match(fn, /update public\.hse_employee_allowlist/i);
+  assert.match(fn, /status = 'available'/i);
+  assert.match(fn, /activation_code_hash = p_activation_hash/i);
+  assert.match(fn, /activation_code_expires_at > now\(\)/i);
+  assert.match(fn, /auth_user_id is null/i);
+  assert.match(fn, /return false/i);
+  assert.match(fn, /insert into public\.hse_employee_profiles/i);
+});
+
+test("employee registration verifies CAPTCHA and rate limit before creating Auth user", () => {
+  const start = identity.indexOf("async function registerEmployee");
+  const end = identity.indexOf("async function getIdentity", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = identity.slice(start, end);
+  assert.ok(fn.indexOf("consumeRegistrationLimit") >= 0);
+  assert.ok(fn.indexOf("verifyTurnstile") > fn.indexOf("consumeRegistrationLimit"));
+  assert.ok(fn.indexOf("verifyTurnstile") < fn.indexOf("createUser"));
+  assert.match(fn, /activation_code_hash/);
+  assert.match(fn, /activation_code_expires_at/);
+  assert.match(fn, /claim_hse_employee_access/);
+  assert.match(fn, /deleteUser\(created\.user\.id\)/);
+  assert.match(fn, /password\.length < 12/);
+});
+
+test("identity requires valid Supabase user and active employee allowlist entry", () => {
+  const start = identity.indexOf("async function getIdentity");
+  const end = identity.indexOf("async function verifyTurnstile", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = identity.slice(start, end);
+  assert.match(fn, /auth\.getUser\(token\)/);
+  assert.match(fn, /hse_admins/);
+  assert.match(fn, /hse_employee_allowlist/);
+  assert.match(fn, /employee\.status !== "active"/);
+});
+
+test("administrator-only endpoints have a server-side role gate", () => {
+  assert.match(identity, /if \(!identity\.isAdmin\)\s*\{\s*return json\(request, \{ error: "Administrator access required\." \}, 403\)/);
+  for (const action of [
+    "admin_list_employees",
+    "admin_issue_activation",
+    "admin_set_employee_status",
+    "admin_reset_password",
+    "admin_list_records",
+    "admin_update_record",
+    "admin_update_profile",
+    "admin_audit_log",
+  ]) assert.ok(identity.includes('"' + action + '"'), "Missing action " + action);
+});
+
+test("employee record creation binds ownership to the authenticated identity", () => {
+  const start = identity.indexOf('if (body.action === "create_record")');
+  const end = identity.indexOf('if (!identity.isAdmin)', start);
+  assert.ok(start >= 0 && end > start);
+  const block = identity.slice(start, end);
+  assert.match(block, /identity\.userId/);
+  assert.doesNotMatch(block, /body\.employeeUserId|body\.userId|body\.ownerId/);
+  assert.match(block, /record_created/);
+});
+
+test("administrative record and profile updates create audit entries", () => {
+  assert.match(identity, /action: "record_updated"/);
+  assert.match(identity, /action: "profile_updated"/);
+  assert.match(identity, /action: requestedStatus === "disabled" \? "employee_disabled" : "employee_enabled"/);
+  assert.match(identity, /action: "password_reset"/);
+  assert.match(identity, /action: "activation_code_issued"/);
+});
+
+test("Cloudflare Pages middleware is applied to all routes", () => {
+  assert.deepEqual(routes.include, ["/*"]);
+  assert.deepEqual(routes.exclude, []);
+  assert.match(middleware, /if \(!identity\) return redirectTo\(url, "\/login\.html"\)/);
+  assert.match(middleware, /identity\.role !== "admin"/);
+  assert.match(middleware, /HttpOnly; SameSite=Strict/);
+  assert.match(middleware, /Cache-Control", "private, no-store"/);
+  assert.doesNotMatch(middleware, /includeSubDomains/);
+  for (const page of ["/profile.html", "/index.html", "/admin.html"]) {
+    assert.ok(!middleware.includes('"' + page + '"'), page + " must not be a public static path");
+  }
+});
+
+test("administrator login shell is separate and employee portal uses Employee ID", () => {
+  assert.match(adminHtml, /id="adminEmail"/);
+  assert.match(adminHtml, /Administrator login/);
+  assert.match(loginHtml, /id="loginEmployeeId"/);
+  assert.match(loginHtml, /id="registerEmployeeId"/);
+  assert.match(loginHtml, /One-time activation code/);
+  assert.match(loginHtml, /Please remember your Employee ID and Password/);
+  assert.match(loginHtml, /Never share your password/);
+});
+
+test("My Profile contains private record and password management interfaces", () => {
+  assert.match(profileHtml, /id="recordForm"/);
+  assert.match(profileHtml, /id="recordType"/);
+  assert.match(profileHtml, /HSE Report/);
+  assert.match(profileHtml, /Safety Observation/);
+  assert.match(profileHtml, /id="passwordForm"/);
+  assert.match(profileHtml, /id="passwordTurnstile"/);
+});
+
+test("question retrieval and exam submission require a verified session", () => {
+  const getGate = exam.indexOf("const siteIdentity = await requireSiteIdentity");
+  const submitGate = exam.indexOf("const siteIdentity = await requireSiteIdentity", getGate + 1);
+  assert.ok(getGate > 0);
+  assert.ok(submitGate > getGate);
+  assert.match(exam, /name: siteIdentity\.fullName/);
+  assert.match(exam, /studentId: siteIdentity\.employeeId/);
+  assert.match(exam, /async function requireSiteIdentity/);
+});
+
+test("browser scripts do not contain service-role secrets", () => {
+  for (const file of ["auth.js", "profile.js", "app.js", "admin.js", "config.js"]) {
+    assert.doesNotMatch(read(file), /service_role|SUPABASE_SERVICE_ROLE_KEY/i, file);
+  }
+});
+
+test("client JavaScript and Pages middleware are syntactically valid", () => {
+  for (const file of ["auth.js", "profile.js", "app.js", "admin.js"]) {
+    assert.doesNotThrow(() => new Function(read(file)), file);
+  }
+  const middlewareSource = middleware.replace("export async function onRequest", "async function onRequest");
+  assert.doesNotThrow(() => new Function(middlewareSource), "functions/_middleware.js");
+});
