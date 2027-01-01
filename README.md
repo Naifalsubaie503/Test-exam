@@ -41,8 +41,9 @@ Students can open either examination without accounts. Their browser sends the s
 
 1. Run `supabase-security-hardening.sql` in the Supabase SQL Editor **after** `supabase-schema.sql`. It creates server-only atomic rate-limit counters and a security-event log. It does not change existing exam questions or submission rows.
 2. Create a Cloudflare Turnstile widget and allow the hostname `naifalsubaie503.github.io`. Put its **site key** in `turnstileSiteKey` in `config.js`. The site key is public; never add the secret key to GitHub or browser code.
-3. In Supabase Dashboard → Edge Functions → Secrets, set `CLOUDFLARE_TURNSTILE_SECRET_KEY` to the Turnstile secret key. Optionally set `HSE_TURNSTILE_HOSTNAMES` to a comma-separated list of approved hostnames; by default, only `naifalsubaie503.github.io` is accepted.
-4. Deploy the updated `hse-exam` Edge Function. Exam submissions fail closed until both the SQL migration and the server-side Turnstile secret are configured. The function validates the single-use token, expected action and hostname.
+3. In Supabase Dashboard → Authentication → Bot and Abuse Protection, enable CAPTCHA protection, choose Cloudflare Turnstile and enter the Turnstile secret key. The administrator login sends the human-verification token to Supabase Auth.
+4. In Supabase Dashboard → Edge Functions → Secrets, set `CLOUDFLARE_TURNSTILE_SECRET_KEY` to the same Turnstile secret key. Optionally set `HSE_TURNSTILE_HOSTNAMES` to a comma-separated list of approved hostnames; by default, only `naifalsubaie503.github.io` is accepted.
+5. Deploy the updated `hse-exam` Edge Function. Exam submissions fail closed until both the SQL migration and the server-side Turnstile secret are configured. The function validates the single-use token, expected action and hostname.
 5. The Edge Function applies server-side limits: question retrieval is limited to 80 requests per 5 minutes; submissions to 5 per 15 minutes followed by a 30-minute block; failed human checks to 5 per 10 minutes followed by a 30-minute block. The administrator page shows the latest 100 recorded security events. Visitor IP addresses are not stored; an HMAC fingerprint is used for temporary rate-limit grouping.
 6. Run `select public.prune_hse_security_events();` periodically (for example, monthly) to delete security events older than 90 days and stale rate-limit rows.
 
