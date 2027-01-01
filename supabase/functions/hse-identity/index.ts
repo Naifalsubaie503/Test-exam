@@ -52,8 +52,8 @@ Deno.serve(async (request: Request) => {
       return json(request, {
         authorized: true,
         role: identity.role,
-        employeeId: identity.employeeId ?? null,
-        mustChangePassword: identity.mustChangePassword === true,
+        employeeId: identity.role === "employee" ? identity.employeeId : null,
+        mustChangePassword: identity.role === "employee" && identity.mustChangePassword === true,
       });
     }
 
@@ -92,7 +92,7 @@ Deno.serve(async (request: Request) => {
         .maybeSingle();
       if (profileError) throw profileError;
       if (!profile) return json(request, { error: "Employee profile was not found." }, 404);
-      if (identity.mustChangePassword) {
+      if (identity.role === "employee" && identity.mustChangePassword) {
         return json(request, { profile, records: [], passwordChangeRequired: true });
       }
 
@@ -187,7 +187,9 @@ Deno.serve(async (request: Request) => {
       ]);
       if (employeesError) throw employeesError;
       if (profilesError) throw profilesError;
-      const names = new Map((profiles ?? []).map((item) => [item.employee_id, item.full_name]));
+      const names = new Map<string, string>(
+        (profiles ?? []).map((item) => [item.employee_id, item.full_name] as const),
+      );
       return json(request, {
         employees: (employees ?? []).map((item) => ({
           employee_id: item.employee_id,
@@ -332,10 +334,12 @@ Deno.serve(async (request: Request) => {
           .select("user_id,employee_id,full_name")
           .in("user_id", userIds);
         if (profilesError) throw profilesError;
-        profileMap = new Map((profiles ?? []).map((item) => [item.user_id, {
-          employee_id: item.employee_id,
-          full_name: item.full_name,
-        }]));
+        profileMap = new Map<string, { employee_id: string; full_name: string }>(
+          (profiles ?? []).map((item) => [item.user_id, {
+            employee_id: item.employee_id,
+            full_name: item.full_name,
+          }] as const),
+        );
       }
       return json(request, {
         records: (records ?? []).map((item) => ({
