@@ -331,7 +331,8 @@ document.getElementById('exportBtn').addEventListener('click', () => {
     if (/^[\s]*[=+\-@]/.test(value)) value = `'${value}`;
     value = value.replace(/"/g,'""');
     return `"${value}"`;
-  }).join(','))].join('\n');
+  }).join(','))].join('
+');
   const blob = new Blob([csv], {type:'text/csv'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -394,7 +395,25 @@ async function loadEmployees() {
       const row = document.createElement('tr');
       addCell(row, employee.employee_id);
       addCell(row, employee.full_name || (employee.registered ? 'Name unavailable' : 'Not registered'));
-      const phoneCell = document.createElement('td');\n      const phoneInput = document.createElement('input');\n      phoneInput.type = 'tel';\n      phoneInput.inputMode = 'tel';\n      phoneInput.placeholder = '05XXXXXXXX';\n      phoneInput.value = employee.contact_phone ? '+' + employee.contact_phone : '';\n      phoneInput.setAttribute('aria-label', 'Contact mobile for employee ' + employee.employee_id);\n      phoneInput.style.minWidth = '145px';\n      const savePhone = makeActionButton('Save number', async () => {\n        try {\n          const saved = await callIdentity('admin_update_employee_phone', {employeeId:employee.employee_id,phone:phoneInput.value});\n          phoneInput.value = '+' + saved.contactPhone;\n          employee.contact_phone = saved.contactPhone;\n          message('Contact number saved for Employee ID ' + employee.employee_id + '.', 'activationCodeMessage', false);\n        } catch (error) { message(error.message, 'activationCodeMessage'); }\n      });\n      phoneCell.append(phoneInput, savePhone);\n      row.appendChild(phoneCell);\n      addCell(row, employee.status === 'active'
+      const phoneCell = document.createElement('td');
+      const phoneInput = document.createElement('input');
+      phoneInput.type = 'tel';
+      phoneInput.inputMode = 'tel';
+      phoneInput.placeholder = '05XXXXXXXX';
+      phoneInput.value = employee.contact_phone ? '+' + employee.contact_phone : '';
+      phoneInput.setAttribute('aria-label', 'Contact mobile for employee ' + employee.employee_id);
+      phoneInput.style.minWidth = '145px';
+      const savePhone = makeActionButton('Save number', async () => {
+        try {
+          const saved = await callIdentity('admin_update_employee_phone', {employeeId:employee.employee_id,phone:phoneInput.value});
+          phoneInput.value = '+' + saved.contactPhone;
+          employee.contact_phone = saved.contactPhone;
+          message('Contact number saved for Employee ID ' + employee.employee_id + '.', 'activationCodeMessage', false);
+        } catch (error) { message(error.message, 'activationCodeMessage'); }
+      });
+      phoneCell.append(phoneInput, savePhone);
+      row.appendChild(phoneCell);
+      addCell(row, employee.status === 'active'
         ? (employee.must_change_password ? 'Password change required' : 'Active')
         : employee.status === 'disabled' ? 'Disabled' : 'Awaiting activation');
       addCell(row, employee.activated_at ? formatDate(employee.activated_at) : '—');
@@ -604,7 +623,13 @@ document.getElementById('openActivationWhatsAppBtn')?.addEventListener('click', 
     : 'Hello, your temporary Safety Officer Guide password is: ' + credentialForWhatsApp +
       '. Employee ID: ' + credentialEmployeeIdForWhatsApp +
       '. Sign in with this temporary password and change it immediately in My Profile.';
-  const employee = employeeCache.find(item => item.employee_id === credentialEmployeeIdForWhatsApp);\n  const phone = String(employee?.contact_phone || '').replace(/[^0-9]/g, '');\n  if (!/^9665[0-9]{8}$/.test(phone)) {\n    message('Save a valid Saudi contact number for this employee first.', 'activationCodeMessage');\n    return;\n  }\n  const whatsappUrl = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(shareText);
+  const employee = employeeCache.find(item => item.employee_id === credentialEmployeeIdForWhatsApp);
+  const phone = String(employee?.contact_phone || '').replace(/[^0-9]/g, '');
+  if (!/^9665[0-9]{8}$/.test(phone)) {
+    message('Save a valid Saudi contact number for this employee first.', 'activationCodeMessage');
+    return;
+  }
+  const whatsappUrl = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(shareText);
   window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   credentialForWhatsApp = '';
   credentialEmployeeIdForWhatsApp = '';
