@@ -124,6 +124,45 @@
     renderRecords(records);
   }
 
+  document.getElementById("passwordForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const currentPassword = document.getElementById("currentPassword").value;
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmation = document.getElementById("confirmNewPassword").value;
+    const messageBox = document.getElementById("passwordMessage");
+    const button = document.getElementById("changePasswordButton");
+    if (newPassword.length < 12 || newPassword.length > 72) {
+      messageBox.textContent = "Your new password must contain 12 to 72 characters.";
+      messageBox.style.color = "#b33a35";
+      return;
+    }
+    if (newPassword !== confirmation) {
+      messageBox.textContent = "The new passwords do not match.";
+      messageBox.style.color = "#b33a35";
+      return;
+    }
+    button.disabled = true;
+    try {
+      const { data, error } = await client.auth.getUser();
+      if (error || !data.user?.email) throw new Error("Your account could not be verified. Please sign in again.");
+      const check = await client.auth.signInWithPassword({
+        email: data.user.email,
+        password: currentPassword
+      });
+      if (check.error) throw new Error("The current password is incorrect.");
+      const { error: updateError } = await client.auth.updateUser({ password: newPassword });
+      if (updateError) throw updateError;
+      document.getElementById("passwordForm").reset();
+      messageBox.textContent = "Your password has been updated successfully.";
+      messageBox.style.color = "#2e7654";
+    } catch (error) {
+      messageBox.textContent = error instanceof Error ? error.message : "Password update failed.";
+      messageBox.style.color = "#b33a35";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   document.getElementById("recordForm").addEventListener("submit", async event => {
     event.preventDefault();
     const button = document.getElementById("submitRecord");
