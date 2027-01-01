@@ -3,6 +3,7 @@ const config = window.HSE_CONFIG || {};
 const url = String(config.supabaseUrl || '').replace(/\/$/, '');
 const anonKey = config.supabaseAnonKey || '';
 let accessToken = sessionStorage.getItem(SESSION_KEY);
+let refreshToken = sessionStorage.getItem('hse_admin_refresh_token');
 let submissions = [];
 const turnstileSiteKey = config.turnstileSiteKey || '';
 let loginTurnstileWidgetId = null;
@@ -63,12 +64,14 @@ async function login() {
       throw new Error('Authentication response did not contain a valid session.');
     }
     accessToken = result.access_token;
+    refreshToken = result.refresh_token || '';
     if (!await refresh()) {
       accessToken = null;
       return;
     }
     await syncSiteSession();
     sessionStorage.setItem(SESSION_KEY, accessToken);
+    if (refreshToken) sessionStorage.setItem('hse_admin_refresh_token', refreshToken);
     document.getElementById('adminPassword').value = '';
     showDashboard();
     loadEmployeeAdminData();
@@ -88,20 +91,49 @@ function showDashboard() {
 if (accessToken && url && anonKey) restoreSession();
 
 async function restoreSession() {
-  if (await refresh()) {
+  let valid = await refresh();
+  if (!valid && refreshToken) {
+    try {
+      await refreshAdminAuthSession();
+      valid = await refresh();
+    } catch {
+      valid = false;
+    }
+  }
+  if (valid) {
     try {
       await syncSiteSession();
       showDashboard();
       loadEmployeeAdminData();
     } catch (error) {
       accessToken = null;
+      refreshToken = null;
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem('hse_admin_refresh_token');
       message(error.message, 'loginMessage');
     }
   } else {
     accessToken = null;
+    refreshToken = null;
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem('hse_admin_refresh_token');
   }
+}
+
+async function refreshAdminAuthSession() {
+  const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+    method:'POST',
+    headers:{apikey:anonKey,'Content-Type':'application/json'},
+    body:JSON.stringify({refresh_token:refreshToken})
+  });
+  const result = await response.json();
+  if (!response.ok || !result.access_token || !result.refresh_token) {
+    throw new Error('Administrator session expired. Sign in again.');
+  }
+  accessToken = result.access_token;
+  refreshToken = result.refresh_token;
+  sessionStorage.setItem(SESSION_KEY, accessToken);
+  sessionStorage.setItem('hse_admin_refresh_token', refreshToken);
 }
 
 async function syncSiteSession() {
@@ -131,8 +163,15 @@ async function callAdmin(action,payload={}) {
 }
 
 document.getElementById('signOutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${url}/auth/v1/logout`, {
+      method:'POST',
+      headers:{apikey:anonKey,Authorization:`Bearer ${accessToken}`}
+    });
+  } catch {}
   await fetch('/api/logout', {method:'POST', credentials:'same-origin'});
   sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem('hse_admin_refresh_token');
   location.replace('/login.html');
 });
 
