@@ -53,7 +53,13 @@ Create a Turnstile widget for the final Cloudflare Pages hostname (and any custo
 
 Registration and administrator login fail closed if CAPTCHA is not configured. Exam submission also requires server-side Turnstile verification.
 
-### 3. Configure Supabase Edge Function secrets
+### 3. Lock down Supabase Auth settings
+
+- Disable public self-service sign-ups in the Supabase Auth settings. Employee registration is performed only by the server-side allowlist workflow using the Auth Admin API.
+- Set the minimum password length to 12 characters in Supabase Auth password policy. The browser form also checks this, but the server-side Auth policy is the authoritative control for direct API requests.
+- Keep CAPTCHA protection enabled for password sign-in. Configure the Turnstile secret as described above.
+
+### 4. Configure Supabase Edge Function secrets
 
 In Supabase Dashboard → Edge Functions → Secrets, ensure these server secrets exist:
 
@@ -68,7 +74,7 @@ Set HSE_ALLOWED_ORIGINS to the exact HTTPS origins that will host the site, comm
 
 Never place the service-role key in config.js, JavaScript, HTML, GitHub Actions logs, or a public repository.
 
-### 4. Deploy both Edge Functions
+### 5. Deploy both Edge Functions
 
 From the repository root with the Supabase CLI:
 
@@ -81,7 +87,7 @@ supabase functions deploy hse-identity --no-verify-jwt
 
 The hse-identity function validates employee activation, creates employee Auth accounts server-side, checks employee/admin roles, serves private profiles and records, and restricts administrator actions. The hse-exam function now requires an active employee or administrator session to retrieve question banks or submit an exam.
 
-### 5. Deploy the review branch to Cloudflare Pages
+### 6. Deploy the review branch to Cloudflare Pages
 
 Create a Cloudflare Pages project connected to this GitHub repository. During review, deploy the hse-exam-review branch, not main.
 
@@ -99,7 +105,7 @@ The middleware invokes the identity Edge Function before serving protected files
 
 After deployment, use the Pages hostname in HSE_ALLOWED_ORIGINS, HSE_TURNSTILE_HOSTNAMES, and the Turnstile widget's hostname list.
 
-### 6. Register the administrator and issue employee activation codes
+### 7. Register the administrator and issue employee activation codes
 
 The administrator account is provisioned separately:
 
@@ -118,7 +124,7 @@ on conflict (user_id) do nothing;
 6. Employees register at /login.html, then sign in with their Employee ID and password. They can change their password from My Profile.
 7. If an employee loses access, use Reset password on the employee row. Deliver the one-time temporary password privately. The server will restrict that account to My Profile until the employee changes the temporary password.
 
-### 7. Disable the old public GitHub Pages deployment only after cutover
+### 8. Disable the old public GitHub Pages deployment only after cutover
 
 The existing address https://naifalsubaie503.github.io/Test-exam/ is hosted by GitHub Pages and does not run the new middleware. It must be disabled after Cloudflare Pages has been fully configured and tested. Otherwise visitors can bypass Cloudflare by opening the old GitHub Pages URL.
 
