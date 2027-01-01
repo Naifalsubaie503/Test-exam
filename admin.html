@@ -35,7 +35,7 @@
   <main class="admin-shell">
     <div class="admin-head">
       <div><p class="eyebrow">HSE Examination</p><h1>Administration</h1></div>
-      <a class="secondary" href="./" style="text-decoration:none">Open student page</a>
+      <a class="secondary" href="login.html" style="text-decoration:none">Employee access portal</a>
     </div>
 
     <section id="loginPanel" class="admin-panel" style="max-width:420px">
@@ -95,6 +95,44 @@
             <table>
               <thead><tr><th>Time</th><th>Event</th><th>Exam</th><th>Anonymous fingerprint</th><th>Status</th></tr></thead>
               <tbody id="securityRows"><tr><td colspan="5">Security events will appear after the security migration is enabled.</td></tr></tbody>
+            </table>
+          </div>
+
+          <div class="admin-panel table-wrap" style="margin-top:18px">
+            <div class="admin-actions" style="justify-content:space-between;margin-bottom:10px">
+              <div><h3 style="margin:0">Employee access management</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Issue one-time activation codes, review accounts and suspend access.</p></div>
+              <button id="refreshEmployeesBtn" class="secondary" type="button">Refresh employees</button>
+            </div>
+            <p id="activationCodeMessage" class="admin-message" role="status"></p>
+            <div id="activationCodeBox" class="admin-panel hidden" style="margin-bottom:12px;background:#f6f8f8">
+              <strong>One-time activation code</strong>
+              <code id="activationCodeValue" style="display:block;margin:9px 0;font-size:20px;letter-spacing:.12em"></code>
+              <p style="font-size:11px;color:var(--muted)">Copy this code and give it privately to the matching employee. It is shown only once.</p>
+              <button id="copyActivationCodeBtn" class="secondary" type="button">Copy code</button>
+            </div>
+            <table>
+              <thead><tr><th>Employee ID</th><th>Full name</th><th>Account</th><th>Activated</th><th>Actions</th></tr></thead>
+              <tbody id="employeeRows"><tr><td colspan="5">Employee list will load after the security migration is applied.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="admin-panel table-wrap" style="margin-top:18px">
+            <div class="admin-actions" style="justify-content:space-between;margin-bottom:10px">
+              <div><h3 style="margin:0">Employee reports &amp; observations</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Administrators can review and edit employee-submitted records.</p></div>
+              <button id="refreshEmployeeRecordsBtn" class="secondary" type="button">Refresh records</button>
+            </div>
+            <table>
+              <thead><tr><th>Date</th><th>Employee</th><th>Type</th><th>Title</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="employeeRecordRows"><tr><td colspan="6">Employee records will appear here.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="admin-panel table-wrap" style="margin-top:18px">
+            <div class="admin-actions" style="justify-content:space-between;margin-bottom:10px">
+              <div><h3 style="margin:0">Employee activity audit log</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Administrative changes are recorded with the acting account and timestamp.</p></div>
+              <button id="refreshEmployeeAuditBtn" class="secondary" type="button">Refresh audit log</button>
+            </div>
+            <table>
+              <thead><tr><th>Time</th><th>Employee</th><th>Action</th><th>Administrator / actor ID</th><th>Details</th></tr></thead>
+              <tbody id="employeeAuditRows"><tr><td colspan="5">Audit events will appear here.</td></tr></tbody>
             </table>
           </div>
         </section>
