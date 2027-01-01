@@ -40,10 +40,14 @@
 
     <section id="loginPanel" class="admin-panel" style="max-width:420px">
       <h2>Administrator login</h2>
-      <label>Supabase email<input id="adminEmail" type="email"></label>
-      <label>Password<input id="adminPassword" type="password"></label>
+      <label>Supabase email<input id="adminEmail" type="email" autocomplete="username"></label>
+      <label>Password<input id="adminPassword" type="password" autocomplete="current-password"></label>
       <button id="loginBtn" class="primary">Sign in</button>
-      <p id="loginMessage" class="admin-message"></p>
+      <div id="adminSecurityVerification" class="security-verification">
+        <p>Complete the security check before signing in.</p>
+        <div id="adminTurnstileWidget"></div>
+      </div>
+      <p id="loginMessage" class="admin-message" role="status"></p>
     </section>
 
     <section id="adminDashboard" class="hidden">
@@ -98,6 +102,7 @@
     </section>
   </main>
   <script src="config.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script src="admin.js"></script>
 </body>
 </html>
