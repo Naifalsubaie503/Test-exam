@@ -40,12 +40,12 @@ create table if not exists public.hse_activation_requests (
   full_name text not null check (length(btrim(full_name)) between 2 and 100),
   contact_phone text not null check (contact_phone ~ '^9665[0-9]{8}$'),
   activation_code_hash text not null check (activation_code_hash ~ '^[0-9a-f]{64}$'),
-  activation_code_ciphertext text not null,
+  activation_code_ciphertext text,
   activation_code_expires_at timestamptz not null,
   approve_token_hash text check (approve_token_hash is null or approve_token_hash ~ '^[0-9a-f]{64}$'),
   reject_token_hash text check (reject_token_hash is null or reject_token_hash ~ '^[0-9a-f]{64}$'),
   status text not null default 'pending'
-    check (status in ('pending', 'approved', 'rejected', 'delivered', 'approved_delivery_failed', 'notification_failed', 'expired')),
+    check (status in ('pending', 'approved', 'rejected', 'delivered', 'approved_delivery_failed', 'notification_failed', 'expired', 'registered')),
   admin_message_id text,
   admin_wa_id text,
   decision_message_id text,
@@ -225,6 +225,17 @@ begin
     return false;
   end if;
 
+  -- The code is single-use. Erase the encrypted copy once the employee claims it.
+  update public.hse_activation_requests
+  set status = 'registered',
+      activation_code_ciphertext = null,
+      approve_token_hash = null,
+      reject_token_hash = null,
+      updated_at = now()
+  where employee_id = p_employee_id
+    and activation_code_hash = p_activation_hash
+    and status = 'delivered';
+
   insert into public.hse_employee_profiles (user_id, employee_id, full_name)
   values (p_user_id, p_employee_id, btrim(p_full_name));
 
@@ -374,7 +385,7 @@ begin
   end if;
 
   update public.hse_activation_requests
-  set status = 'expired', approve_token_hash = null, reject_token_hash = null, updated_at = now()
+  set status = 'expired', activation_code_ciphertext = null, approve_token_hash = null, reject_token_hash = null, updated_at = now()
   where employee_id = p_employee_id and status = 'pending'
     and activation_code_expires_at <= now();
 
@@ -467,6 +478,7 @@ begin
 
   update public.hse_activation_requests
   set status = v_decision,
+      activation_code_ciphertext = case when v_decision in ('rejected', 'expired') then null else activation_code_ciphertext end,
       approve_token_hash = null,
       reject_token_hash = null,
       admin_wa_id = p_admin_wa_id,
