@@ -65,7 +65,7 @@ alter table public.hse_employee_audit_log
   check (action in (
     'record_created', 'record_updated', 'profile_updated',
     'employee_disabled', 'employee_enabled',
-    'activation_code_issued', 'employee_registered'
+    'activation_code_issued', 'employee_registered', 'password_reset'
   ));
 
 create index if not exists hse_employee_audit_log_created_idx
