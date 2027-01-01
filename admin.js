@@ -83,6 +83,7 @@ document.getElementById('signOutBtn').addEventListener('click', () => {
 });
 
 document.getElementById('refreshBtn').addEventListener('click', refresh);
+document.getElementById('refreshSecurityBtn').addEventListener('click', refreshSecurityEvents);
 async function refresh() {
   if (!accessToken) return false;
   try {
@@ -90,6 +91,7 @@ async function refresh() {
     if (!Array.isArray(result.submissions)) throw new Error('Invalid results response.');
     submissions = result.submissions;
     renderSubmissions();
+    refreshSecurityEvents();
     return true;
   } catch (error) {
     const target = document.getElementById('loginPanel').classList.contains('hidden')
@@ -97,6 +99,58 @@ async function refresh() {
       : 'loginMessage';
     message(error.message, target);
     return false;
+  }
+}
+
+
+async function refreshSecurityEvents() {
+  const body = document.getElementById('securityRows');
+  try {
+    const result = await callAdmin('admin_security_events');
+    const events = Array.isArray(result.events) ? result.events : [];
+    body.replaceChildren();
+    if (!events.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      cell.textContent = 'No security events recorded.';
+      row.appendChild(cell);
+      body.appendChild(row);
+      return;
+    }
+    const labels = {
+      rate_limited:'Rate limit triggered',
+      turnstile_rejected:'Human check rejected',
+      turnstile_blocked:'Repeated failed human checks',
+      security_unavailable:'Security control unavailable',
+      submission_saved:'Exam submission accepted',
+      admin_denied:'Unauthorised admin request',
+      invalid_request:'Invalid request rejected'
+    };
+    events.forEach(event => {
+      const row = document.createElement('tr');
+      const values = [
+        formatDate(event.created_at),
+        labels[event.event_type] || String(event.event_type || 'Security event'),
+        event.exam_id || '—',
+        event.identity_hash ? String(event.identity_hash).slice(0, 12) + '…' : '—',
+        event.http_status == null ? '—' : String(event.http_status)
+      ];
+      values.forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    });
+  } catch (error) {
+    body.replaceChildren();
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 5;
+    cell.textContent = 'Security log unavailable. Apply supabase-security-hardening.sql and deploy the protected Edge Function.';
+    row.appendChild(cell);
+    body.appendChild(row);
   }
 }
 
