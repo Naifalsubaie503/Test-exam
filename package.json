@@ -1,0 +1,9 @@
+{
+  "name": "safety-officer-guide",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Security regression checks for SAFETY OFFICER GUIDE",
+  "scripts": {
+    "test": "node --test tests/security-regression.test.mjs"
+  }
+}
