@@ -321,7 +321,7 @@ test("Service mode separates on-site tools from off-site learning services", () 
   assert.match(home, /JSA &amp; Risk Assessment Builder/);
   assert.match(home, /Inspection Checklists/);
   assert.match(home, /Heat Stress Monitor/);
-  assert.match(home, /Training Center &amp; Exams/);
+  assert.match(home, /Exam Centre/);
   assert.match(home, /Knowledge Gap Analysis/);
   assert.match(home, /Personal Improvement Plan/);
   assert.match(home, /Performance Analysis &amp; History/);
