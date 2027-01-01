@@ -13,6 +13,7 @@
   const message = document.getElementById("profileMessage");
   const list = document.getElementById("recordList");
   let accessToken = "";
+  let authStateListenerInitialized = false;
 
   function setMessage(value, isError = true) {
     message.textContent = value;
@@ -95,16 +96,19 @@
       return;
     }
     accessToken = data.session.access_token;
-    client.auth.onAuthStateChange((event, session) => {
-      if (event === "TOKEN_REFRESHED" && session?.access_token) {
-        accessToken = session.access_token;
-        setTimeout(() => fetch("/api/session", {
-          method: "POST",
-          headers: { Authorization: "Bearer " + accessToken },
-          credentials: "same-origin"
-        }), 0);
-      }
-    });
+    if (!authStateListenerInitialized) {
+      authStateListenerInitialized = true;
+      client.auth.onAuthStateChange((event, session) => {
+        if (event === "TOKEN_REFRESHED" && session?.access_token) {
+          accessToken = session.access_token;
+          setTimeout(() => fetch("/api/session", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + accessToken },
+            credentials: "same-origin"
+          }), 0);
+        }
+      });
+    }
     const sessionResponse = await fetch("/api/session", {
       method: "POST",
       headers: { Authorization: "Bearer " + accessToken },
@@ -119,6 +123,11 @@
     const result = await callIdentity("my_profile");
     const profile = result.profile;
     const records = Array.isArray(result.records) ? result.records : [];
+    if (result.passwordChangeRequired) {
+      setMessage("Your temporary password must be changed before you can use the rest of the platform.", false);
+    } else {
+      setMessage("", false);
+    }
     document.getElementById("employeeName").textContent = profile.full_name;
     document.getElementById("employeeId").textContent = profile.employee_id;
     document.getElementById("totalRecords").textContent = records.length;
@@ -183,6 +192,7 @@
       const { data: updatedSession } = await client.auth.getSession();
       if (!updatedSession.session?.access_token) throw new Error("Password changed, but the secure session needs a new sign-in.");
       accessToken = updatedSession.session.access_token;
+      await callIdentity("complete_password_change");
       const cookieResponse = await fetch("/api/session", {
         method: "POST",
         headers: { Authorization: "Bearer " + accessToken },
@@ -190,10 +200,11 @@
       });
       if (!cookieResponse.ok) throw new Error("Password changed, but the secure site session could not be refreshed. Sign in again.");
       document.getElementById("passwordForm").reset();
-      messageBox.textContent = "Your password has been updated successfully.";
+      messageBox.textContent = "Your password has been updated successfully. Your account is now fully active.";
       messageBox.style.color = "#2e7654";
       if (window.turnstile && passwordWidgetId !== null) window.turnstile.reset(passwordWidgetId);
       passwordCaptchaToken = "";
+      await loadProfile();
     } catch (error) {
       messageBox.textContent = error instanceof Error ? error.message : "Password update failed.";
       messageBox.style.color = "#b33a35";
