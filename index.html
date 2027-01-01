@@ -3,51 +3,221 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>HSE Professional Examination</title>
+  <meta name="theme-color" content="#102b3b">
+  <meta name="description" content="A practical construction HSE field guide for Safety Officers: safety topics, site activities, field routines and practice examinations.">
+  <title>SAFETY OFFICER GUIDE | Construction HSE</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">HSE</div>
+    <header class="topbar guide-topbar">
+      <a class="brand guide-brand" href="./" aria-label="Safety Officer Guide home">
+        <div class="brand-mark">SG</div>
         <div>
-          <strong>Professional HSE Examination</strong>
-          <span>Construction Safety</span>
+          <strong>SAFETY OFFICER GUIDE</strong>
+          <span>CONSTRUCTION HSE FIELD COMPANION</span>
         </div>
-      </div>
+      </a>
+      <nav class="guide-nav" aria-label="Main navigation">
+        <a href="#safety-topics">Safety topics</a>
+        <a href="#site-activities">Site activities</a>
+        <a href="#field-routines">Field routines</a>
+        <a href="#exam-centre">Exams</a>
+      </nav>
     </header>
 
-    <main>
-      <section id="examSelectView" class="view exam-select">
-        <div class="hero">
-          <div>
-            <p class="eyebrow">Construction HSE Assessment</p>
-            <h1>Choose your examination</h1>
-            <p class="hero-text">Select a question bank to begin. Each exam has its own questions, scoring, progress and results.</p>
+    <main class="guide-main">
+      <section id="examSelectView" class="view exam-select guide-home">
+        <section class="guide-hero">
+          <div class="guide-hero-copy">
+            <p class="eyebrow">A PRACTICAL GUIDE FOR CONSTRUCTION SITES</p>
+            <h1>Make safer decisions.<br><span>Before work starts.</span></h1>
+            <p class="guide-hero-text">A field-focused reference for Safety Officers to prepare work, recognize hazards, verify controls and communicate clearly with work teams.</p>
+            <div class="guide-hero-actions">
+              <a class="primary guide-primary" href="#safety-topics">Explore safety topics <span aria-hidden="true">↘</span></a>
+              <a class="guide-text-link" href="#exam-centre">Go to exam centre <span aria-hidden="true">→</span></a>
+            </div>
           </div>
-        </div>
-        <div class="exam-choices">
-          <article class="exam-choice card">
-            <p class="eyebrow">100 questions</p>
-            <h2>General Construction HSE Exam</h2>
-            <p>General construction safety knowledge and controls.</p>
-            <a class="primary" href="?exam=general">Start General Exam</a>
-          </article>
-          <article class="exam-choice card">
-            <p class="eyebrow">100 scenarios</p>
-            <h2>Construction HSE Scenario-Based Exam</h2>
-            <p>Apply HSE principles to practical construction situations.</p>
-            <a class="primary" href="?exam=scenario">Start Scenario Exam</a>
-          </article>
-        </div>
+          <aside class="field-check-card" aria-label="A simple field safety workflow">
+            <div class="field-check-head">
+              <span class="field-check-icon">SG</span>
+              <span class="field-check-label">THE FIELD CHECK</span>
+            </div>
+            <h2>Before the task begins</h2>
+            <ol class="field-check-list">
+              <li><span>01</span><div><strong>Understand the task</strong><small>Scope, sequence and people involved</small></div></li>
+              <li><span>02</span><div><strong>Identify the hazards</strong><small>Work area, equipment and interfaces</small></div></li>
+              <li><span>03</span><div><strong>Verify the controls</strong><small>Permit, JSA, barriers and PPE</small></div></li>
+              <li><span>04</span><div><strong>Monitor the work</strong><small>Stop and review when conditions change</small></div></li>
+            </ol>
+            <p class="field-check-foot">PLAN WELL · CONTROL THE RISK · VERIFY IN THE FIELD</p>
+          </aside>
+        </section>
+
+        <section class="guide-quick-links" aria-label="Quick navigation">
+          <a href="#safety-topics"><span class="quick-link-no">01</span><span><strong>Safety topics</strong><small>Core HSE knowledge</small></span><span class="quick-arrow">↗</span></a>
+          <a href="#site-activities"><span class="quick-link-no">02</span><span><strong>Site activities</strong><small>Task-based guidance</small></span><span class="quick-arrow">↗</span></a>
+          <a href="#field-routines"><span class="quick-link-no">03</span><span><strong>Field routines</strong><small>Daily checks and briefings</small></span><span class="quick-arrow">↗</span></a>
+          <a href="#exam-centre"><span class="quick-link-no">04</span><span><strong>Exam centre</strong><small>Test your knowledge</small></span><span class="quick-arrow">↗</span></a>
+        </section>
+
+        <section id="safety-topics" class="guide-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow guide-eyebrow">THE KNOWLEDGE BASE</p>
+              <h2>Core safety topics</h2>
+              <p>Start with the controls that shape safe work across construction sites.</p>
+            </div>
+            <span class="section-index">01 / KNOWLEDGE</span>
+          </div>
+          <div class="guide-search-wrap">
+            <label class="guide-search-label" for="guideSearch">Find a topic or activity</label>
+            <div class="guide-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="guideSearch" type="search" placeholder="Try: excavation, lifting, permit, line of fire..." autocomplete="off">
+              <button id="clearGuideSearch" type="button">Clear</button>
+            </div>
+            <p id="guideSearchCount" class="search-count" aria-live="polite">Showing all guide modules</p>
+          </div>
+
+          <div class="topic-grid" id="topicGrid">
+            <details class="topic-card" data-guide-card data-search="risk assessment jsa job safety analysis hazard identification hierarchy of controls">
+              <summary><span class="topic-number">01</span><span class="topic-title"><strong>Risk Assessment &amp; JSA</strong><small>Plan the task and its controls</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Break the work into clear steps, identify hazards at each step and agree controls with the people doing the job.</p><ul><li>Confirm the scope, sequence, work area and interfaces.</li><li>Choose controls using the hierarchy of controls and assign responsibility.</li><li>Brief the team and review the assessment when the task or conditions change.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="permit to work ptw authorization isolation simultaneous operations simops">
+              <summary><span class="topic-number">02</span><span class="topic-title"><strong>Permit to Work</strong><small>Confirm authorization and conditions</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>A permit is a control system for defined work. It does not replace the JSA, supervision or continuous verification.</p><ul><li>Check the correct permit, location, scope, validity and work team.</li><li>Verify required isolations, tests and SIMOPS controls where applicable.</li><li>Keep permit conditions in place and complete suspension or closeout correctly.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="line of fire pinch point struck by caught between moving equipment suspended load">
+              <summary><span class="topic-number">03</span><span class="topic-title"><strong>Line of Fire</strong><small>Stay clear of the hazard path</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Recognize where a person could be struck, crushed, trapped or exposed to released energy.</p><ul><li>Identify moving equipment, suspended loads, reversing paths and pinch points.</li><li>Set exclusion zones and agree clear signals and communication.</li><li>Never enter a danger zone to guide, adjust or retrieve something while movement continues.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="work at height fall protection harness scaffold ladder edge protection rescue">
+              <summary><span class="topic-number">04</span><span class="topic-title"><strong>Work at Height</strong><small>Prevent falls and plan rescue</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Plan work at height before access begins, prioritizing prevention and collective protection.</p><ul><li>Avoid work at height where reasonably practicable and use protected platforms.</li><li>Inspect access equipment, edge protection and personal fall protection before use.</li><li>Establish a practical rescue plan before the work starts.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="excavation earthworks trench underground services utilities collapse shoring">
+              <summary><span class="topic-number">05</span><span class="topic-title"><strong>Excavation Safety</strong><small>Protect people around ground works</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Ground conditions and underground services can change the risk quickly. Verify the controls before entry or operation.</p><ul><li>Confirm authorization and locate underground services before digging.</li><li>Assess collapse, access, water, spoil placement and nearby plant hazards.</li><li>Provide barriers and safe access, and re-inspect after changing conditions.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="lifting operations rigging crane slinging suspended load lift plan">
+              <summary><span class="topic-number">06</span><span class="topic-title"><strong>Lifting Operations</strong><small>Control the load and the lift area</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Every lift should be planned for the load, equipment, ground conditions, route and people involved.</p><ul><li>Use an approved lift plan and suitable, inspected lifting accessories.</li><li>Confirm competent roles, communication and a controlled lifting area.</li><li>Keep people clear of suspended loads and the lifting equipment's danger zone.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="traffic management mobile equipment vehicles reversing banksman flagman pedestrian">
+              <summary><span class="topic-number">07</span><span class="topic-title"><strong>Traffic &amp; Mobile Equipment</strong><small>Separate people and machines</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Plan vehicle routes and work zones so pedestrians do not have to share space with moving equipment.</p><ul><li>Use clear segregation, speed controls and designated crossing points.</li><li>Check equipment condition, visibility, alarms and required communication.</li><li>Use trained banksmen or flagmen where required by the risk assessment and site rules.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="confined space entry atmosphere test gas testing attendant standby rescue">
+              <summary><span class="topic-number">08</span><span class="topic-title"><strong>Confined Space</strong><small>Control entry and emergency risk</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Do not treat a confined space entry as routine work. Entry controls and rescue arrangements must be established in advance.</p><ul><li>Confirm classification, authorization, isolation and entry requirements.</li><li>Complete the required atmospheric testing, ventilation and monitoring.</li><li>Provide an attendant, communication and a suitable rescue arrangement.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="hot work welding grinding cutting fire watch fire prevention">
+              <summary><span class="topic-number">09</span><span class="topic-title"><strong>Hot Work</strong><small>Prevent fire, burns and ignition</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Control ignition sources and combustible materials before welding, grinding, cutting or other hot work.</p><ul><li>Verify the permit, work area, fire protection and fire-watch arrangements.</li><li>Inspect equipment and gas connections, and protect nearby workers from sparks.</li><li>Complete the required post-work fire checks under the project procedure.</li></ul></div>
+            </details>
+            <details class="topic-card" data-guide-card data-search="sand blasting abrasive blasting spray painting coating respiratory protection chemicals dust noise">
+              <summary><span class="topic-number">10</span><span class="topic-title"><strong>Blasting &amp; Painting</strong><small>Manage exposure and equipment risks</small></span><span class="topic-toggle">+</span></summary>
+              <div class="topic-detail"><p>Assess exposure to dust, noise, chemicals, compressed air and nearby activities before work begins.</p><ul><li>Verify containment, ventilation, access control and task-specific PPE.</li><li>Select respiratory protection based on the exposure assessment and approved procedure.</li><li>Inspect hoses, connections and equipment, and keep unauthorized people outside the work zone.</li></ul></div>
+            </details>
+          </div>
+          <p id="guideSearchEmpty" class="search-empty" hidden>No matching guide module. Try another keyword.</p>
+        </section>
+
+        <section id="site-activities" class="guide-section activities-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow guide-eyebrow">FROM TASK TO CONTROL</p>
+              <h2>Construction site activities</h2>
+              <p>Use the activity as your starting point, then verify its specific hazards, permits and controls.</p>
+            </div>
+            <span class="section-index">02 / ACTIVITIES</span>
+          </div>
+          <div class="activity-grid">
+            <article class="activity-card" data-guide-card data-search="excavation backfilling trenching earthworks">
+              <span class="activity-code">EX</span><div><h3>Excavation &amp; Earthworks</h3><p>Underground services, ground stability, access and plant interface.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="lifting rigging crane side boom boom truck">
+              <span class="activity-code">LI</span><div><h3>Lifting &amp; Rigging</h3><p>Lift planning, equipment condition, exclusion zones and communication.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="loading unloading trucks forklifts telehandlers">
+              <span class="activity-code">LU</span><div><h3>Loading &amp; Unloading</h3><p>Vehicle positioning, load stability, people separation and safe access.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="welding grinding fabrication hot work">
+              <span class="activity-code">HW</span><div><h3>Welding &amp; Fabrication</h3><p>Hot-work controls, fire prevention, fume exposure and housekeeping.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="sand blasting spray painting coating touch up">
+              <span class="activity-code">BP</span><div><h3>Blasting &amp; Coating</h3><p>Dust, chemicals, respiratory protection and restricted work areas.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="hydrotest hydro testing pressure test">
+              <span class="activity-code">HT</span><div><h3>Hydrotesting</h3><p>Pressure boundaries, stored energy, test exclusion zones and release.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="backfilling cleaning reinstatement pipe line">
+              <span class="activity-code">BK</span><div><h3>Backfilling &amp; Reinstatement</h3><p>Plant movement, buried services, work fronts and ground condition.</p></div><span class="activity-arrow">↗</span>
+            </article>
+            <article class="activity-card" data-guide-card data-search="vehicle equipment maintenance workshop">
+              <span class="activity-code">VM</span><div><h3>Vehicle &amp; Equipment Maintenance</h3><p>Stored energy, workshop traffic, oils, lifting and maintenance isolation.</p></div><span class="activity-arrow">↗</span>
+            </article>
+          </div>
+        </section>
+
+        <section id="field-routines" class="guide-section field-routines-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow guide-eyebrow">DAILY SITE PRACTICE</p>
+              <h2>Field routines that make a difference</h2>
+              <p>Use these checkpoints to connect the paperwork with the actual worksite.</p>
+            </div>
+            <span class="section-index">03 / FIELD PRACTICE</span>
+          </div>
+          <div class="routine-grid">
+            <article><span>01</span><h3>Before the task</h3><p>Review the scope, JSA, permit, workforce competency, equipment and work-area conditions.</p></article>
+            <article><span>02</span><h3>During the task</h3><p>Observe work practices, exclusion zones, communication, PPE and changing site conditions.</p></article>
+            <article><span>03</span><h3>When something changes</h3><p>Pause the affected work, make the area safe, reassess the risk and brief the team again.</p></article>
+            <article><span>04</span><h3>After the task</h3><p>Check housekeeping, remove temporary controls only when safe, and close permits correctly.</p></article>
+          </div>
+          <div class="field-note"><strong>Remember:</strong> A signed checklist is not proof that a control is effective. Verify the control where the work is happening.</div>
+        </section>
+
+        <section id="exam-centre" class="guide-section exam-centre-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow guide-eyebrow">CHECK YOUR UNDERSTANDING</p>
+              <h2>HSE exam centre</h2>
+              <p>Two independent assessment tracks. Choose the one you want to practice.</p>
+            </div>
+            <span class="section-index">04 / ASSESSMENT</span>
+          </div>
+          <div class="exam-choices">
+            <article class="exam-choice card">
+              <p class="eyebrow">GENERAL KNOWLEDGE · 100 QUESTIONS</p>
+              <h2>General Construction HSE Exam</h2>
+              <p>Test construction safety principles, hazards, responsibilities and preventive controls.</p>
+              <a class="primary" href="?exam=general">Open General Exam <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="exam-choice card">
+              <p class="eyebrow">PRACTICAL JUDGEMENT · 100 SCENARIOS</p>
+              <h2>Construction HSE Scenario-Based Exam</h2>
+              <p>Apply HSE knowledge to practical situations and choose the most appropriate response.</p>
+              <a class="primary" href="?exam=scenario">Open Scenario Exam <span aria-hidden="true">→</span></a>
+            </article>
+          </div>
+          <p class="exam-separation-note">The General and Scenario exams remain separate question banks and separate assessments.</p>
+        </section>
+
+        <footer class="guide-footer">
+          <div class="footer-brand"><span class="footer-mark">SG</span><div><strong>SAFETY OFFICER GUIDE</strong><small>Construction HSE Field Companion</small></div></div>
+          <p>Use this guide as a learning reference. Always follow applicable law, client standards and approved project procedures. Site-specific risk assessments and competent supervision remain essential.</p>
+          <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a>
+        </footer>
       </section>
 
       <section id="welcomeView" class="view" hidden>
         <div class="hero">
           <div>
-            <p class="eyebrow">Certified Practice Assessment</p>
+            <p class="eyebrow">PRACTICE ASSESSMENT</p>
             <h1 id="examTitle">Test your construction HSE knowledge</h1>
             <p id="examDescription" class="hero-text">Complete the multiple-choice examination and submit your answers securely.</p>
           </div>
@@ -55,7 +225,7 @@
             <div><strong id="totalQuestions">—</strong><span>Questions</span></div>
             <div><strong>60%</strong><span>Pass mark</span></div>
           </div>
-          <a class="secondary back-home" href="./">Choose another exam</a>
+          <a class="secondary back-home" href="./">Back to guide home</a>
         </div>
 
         <form id="studentForm" class="card form-card">
@@ -78,7 +248,7 @@
             <input id="consentCheck" type="checkbox" required>
             I confirm that I will complete this examination independently.
           </label>
-          <button class="primary" type="submit">Begin examination</button>
+          <button class="primary" type="submit" disabled>Begin examination</button>
           <p id="startMessage" class="message" role="status"></p>
         </form>
       </section>
@@ -109,13 +279,14 @@
       <section id="resultView" class="view" hidden>
         <div class="result-card card">
           <div id="resultStatus" class="result-status">✓</div>
-          <p class="eyebrow">Examination submitted</p>
+          <p class="eyebrow">EXAMINATION SUBMITTED</p>
           <h1 id="resultTitle">Submission received</h1>
           <div class="result-score">
             <strong id="resultScore">—</strong>
             <span id="resultCorrect"></span>
           </div>
           <p id="resultPassStatus" role="status"></p>
+          <a class="secondary" href="./">Return to guide home</a>
         </div>
       </section>
     </main>
