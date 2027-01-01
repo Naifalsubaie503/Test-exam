@@ -393,7 +393,9 @@ async function loadEmployees() {
       const row = document.createElement('tr');
       addCell(row, employee.employee_id);
       addCell(row, employee.full_name || (employee.registered ? 'Name unavailable' : 'Not registered'));
-      addCell(row, employee.status === 'active' ? 'Active' : employee.status === 'disabled' ? 'Disabled' : 'Awaiting activation');
+      addCell(row, employee.status === 'active'
+        ? (employee.must_change_password ? 'Password change required' : 'Active')
+        : employee.status === 'disabled' ? 'Disabled' : 'Awaiting activation');
       addCell(row, employee.activated_at ? formatDate(employee.activated_at) : '—');
       const actions = document.createElement('td');
       if (!employee.registered && employee.status === 'available') {
