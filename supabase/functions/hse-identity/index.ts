@@ -178,7 +178,11 @@ Deno.serve(async (request: Request) => {
       const activationHash = await sha256(normalizeActivationCode(activationCode));
       const { data: updated, error: updateError } = await service
         .from("hse_employee_allowlist")
-        .update({ activation_code_hash: activationHash, updated_at: new Date().toISOString() })
+        .update({
+          activation_code_hash: activationHash,
+          activation_code_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+          updated_at: new Date().toISOString()
+        })
         .eq("employee_id", employeeId)
         .eq("status", "available")
         .is("auth_user_id", null)
@@ -186,7 +190,12 @@ Deno.serve(async (request: Request) => {
         .maybeSingle();
       if (updateError) throw updateError;
       if (!updated) return json(request, { error: "Activation could not be issued. Refresh and try again." }, 409);
-      return json(request, { employeeId, activationCode, message: "Show this code to the employee once. It will not be displayed again." });
+      return json(request, {
+        employeeId,
+        activationCode,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        message: "Show this code to the employee once. It will not be displayed again."
+      });
     }
 
     if (body.action === "admin_set_employee_status") {
@@ -376,7 +385,7 @@ async function registerEmployee(
   const activationHash = await sha256(activationCode);
   const { data: employee, error: employeeError } = await service
     .from("hse_employee_allowlist")
-    .select("employee_id,status,activation_code_hash,auth_user_id")
+    .select("employee_id,status,activation_code_hash,activation_code_expires_at,auth_user_id")
     .eq("employee_id", employeeId)
     .maybeSingle();
   if (employeeError) throw employeeError;
@@ -387,7 +396,9 @@ async function registerEmployee(
     employee.status !== "available" ||
     employee.auth_user_id ||
     !employee.activation_code_hash ||
-    employee.activation_code_hash !== activationHash
+    employee.activation_code_hash !== activationHash ||
+    !employee.activation_code_expires_at ||
+    Date.parse(employee.activation_code_expires_at) <= Date.now()
   ) {
     return json(request, { error: "The employee ID or activation code is invalid, already used, or not enabled. Contact the administrator." }, 403);
   }
