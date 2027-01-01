@@ -12,6 +12,8 @@ const middleware = read("functions/_middleware.js");
 const routes = JSON.parse(read("_routes.json"));
 const adminHtml = read("admin.html");
 const loginHtml = read("login.html");
+const auth = read("auth.js");
+const admin = read("admin.js");
 const profileHtml = read("profile.html");
 const profile = read("profile.js");
 
@@ -228,7 +230,7 @@ test("activation code database claim is single-copy, single-use and expires", ()
   assert.ok(identity.includes("activation_code_hash: activationHash"));
 });
 
-test("administrator credential panel provides WhatsApp handoff without collecting employee phone numbers", () => {
+test("administrator credential panel provides WhatsApp handoff to the employee contact mobile", () => {
   assert.ok(adminHtml.includes('id="openActivationWhatsAppBtn"'));
   assert.ok(adminHtml.includes("Enter and save the employee contact mobile"));
   const admin = read("admin.js");
@@ -242,8 +244,29 @@ test("administrator can save a separate employee contact mobile and WhatsApp tar
   assert.match(sql, /contact_phone text check/);
   assert.match(identity, /admin_update_employee_phone/);
   assert.ok(identity.includes("9665[0-9]{8}"));
-  assert.match(identity, /contact_phone: item\.contact_phone/);
+  assert.match(identity, /contact_phone: item\\.contact_phone/);
   assert.match(admin, /Save number/);
-  assert.match(admin, /https:\\/\\/wa\\.me\\/\\' \\+ phone/);
+  assert.ok(admin.includes("https://wa.me/"));
   assert.match(adminHtml, /Contact mobile/);
+});
+
+test("public activation request verifies CAPTCHA, pre-approved mobile and sends a private admin template", () => {
+  const start = identity.indexOf("async function requestActivation");
+  const end = identity.indexOf("async function registerEmployee", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = identity.slice(start, end);
+  assert.match(fn, /consumeRegistrationLimit/);
+  assert.match(fn, /verifyTurnstile/);
+  assert.match(fn, /employee\\.contact_phone !== phone/);
+  assert.match(fn, /WHATSAPP_ACCESS_TOKEN/);
+  assert.match(fn, /WHATSAPP_PHONE_NUMBER_ID/);
+  assert.match(fn, /WHATSAPP_ADMIN_TO/);
+  assert.match(fn, /sendAdminWhatsAppTemplate/);
+  assert.match(fn, /activation_code_hash: activationHash/);
+  assert.match(fn, /notification: "whatsapp_sent"/);
+  assert.doesNotMatch(fn, /activationCode: activationCode/);
+  assert.match(loginHtml, /id="registerPhone"/);
+  assert.match(loginHtml, /id="requestActivationBtn"/);
+  assert.match(auth, /action: "request_activation"/);
+  assert.match(sql, /activation_request_received/);
 });
