@@ -1,7 +1,6 @@
 const SESSION_COOKIE = "__Host-hse_access";
 const PUBLIC_PATHS = new Set([
   "/login.html",
-  "/admin.html",
   "/auth.js",
   "/admin.js",
   "/styles.css",
@@ -29,6 +28,24 @@ function getCookie(request, name) {
     if (value.startsWith(prefix)) return value.slice(prefix.length);
   }
   return "";
+}
+
+function secureResponse(response, isPrivate = true) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  if (isPrivate) {
+    headers.set("Cache-Control", "private, no-store");
+    headers.set("Vary", "Cookie");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 function cookieHeader(value, maxAge) {
@@ -117,10 +134,10 @@ export async function onRequest(context) {
   if (path === "/admin.html" && !identity) {
     // The administrator sign-in shell is public; all administrator data/actions
     // remain protected by the Edge Function and admin membership check.
-    return next();
+    return secureResponse(await next(), false);
   }
 
-  if (PUBLIC_PATHS.has(path)) return next();
+  if (PUBLIC_PATHS.has(path)) return secureResponse(await next(), false);
 
   if (!identity) return redirectTo(url, "/login.html");
 
@@ -132,13 +149,5 @@ export async function onRequest(context) {
     return redirectTo(url, "/");
   }
 
-  const response = await next();
-  const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Cookie");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers
-  });
+  return secureResponse(await next(), true);
 }
