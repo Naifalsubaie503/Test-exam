@@ -27,6 +27,7 @@
     loginTab.setAttribute("aria-selected", String(login));
     registerTab.setAttribute("aria-selected", String(!login));
     showMessage("");
+    ensureTurnstile(login ? "login" : "register");
   }
 
   loginTab.addEventListener("click", () => setTab("login"));
@@ -85,25 +86,29 @@
     }
   }
 
-  function renderTurnstile() {
+  function ensureTurnstile(kind) {
     if (!siteKey || !window.turnstile) {
       showMessage("Security verification is not ready. Please contact the administrator.");
       return;
     }
-    loginWidget = window.turnstile.render("#loginTurnstile", {
-      sitekey: siteKey,
-      action: "hse_employee_login",
-      callback: token => { loginToken = token; },
-      "expired-callback": () => { loginToken = ""; },
-      "error-callback": () => { loginToken = ""; showMessage("Security check failed. Refresh the page and try again."); }
-    });
-    registerWidget = window.turnstile.render("#registerTurnstile", {
-      sitekey: siteKey,
-      action: "hse_employee_register",
-      callback: token => { registerToken = token; },
-      "expired-callback": () => { registerToken = ""; },
-      "error-callback": () => { registerToken = ""; showMessage("Security check failed. Refresh the page and try again."); }
-    });
+    if (kind === "login" && loginWidget === null) {
+      loginWidget = window.turnstile.render("#loginTurnstile", {
+        sitekey: siteKey,
+        action: "hse_employee_login",
+        callback: token => { loginToken = token; },
+        "expired-callback": () => { loginToken = ""; },
+        "error-callback": () => { loginToken = ""; showMessage("Security check failed. Refresh the page and try again."); }
+      });
+    }
+    if (kind === "register" && registerWidget === null) {
+      registerWidget = window.turnstile.render("#registerTurnstile", {
+        sitekey: siteKey,
+        action: "hse_employee_register",
+        callback: token => { registerToken = token; },
+        "expired-callback": () => { registerToken = ""; },
+        "error-callback": () => { registerToken = ""; showMessage("Security check failed. Refresh the page and try again."); }
+      });
+    }
   }
 
   function resetWidget(kind) {
@@ -192,6 +197,6 @@
     }
   });
 
-  renderTurnstile();
+  ensureTurnstile("login");
   resumeSession();
 })();
