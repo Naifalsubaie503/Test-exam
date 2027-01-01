@@ -156,6 +156,7 @@ Deno.serve(async (request: Request) => {
           activated_at: item.activated_at,
           full_name: names.get(item.employee_id) ?? "",
           registered: Boolean(item.auth_user_id),
+          user_id: item.auth_user_id ?? null,
         })),
       });
     }
