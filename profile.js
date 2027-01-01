@@ -180,6 +180,15 @@
       if (check.error) throw new Error("The current password is incorrect.");
       const { error: updateError } = await client.auth.updateUser({ password: newPassword });
       if (updateError) throw updateError;
+      const { data: updatedSession } = await client.auth.getSession();
+      if (!updatedSession.session?.access_token) throw new Error("Password changed, but the secure session needs a new sign-in.");
+      accessToken = updatedSession.session.access_token;
+      const cookieResponse = await fetch("/api/session", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + accessToken },
+        credentials: "same-origin"
+      });
+      if (!cookieResponse.ok) throw new Error("Password changed, but the secure site session could not be refreshed. Sign in again.");
       document.getElementById("passwordForm").reset();
       messageBox.textContent = "Your password has been updated successfully.";
       messageBox.style.color = "#2e7654";
