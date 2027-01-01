@@ -99,7 +99,8 @@ alter table public.hse_employee_audit_log
   check (action in (
     'record_created', 'record_updated', 'profile_updated',
     'employee_disabled', 'employee_enabled',
-    'activation_code_issued', 'activation_request_received', 'employee_registered', 'password_reset', 'password_change_completed'
+    'activation_code_issued', 'activation_request_received', 'activation_request_approved',
+    'activation_request_rejected', 'employee_registered', 'password_reset', 'password_change_completed'
   ));
 
 create index if not exists hse_employee_audit_log_created_idx
@@ -493,6 +494,19 @@ begin
     where employee_id = v_request.employee_id
       and activation_code_hash = v_request.activation_code_hash;
   end if;
+
+  insert into public.hse_employee_audit_log (
+    action, new_values
+  ) values (
+    case when v_decision = 'approved' then 'activation_request_approved' else 'activation_request_rejected' end,
+    jsonb_build_object(
+      'request_id', v_request.id,
+      'employee_id', v_request.employee_id,
+      'admin_wa_id', p_admin_wa_id,
+      'decision', v_decision,
+      'decision_message_id', p_message_id
+    )
+  );
 
   return query select
     v_request.id,
