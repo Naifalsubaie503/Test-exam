@@ -372,7 +372,7 @@ async function callIdentity(action, payload = {}) {
   return result;
 }
 
-async async function loadEmployeeAdminData() {
+async function loadEmployeeAdminData() {
   await loadEmployees();
   await Promise.all([loadEmployeeRecords(), loadEmployeeAudit()]);
 }
