@@ -355,7 +355,8 @@ function message(text,id,isError=true) {
 
 // Employee account, profile-record and audit management.
 const employeeCache = [];
-let activationCodeForCopy = '';\nlet credentialForWhatsApp = '';\nlet credentialEmployeeIdForWhatsApp = '';\nlet credentialTypeForWhatsApp = 'activation code';
+let activationCodeForCopy = '';
+let credentialForWhatsApp = '';\nlet credentialEmployeeIdForWhatsApp = '';\nlet credentialTypeForWhatsApp = 'activation code';
 
 async function callIdentity(action, payload = {}) {
   const response = await fetch(`${url}/functions/v1/hse-identity`, {
@@ -402,6 +403,10 @@ async function loadEmployees() {
           try {
             const issued = await callIdentity('admin_issue_activation', {employeeId:employee.employee_id});
             activationCodeForCopy = issued.activationCode;
+            credentialForWhatsApp = issued.activationCode;
+            credentialEmployeeIdForWhatsApp = employee.employee_id;
+            credentialTypeForWhatsApp = 'activation code';
+            document.getElementById('openActivationWhatsAppBtn').hidden = false;
             document.getElementById('activationCodeValue').textContent = activationCodeForCopy;
             document.getElementById('activationCodeBox').classList.remove('hidden');
             message('Activation code issued for employee ' + employee.employee_id + '. Copy and deliver it privately.', 'activationCodeMessage', false);
@@ -429,6 +434,10 @@ async function loadEmployees() {
           try {
             const result = await callIdentity('admin_reset_password', {employeeId:employee.employee_id});
             activationCodeForCopy = result.temporaryPassword;
+            credentialForWhatsApp = result.temporaryPassword;
+            credentialEmployeeIdForWhatsApp = employee.employee_id;
+            credentialTypeForWhatsApp = 'temporary password';
+            document.getElementById('openActivationWhatsAppBtn').hidden = false;
             document.getElementById('activationCodeValue').textContent = activationCodeForCopy;
             document.getElementById('activationCodeBox').classList.remove('hidden');
             message('Temporary password issued for Employee ID ' + employee.employee_id + '. Share it privately. The employee must change it in My Profile.', 'activationCodeMessage', false);
