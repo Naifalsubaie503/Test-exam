@@ -190,3 +190,30 @@ test("Help Me widget shows the approved support number and safe contact links", 
   assert.doesNotMatch(help, /innerHTML\s*=/);
   assert.doesNotMatch(help, /eval\s*\(/);
 });
+
+
+test("administrator temporary password forces the next employee sign-in into password change", () => {
+  assert.match(sql, /password_reset_required boolean not null default false/i);
+  assert.match(sql, /add column if not exists password_reset_required boolean not null default false/i);
+  assert.match(identity, /update\(\{ password_reset_required: true/i);
+  assert.match(identity, /mustChangePassword: identity\.role === "employee" && identity\.mustChangePassword === true/);
+  assert.match(middleware, /identity\.mustChangePassword === true/);
+  assert.match(middleware, /!\\["\/profile\.html", "\/profile\.js"/);
+  assert.match(profileHtml, /id="passwordForm"/);
+});
+
+test("employees with temporary passwords cannot read records or use other identity actions", () => {
+  assert.match(identity, /body\.action !== "my_profile"[\s\S]*body\.action !== "complete_password_change"/);
+  assert.match(identity, /records: \[\], passwordChangeRequired: true/);
+  assert.match(identity, /body\.action === "complete_password_change"/);
+  assert.match(identity, /eq\("auth_user_id", identity\.userId\)/);
+  assert.match(identity, /eq\("status", "active"\)/);
+  assert.match(identity, /password_change_completed/);
+});
+
+test("My Profile verifies current password, CAPTCHA and completes the password reset flag", () => {
+  assert.match(profile, /signInWithPassword\(\{[\s\S]*password: currentPassword,[\s\S]*options: \{ captchaToken \}/);
+  assert.match(profile, /updateUser\(\{ password: newPassword \}\)/);
+  assert.match(profile, /callIdentity\("complete_password_change"\)/);
+  assert.match(profile, /fetch\("\/api\/session"/);
+});
