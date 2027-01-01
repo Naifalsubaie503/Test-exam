@@ -83,6 +83,16 @@
               <tbody id="submissionRows"><tr><td colspan="8">No submissions loaded</td></tr></tbody>
             </table>
           </div>
+          <div class="admin-panel table-wrap" style="margin-top:18px">
+            <div class="admin-actions" style="justify-content:space-between;margin-bottom:10px">
+              <div><h3 style="margin:0">Security activity</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Blocked requests and failed human-verification attempts. Visitor addresses are not displayed.</p></div>
+              <button id="refreshSecurityBtn" class="secondary" type="button">Refresh security log</button>
+            </div>
+            <table>
+              <thead><tr><th>Time</th><th>Event</th><th>Exam</th><th>Anonymous fingerprint</th><th>Status</th></tr></thead>
+              <tbody id="securityRows"><tr><td colspan="5">Security events will appear after the security migration is enabled.</td></tr></tbody>
+            </table>
+          </div>
         </section>
       </div>
     </section>
