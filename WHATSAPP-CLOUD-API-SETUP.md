@@ -1,10 +1,10 @@
 # WhatsApp Cloud API setup — SAFETY OFFICER GUIDE
 
-This integration sends the one-time activation code to the employee's WhatsApp number after the employee explicitly agrees on the registration page. It also sends a separate notification with full details to the administrator. The activation-request endpoint does not return the activation code to the public browser.
+This integration sends the activation request details and one-time code only to the administrator. The administrator manually verifies the employee's identity and then shares the code with the employee. The activation-request endpoint does not return the activation code to the public browser.
 
 ## Meta WhatsApp message template
 
-Create and submit two **Utility** templates in WhatsApp Manager:
+Create and submit one **Utility** template in WhatsApp Manager:
 
 ### Administrator notification
 
@@ -22,23 +22,6 @@ One-time activation code: {{4}}
 Validity: {{5}}
 ```
 
-### Employee activation message
-
-- Template name: `hse_activation_employee`
-- Language: `English (US) — en_US`
-- Body (four placeholders, in this order):
-
-```text
-Hello {{1}},
-
-Your SAFETY OFFICER GUIDE account activation code is: {{3}}
-Employee ID: {{2}}
-This code expires in {{4}} and can only be used once.
-
-Use this code on the employee registration page and create your own password. Never share your password.
-```
-
-
 The template must be approved before the notification can be sent.
 Business-initiated messages use an approved template.
 
@@ -50,7 +33,6 @@ Configure these secrets for the `hse-identity` Edge Function only:
 - `WHATSAPP_PHONE_NUMBER_ID` — the sending number's Phone Number ID (not the visible phone number).
 - `WHATSAPP_ADMIN_TO` — `966559860900` (administrator's receiving number, digits only).
 - `WHATSAPP_ADMIN_TEMPLATE_NAME` — `hse_activation_notice`.
-- `WHATSAPP_EMPLOYEE_TEMPLATE_NAME` — `hse_activation_employee`.
 - `WHATSAPP_TEMPLATE_LANGUAGE` — `en_US`.
 - `WHATSAPP_API_VERSION` — `v27.0` (can be updated to a supported Graph API version).
 
@@ -58,12 +40,11 @@ Never put access tokens in browser files, GitHub, screenshots, or chat messages.
 
 ## Activation flow
 
-1. Administrator first saves the employee's approved Saudi mobile number in Employee Access Management.
-2. Employee enters full name, Employee ID and that same mobile number, explicitly agrees to WhatsApp account messages, completes Turnstile, then requests a code.
-3. The server checks the employee ID, availability, pre-approved contact number, rate limit and CAPTCHA.
-4. The server creates a one-use code (24-hour expiry), stores only its SHA-256 hash, and sends a full-detail notification to the administrator.
-5. The server sends the code to the employee using the approved employee template.
-6. If WhatsApp does not accept the employee message, the administrator still has the code and can forward it manually.
-7. The employee completes registration with the one-time code and a password.
+1. Administrator maintains the approved employee ID allowlist. The employee's mobile number is not known to the administrator in advance.
+2. Employee enters full name, approved Employee ID and their own contact mobile, completes Turnstile, then requests a code.
+3. The server checks the employee ID, availability, rate limit and CAPTCHA, then saves the supplied contact mobile for the administrator.
+4. The server creates a one-use code (24-hour expiry), stores only its SHA-256 hash, and sends the employee details, contact mobile and code to the administrator.
+5. The administrator manually verifies the employee's identity, then sends the code to the supplied mobile number.
+6. The employee completes registration with the one-time code and a password.
 
 If WhatsApp secrets/template are not configured, no activation code is issued. This avoids creating an unreachable code.
