@@ -3,14 +3,5 @@
   "include": [
     "/*"
   ],
-  "exclude": [
-    "/login.html",
-    "/auth.js",
-    "/admin.js",
-    "/profile.js",
-    "/styles.css",
-    "/config.js",
-    "/favicon.svg",
-    "/robots.txt"
-  ]
+  "exclude": []
 }
