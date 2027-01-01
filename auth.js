@@ -59,6 +59,14 @@
     return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
   }
 
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === "TOKEN_REFRESHED" && session?.access_token) {
+      setTimeout(() => syncSession(session.access_token).catch(() => {
+        fetch("/api/logout", { method: "POST", credentials: "same-origin" });
+      }), 0);
+    }
+  });
+
   async function resumeSession() {
     const { data } = await client.auth.getSession();
     if (!data.session?.access_token) return;
