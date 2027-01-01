@@ -244,7 +244,7 @@ test("administrator can save a separate employee contact mobile and WhatsApp tar
   assert.match(sql, /contact_phone text check/);
   assert.match(identity, /admin_update_employee_phone/);
   assert.ok(identity.includes("9665[0-9]{8}"));
-  assert.match(identity, /contact_phone: item\\.contact_phone/);
+  assert.ok(identity.includes("contact_phone: item.contact_phone"));
   assert.match(admin, /Save number/);
   assert.ok(admin.includes("https://wa.me/"));
   assert.match(adminHtml, /Contact mobile/);
@@ -257,7 +257,7 @@ test("public activation request verifies CAPTCHA, pre-approved mobile and sends 
   const fn = identity.slice(start, end);
   assert.match(fn, /consumeRegistrationLimit/);
   assert.match(fn, /verifyTurnstile/);
-  assert.match(fn, /employee\\.contact_phone !== phone/);
+  assert.ok(fn.includes("employee.contact_phone !== phone"));
   assert.match(fn, /WHATSAPP_ACCESS_TOKEN/);
   assert.match(fn, /WHATSAPP_PHONE_NUMBER_ID/);
   assert.match(fn, /WHATSAPP_ADMIN_TO/);
