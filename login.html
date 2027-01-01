@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102b3b">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Employee Access | SAFETY OFFICER GUIDE</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body{min-height:100vh;background:#f2f5f6}
+    .access-shell{max-width:520px;margin:0 auto;padding:34px 18px 50px}
+    .access-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#193849}
+    .access-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#193849;color:#fff;font-weight:800}
+    .access-brand strong{display:block;font-size:14px;letter-spacing:.06em}
+    .access-brand small{display:block;margin-top:4px;color:#71818a;font-size:9px;letter-spacing:.13em}
+    .access-card{padding:26px;border:1px solid #dce4e7;border-radius:16px;background:#fff;box-shadow:0 12px 34px #172f3b0b}
+    .access-card h1{margin:0 0 8px;color:#173849;font-size:26px}
+    .access-subtitle{margin:0 0 20px;color:#647780;font-size:13px;line-height:1.7}
+    .access-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:20px;padding:5px;border-radius:10px;background:#eef3f4}
+    .access-tabs button{border:0;border-radius:7px;padding:11px;background:transparent;color:#526873;font-weight:700;cursor:pointer}
+    .access-tabs button[aria-selected=true]{background:#fff;color:#173849;box-shadow:0 1px 5px #17384912}
+    .access-form label{display:block;margin:13px 0 6px;color:#344e5a;font-size:12px;font-weight:700}
+    .access-form input{width:100%;min-height:44px;padding:11px 12px;border:1px solid #cad6db;border-radius:8px;font:inherit;font-size:14px}
+    .access-form input:focus{outline:3px solid #dbe8ec;border-color:#718e9b}
+    .access-form button[type=submit]{width:100%;margin-top:18px}
+    .access-notice{margin:16px 0 0;padding:13px;border:1px solid #eadfca;border-radius:9px;background:#fbf8f1;color:#6d5635;font-size:11px;line-height:1.65}
+    .access-notice strong{display:block;margin-bottom:3px}
+    .access-security{margin-top:16px;min-height:65px}
+    .access-message{min-height:20px;margin:12px 0 0;color:#b33a35;font-size:12px;line-height:1.5}
+    .access-footer{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:11px}
+    .access-footer a{color:#476879;text-decoration:none}
+    .access-hint{margin:10px 0 0;color:#77878e;font-size:10px;line-height:1.6}
+    [hidden]{display:none!important}
+    @media(max-width:500px){.access-shell{padding:20px 12px}.access-card{padding:20px}.access-card h1{font-size:23px}}
+  </style>
+</head>
+<body>
+  <main class="access-shell">
+    <div class="access-brand">
+      <div class="access-mark">SG</div>
+      <div><strong>SAFETY OFFICER GUIDE</strong><small>EMPLOYEE ACCESS PORTAL</small></div>
+    </div>
+
+    <section class="access-card">
+      <p class="eyebrow">AUTHORIZED EMPLOYEES ONLY</p>
+      <h1>Welcome to your HSE workspace</h1>
+      <p class="access-subtitle">Sign in to access your private profile, reports, safety observations and the HSE field guide.</p>
+
+      <div class="access-tabs" role="tablist" aria-label="Account access">
+        <button id="loginTab" type="button" role="tab" aria-selected="true">Sign in</button>
+        <button id="registerTab" type="button" role="tab" aria-selected="false">Create account</button>
+      </div>
+
+      <form id="loginForm" class="access-form">
+        <label for="loginEmployeeId">Employee ID</label>
+        <input id="loginEmployeeId" inputmode="numeric" autocomplete="username" maxlength="6" pattern="[0-9]{6}" placeholder="Enter your 6-digit Employee ID" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" minlength="12" required>
+        <div class="access-security"><div id="loginTurnstile"></div></div>
+        <button class="primary" type="submit">Sign in securely</button>
+      </form>
+
+      <form id="registerForm" class="access-form" hidden>
+        <label for="registerName">Full name</label>
+        <input id="registerName" autocomplete="name" maxlength="100" placeholder="Enter your full name" required>
+        <label for="registerEmployeeId">Employee ID</label>
+        <input id="registerEmployeeId" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="Enter your authorized Employee ID" required>
+        <label for="activationCode">One-time activation code</label>
+        <input id="activationCode" autocomplete="one-time-code" maxlength="14" placeholder="XXXX-XXXX-XXXX" required>
+        <label for="registerPassword">Create password</label>
+        <input id="registerPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <label for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <p class="access-hint">Use at least 12 characters. Keep your password private.</p>
+        <div class="access-security"><div id="registerTurnstile"></div></div>
+        <button class="primary" type="submit">Verify ID and create account</button>
+      </form>
+
+      <div class="access-notice">
+        <strong>IMPORTANT — SAVE YOUR LOGIN DETAILS</strong>
+        Please remember your Employee ID and Password. You will need them every time you log in.
+      </div>
+      <p class="access-message" id="accessMessage" role="status" aria-live="polite"></p>
+      <div class="access-footer">
+        <a href="admin.html">Administrator sign in</a>
+        <span>Private employee access</span>
+      </div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>
