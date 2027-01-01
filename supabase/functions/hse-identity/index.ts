@@ -488,7 +488,7 @@ async function requestActivation(
   const phone = normalizeSaudiMobile(cleanText(body.phone, 24));
   const turnstileToken = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
 
-  if (!/^\\d{6}$/.test(employeeId) || fullName.length < 2 || !phone) {
+  if (!/^\d{6}$/.test(employeeId) || fullName.length < 2 || !phone) {
     return json(request, { error: "Enter your full name, valid Employee ID and Saudi contact mobile." }, 400);
   }
 
@@ -536,7 +536,7 @@ async function requestActivation(
 
   const accessToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
   const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
-  const adminTo = (Deno.env.get("WHATSAPP_ADMIN_TO") || "966559860900").replace(/\\D/g, "");
+  const adminTo = (Deno.env.get("WHATSAPP_ADMIN_TO") || "966559860900").replace(/\D/g, "");
   const templateName = Deno.env.get("WHATSAPP_TEMPLATE_NAME") || "hse_activation_notice";
   const templateLanguage = Deno.env.get("WHATSAPP_TEMPLATE_LANGUAGE") || "en_US";
   const graphVersion = Deno.env.get("WHATSAPP_API_VERSION") || "v27.0";
@@ -907,7 +907,7 @@ async function sha256(value: string) {
 }
 
 function normalizeSaudiMobile(value: string) {
-  let phone = value.replace(/[\\s()-]/g, "").replace(/^\\+/, "");
+  let phone = value.replace(/[\s()-]/g, "").replace(/^\+/, "");
   if (/^05[0-9]{8}$/.test(phone)) phone = "966" + phone.slice(1);
   return /^9665[0-9]{8}$/.test(phone) ? phone : "";
 }
