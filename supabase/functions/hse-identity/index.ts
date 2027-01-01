@@ -488,8 +488,8 @@ async function requestActivation(
   const phone = normalizeSaudiMobile(cleanText(body.phone, 24));
   const turnstileToken = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
 
-  if (!/^\d{6}$/.test(employeeId) || fullName.length < 2 || !phone || body.whatsappConsent !== true) {
-    return json(request, { error: "Enter your full name, valid Employee ID and Saudi contact mobile, and agree to receive the activation message on WhatsApp." }, 400);
+  if (!/^\d{6}$/.test(employeeId) || fullName.length < 2 || !phone) {
+    return json(request, { error: "Enter your full name, valid Employee ID and Saudi contact mobile." }, 400);
   }
 
   const limited = await consumeRegistrationLimit(service, request, serviceRoleKey, employeeId);
@@ -511,14 +511,12 @@ async function requestActivation(
     .maybeSingle();
   if (employeeError) throw employeeError;
 
-  // Match the phone number already verified/entered by the administrator.
-  // Return a generic response so the public endpoint cannot enumerate valid employee IDs.
+  // The employee supplies their own contact mobile. The administrator manually
+  // verifies the person's identity before sharing the code.
   if (
     !employee ||
     employee.status !== "available" ||
-    employee.auth_user_id ||
-    !employee.contact_phone ||
-    employee.contact_phone !== phone
+    employee.auth_user_id
   ) {
     return json(request, {
       error: "The details could not be verified. Contact the administrator."
@@ -539,7 +537,6 @@ async function requestActivation(
   const adminTo = (Deno.env.get("WHATSAPP_ADMIN_TO") || "966559860900").replace(/\D/g, "");
   const adminTemplateName = Deno.env.get("WHATSAPP_ADMIN_TEMPLATE_NAME") ||
     Deno.env.get("WHATSAPP_TEMPLATE_NAME") || "hse_activation_notice";
-  const employeeTemplateName = Deno.env.get("WHATSAPP_EMPLOYEE_TEMPLATE_NAME") || "hse_activation_employee";
   const templateLanguage = Deno.env.get("WHATSAPP_TEMPLATE_LANGUAGE") || "en_US";
   const graphVersion = Deno.env.get("WHATSAPP_API_VERSION") || "v27.0";
   if (!accessToken || !phoneNumberId || !/^9665[0-9]{8}$/.test(adminTo)) {
@@ -554,11 +551,11 @@ async function requestActivation(
     .update({
       activation_code_hash: activationHash,
       activation_code_expires_at: expiresAt,
+      contact_phone: phone,
       updated_at: new Date().toISOString(),
     })
     .eq("employee_id", employeeId)
     .eq("status", "available")
-    .eq("contact_phone", phone)
     .is("auth_user_id", null)
     .or("activation_code_expires_at.is.null,activation_code_expires_at.lte." + new Date(now).toISOString())
     .select("employee_id")
@@ -585,18 +582,6 @@ async function requestActivation(
     return json(request, { error: "The administrator WhatsApp notice could not be accepted. No activation code was issued." }, 503);
   }
 
-  // The employee explicitly opted in on the registration form.
-  // Keep the administrator's copy as a fallback if employee delivery is rejected.
-  const employeeNotification = await sendWhatsAppTemplate({
-    accessToken,
-    phoneNumberId,
-    to: phone,
-    graphVersion,
-    templateName: employeeTemplateName,
-    templateLanguage,
-    parameters: [fullName, employeeId, activationCode, "24 hours"],
-  });
-
   const { error: auditError } = await service.from("hse_employee_audit_log").insert({
     action: "activation_request_received",
     new_values: {
@@ -604,20 +589,14 @@ async function requestActivation(
       full_name: fullName,
       contact_phone: phone,
       expires_at: expiresAt,
-      notification: {
-        administrator: "accepted_by_whatsapp_api",
-        employee: employeeNotification ? "accepted_by_whatsapp_api" : "not_accepted",
-      },
+      notification: "administrator_whatsapp_accepted_pending_human_verification",
     },
   });
   if (auditError) console.error("Activation request audit could not be saved.");
 
   return json(request, {
     requested: true,
-    employeeWhatsAppAccepted: employeeNotification,
-    message: employeeNotification
-      ? "Your activation code has been sent to your WhatsApp number. Check your WhatsApp messages to continue registration."
-      : "Your request is verified. The administrator has received your activation code and will share it with you."
+    message: "Your request has been sent for administrator verification. If approved, the administrator will send your activation code to the mobile number you provided."
   });
 }
 
