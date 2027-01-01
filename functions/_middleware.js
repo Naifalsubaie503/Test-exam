@@ -120,6 +120,8 @@ export async function onRequest(context) {
     return next();
   }
 
+  if (PUBLIC_PATHS.has(path)) return next();
+
   if (!identity) return redirectTo(url, "/login.html");
 
   if (path === "/admin.html" && identity.role !== "admin") {
