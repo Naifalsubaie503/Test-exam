@@ -356,8 +356,9 @@ function message(text,id,isError=true) {
 // Employee account, profile-record and audit management.
 const employeeCache = [];
 let activationCodeForCopy = '';
-let credentialForWhatsApp = '';\nlet credentialEmployeeIdForWhatsApp = '';\nlet credentialTypeForWhatsApp = 'activation code';
-
+let credentialForWhatsApp = '';
+let credentialEmployeeIdForWhatsApp = '';
+let credentialTypeForWhatsApp = 'activation code';
 async function callIdentity(action, payload = {}) {
   const response = await fetch(`${url}/functions/v1/hse-identity`, {
     method:'POST',
