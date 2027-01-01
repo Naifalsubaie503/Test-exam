@@ -1,12 +1,10 @@
 # WhatsApp Cloud API setup — SAFETY OFFICER GUIDE
 
-This integration sends the one-time activation code to the employee's WhatsApp number after the employee explicitly agrees on the registration page. It also sends a separate notification with full details to the administrator. The activation code is never returned to the public browser.
+This integration sends the one-time activation code to the employee's WhatsApp number after the employee explicitly agrees on the registration page. It also sends a separate notification with full details to the administrator. The activation-request endpoint does not return the activation code to the public browser.
 
 ## Meta WhatsApp message template
 
-Create and submit a **Utility** template in WhatsApp Manager:
-
-Create and submit two **Utility** templates:
+Create and submit two **Utility** templates in WhatsApp Manager:
 
 ### Administrator notification
 
@@ -63,8 +61,9 @@ Never put access tokens in browser files, GitHub, screenshots, or chat messages.
 1. Administrator first saves the employee's approved Saudi mobile number in Employee Access Management.
 2. Employee enters full name, Employee ID and that same mobile number, explicitly agrees to WhatsApp account messages, completes Turnstile, then requests a code.
 3. The server checks the employee ID, availability, pre-approved contact number, rate limit and CAPTCHA.
-4. The server creates a one-use code (24-hour expiry), stores only its SHA-256 hash, sends the code to the employee using the approved employee template, and sends a separate full-detail notification to the administrator.
-5. If WhatsApp does not accept the employee message, the administrator still has the code and can forward it manually.
-6. The employee completes registration with the one-time code and a password.
+4. The server creates a one-use code (24-hour expiry), stores only its SHA-256 hash, and sends a full-detail notification to the administrator.
+5. The server sends the code to the employee using the approved employee template.
+6. If WhatsApp does not accept the employee message, the administrator still has the code and can forward it manually.
+7. The employee completes registration with the one-time code and a password.
 
 If WhatsApp secrets/template are not configured, no activation code is issued. This avoids creating an unreachable code.
