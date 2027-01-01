@@ -49,7 +49,12 @@ Deno.serve(async (request: Request) => {
       }
       const identity = await getIdentity(request, projectUrl, anonKey, service);
       if (!identity) return json(request, { authorized: false }, 401);
-      return json(request, { authorized: true, role: identity.role, employeeId: identity.employeeId ?? null });
+      return json(request, {
+        authorized: true,
+        role: identity.role,
+        employeeId: identity.employeeId ?? null,
+        mustChangePassword: identity.mustChangePassword === true,
+      });
     }
 
     if (request.method !== "POST") return json(request, { error: "Method not allowed." }, 405);
@@ -79,6 +84,9 @@ Deno.serve(async (request: Request) => {
         .maybeSingle();
       if (profileError) throw profileError;
       if (!profile) return json(request, { error: "Employee profile was not found." }, 404);
+      if (identity.mustChangePassword) {
+        return json(request, { profile, records: [], passwordChangeRequired: true });
+      }
 
       const { data: records, error: recordsError } = await service
         .from("hse_employee_records")
@@ -133,6 +141,29 @@ Deno.serve(async (request: Request) => {
       });
       if (auditError) throw auditError;
       return json(request, { record });
+    }
+
+    if (body.action === "complete_password_change") {
+      if (identity.role !== "employee") {
+        return json(request, { error: "Employee account required for this action." }, 403);
+      }
+      const { data: updated, error: updateError } = await service
+        .from("hse_employee_allowlist")
+        .update({ password_reset_required: false, updated_at: new Date().toISOString() })
+        .eq("auth_user_id", identity.userId)
+        .eq("status", "active")
+        .select("employee_id")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json(request, { error: "Employee access is not active." }, 403);
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+        employee_user_id: identity.userId,
+        actor_user_id: identity.userId,
+        action: "password_change_completed",
+        new_values: { employee_id: updated.employee_id },
+      });
+      if (auditError) throw auditError;
+      return json(request, { passwordChangeRequired: false });
     }
 
     if (!identity.isAdmin) {
@@ -223,7 +254,11 @@ Deno.serve(async (request: Request) => {
         : employee.auth_user_id ? "active" : "available";
       const { error: updateError } = await service
         .from("hse_employee_allowlist")
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .update({
+          status: nextStatus,
+          password_reset_required: requestedStatus === "disabled" ? employee.password_reset_required : employee.password_reset_required,
+          updated_at: new Date().toISOString()
+        })
         .eq("employee_id", employeeId);
       if (updateError) throw updateError;
       const { error: auditError } = await service.from("hse_employee_audit_log").insert({
@@ -256,6 +291,11 @@ Deno.serve(async (request: Request) => {
         { password: temporaryPassword },
       );
       if (passwordError) throw passwordError;
+      const { error: flagError } = await service
+        .from("hse_employee_allowlist")
+        .update({ password_reset_required: true, updated_at: new Date().toISOString() })
+        .eq("employee_id", employeeId);
+      if (flagError) throw flagError;
 
       const { error: auditError } = await service.from("hse_employee_audit_log").insert({
         employee_user_id: employee.auth_user_id,
@@ -499,7 +539,7 @@ async function getIdentity(
 
   const { data: employee, error: employeeError } = await service
     .from("hse_employee_allowlist")
-    .select("employee_id,status")
+    .select("employee_id,status,password_reset_required")
     .eq("auth_user_id", data.user.id)
     .maybeSingle();
   if (employeeError) throw employeeError;
@@ -509,6 +549,7 @@ async function getIdentity(
     role: "employee" as const,
     isAdmin: false,
     employeeId: employee.employee_id,
+    mustChangePassword: employee.password_reset_required === true,
   };
 }
 
