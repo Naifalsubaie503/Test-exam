@@ -236,6 +236,41 @@ Deno.serve(async (request: Request) => {
       return json(request, { employeeId, status: nextStatus });
     }
 
+    if (body.action === "admin_reset_password") {
+      const employeeId = cleanText(body.employeeId, 6);
+      if (!/^\d{6}$/.test(employeeId)) return json(request, { error: "Invalid employee ID." }, 400);
+      const { data: employee, error: employeeError } = await service
+        .from("hse_employee_allowlist")
+        .select("employee_id,auth_user_id")
+        .eq("employee_id", employeeId)
+        .maybeSingle();
+      if (employeeError) throw employeeError;
+      if (!employee?.auth_user_id) {
+        return json(request, { error: "This employee does not have a registered account." }, 404);
+      }
+
+      const temporaryPassword = createTemporaryPassword();
+      const { error: passwordError } = await service.auth.admin.updateUserById(
+        employee.auth_user_id,
+        { password: temporaryPassword },
+      );
+      if (passwordError) throw passwordError;
+
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
+        employee_user_id: employee.auth_user_id,
+        actor_user_id: identity.userId,
+        action: "password_reset",
+        new_values: { employee_id: employeeId, method: "administrator_temporary_password" },
+      });
+      if (auditError) throw auditError;
+
+      return json(request, {
+        employeeId,
+        temporaryPassword,
+        message: "This temporary password is displayed once. Give it to the employee privately."
+      });
+    }
+
     if (body.action === "admin_list_records") {
       const { data: records, error: recordsError } = await service
         .from("hse_employee_records")
@@ -526,6 +561,29 @@ async function consumeRegistrationLimit(
 
 function employeeAuthEmail(employeeId: string) {
   return "employee-" + employeeId + "@" + AUTH_EMAIL_DOMAIN;
+}
+
+
+
+function createTemporaryPassword() {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%*-_";
+  const all = upper + lower + digits + symbols;
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  const chars = [
+    upper[bytes[0] % upper.length],
+    lower[bytes[1] % lower.length],
+    digits[bytes[2] % digits.length],
+    symbols[bytes[3] % symbols.length],
+    ...Array.from(bytes.slice(4), (byte) => all[byte % all.length]),
+  ];
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = bytes[i % bytes.length] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
 }
 
 function createActivationCode() {
