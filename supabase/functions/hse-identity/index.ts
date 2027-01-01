@@ -602,7 +602,7 @@ async function requestActivation(
   });
   if (!notification.ok) {
     await service.from("hse_activation_requests")
-      .update({ status: "notification_failed", approve_token_hash: null, reject_token_hash: null })
+      .update({ status: "notification_failed", activation_code_ciphertext: null, approve_token_hash: null, reject_token_hash: null })
       .eq("id", requestId)
       .eq("status", "pending");
     await service.from("hse_employee_allowlist")
