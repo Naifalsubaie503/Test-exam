@@ -372,10 +372,10 @@ async function callIdentity(action, payload = {}) {
   return result;
 }
 
-function loadEmployeeAdminData() {
-  loadEmployees();
-  loadEmployeeRecords();
-  loadEmployeeAudit();
+async function loadEmployeeAdminData() {
+  await loadEmployees();
+  await loadEmployeeRecords();
+  await loadEmployeeAudit();
 }
 
 async function loadEmployees() {
@@ -526,7 +526,10 @@ async function loadEmployeeAudit() {
       const row = document.createElement('tr');
       const employee = employeeByUser.get(event.employee_user_id);
       addCell(row, formatDate(event.created_at));
-      addCell(row, employee ? employee.employee_id + ' — ' + employee.full_name : '—');
+      const eventEmployeeId = event.new_values?.employee_id || event.old_values?.employee_id || '';
+      addCell(row, employee
+        ? employee.employee_id + ' — ' + employee.full_name
+        : eventEmployeeId || '—');
       addCell(row, event.action);
       addCell(row, event.actor_user_id || 'System');
       addCell(row, event.record_id ? 'Record ' + event.record_id.slice(0, 8) : 'Account/profile change');
@@ -573,7 +576,9 @@ document.getElementById('copyActivationCodeBtn')?.addEventListener('click', asyn
   if (!activationCodeForCopy) return;
   try {
     await navigator.clipboard.writeText(activationCodeForCopy);
-    message('Activation code copied. Share it privately with the employee.', 'activationCodeMessage', false);
+    activationCodeForCopy = '';
+    document.getElementById('activationCodeValue').textContent = 'Copied — credential hidden';
+    message('Credential copied. Share it privately with the matching employee. It will no longer be available in this page.', 'activationCodeMessage', false);
   } catch {
     message('Copy was blocked by the browser. Select and copy the displayed code manually.', 'activationCodeMessage');
   }
