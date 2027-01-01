@@ -59,7 +59,7 @@ async function initializeEmployeeExam() {
   try {
     if (!window.supabase) throw new Error("The secure sign-in service is unavailable.");
     authClient = window.supabase.createClient(url, anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.sessionStorage }
     });
     const { data, error } = await authClient.auth.getSession();
     if (error || !data.session?.access_token) {
