@@ -47,6 +47,8 @@
     .record-empty{padding:24px;text-align:center;border:1px dashed #cdd9de;border-radius:10px;color:#7a8b92;font-size:12px}
     .private-note{margin-top:13px;padding:12px;border-radius:9px;background:#f2f6f6;color:#627780;font-size:10px;line-height:1.6}
     .profile-message{margin:0 0 12px;color:#b33a35;font-size:12px}
+    .profile-security{margin:12px 0;padding:12px;border:1px solid #dce4e7;border-radius:9px;background:#f7fafb}
+    .profile-security p{margin:0 0 8px;color:#647780;font-size:10px}
     [hidden]{display:none!important}
     @media(max-width:760px){.profile-hero,.profile-content{grid-template-columns:1fr}.profile-header{align-items:flex-start;flex-direction:column}.profile-stats{grid-template-columns:repeat(3,1fr)}#passwordForm{grid-template-columns:1fr!important}}
     @media(max-width:450px){.profile-shell{padding:15px 10px 35px}.profile-card,.record-panel{padding:16px}.profile-card h1{font-size:24px}.profile-stat{padding:10px}.profile-stat strong{font-size:19px}}
@@ -96,6 +98,7 @@
           <button class="primary" id="changePasswordButton" type="submit" style="grid-column:1/-1">Update password</button>
         </form>
         <p id="passwordMessage" class="record-message" role="status"></p>
+        <div class="profile-security"><p>Complete the security check before changing your password.</p><div id="passwordTurnstile"></div></div>
         <p class="profile-muted">Use 12–72 characters. Do not share your password with anyone.</p>
       </article>
 
@@ -127,6 +130,7 @@
   </main>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>
   <script src="profile.js"></script>
 </body>
 </html>
