@@ -387,7 +387,8 @@ begin
 
   update public.hse_activation_requests
   set status = 'expired', activation_code_ciphertext = null, approve_token_hash = null, reject_token_hash = null, updated_at = now()
-  where employee_id = p_employee_id and status = 'pending'
+  where employee_id = p_employee_id
+    and status in ('pending', 'approved', 'delivered', 'approved_delivery_failed')
     and activation_code_expires_at <= now();
 
   update public.hse_employee_allowlist
@@ -536,13 +537,30 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
+declare
+  v_employee_id text;
 begin
   update public.hse_activation_requests
   set status = case when p_delivered then 'delivered' else 'approved_delivery_failed' end,
+      activation_code_ciphertext = case when p_delivered then activation_code_ciphertext else null end,
       employee_message_id = nullif(p_message_id, ''),
       updated_at = now()
-  where id = p_request_id and status = 'approved';
-  return found;
+  where id = p_request_id and status = 'approved'
+  returning employee_id into v_employee_id;
+
+  if v_employee_id is null then
+    return false;
+  end if;
+
+  if not p_delivered then
+    update public.hse_employee_allowlist
+    set activation_code_hash = null,
+        activation_code_expires_at = null,
+        updated_at = now()
+    where employee_id = v_employee_id;
+  end if;
+
+  return true;
 end;
 $function$;
 
