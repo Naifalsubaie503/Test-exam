@@ -226,13 +226,14 @@ Deno.serve(async (request: Request) => {
         .update({ status: nextStatus, updated_at: new Date().toISOString() })
         .eq("employee_id", employeeId);
       if (updateError) throw updateError;
-      await service.from("hse_employee_audit_log").insert({
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
         employee_user_id: employee.auth_user_id,
         actor_user_id: identity.userId,
         action: requestedStatus === "disabled" ? "employee_disabled" : "employee_enabled",
         old_values: { status: employee.status },
         new_values: { status: nextStatus, employee_id: employeeId },
       });
+      if (auditError) throw auditError;
       return json(request, { employeeId, status: nextStatus });
     }
 
@@ -364,13 +365,14 @@ Deno.serve(async (request: Request) => {
         .select("user_id,employee_id,full_name,updated_at")
         .single();
       if (updateError) throw updateError;
-      await service.from("hse_employee_audit_log").insert({
+      const { error: auditError } = await service.from("hse_employee_audit_log").insert({
         employee_user_id: profileUserId,
         actor_user_id: identity.userId,
         action: "profile_updated",
         old_values: oldProfile,
         new_values: updated,
       });
+      if (auditError) throw auditError;
       return json(request, { profile: updated });
     }
 
