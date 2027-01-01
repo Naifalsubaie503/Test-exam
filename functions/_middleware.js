@@ -4,6 +4,7 @@ const PUBLIC_PATHS = new Set([
   "/auth.js",
   "/admin.js",
   "/profile.js",
+  "/help.js",
   "/styles.css",
   "/config.js",
   "/favicon.svg",
