@@ -110,6 +110,10 @@ Deno.serve(async (request: Request) => {
       if (identity.role !== "employee") {
         return json(request, { error: "Employee account required for this action." }, 403);
       }
+      const recordLimit = await consumeEmployeeRecordLimit(service, serviceRoleKey, identity.userId);
+      if (!recordLimit) {
+        return json(request, { error: "You have reached the hourly report limit. Please try again later." }, 429);
+      }
       const recordType = body.recordType;
       const title = cleanText(body.title, 160);
       const details = cleanText(body.details, 12000);
@@ -585,6 +589,33 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
       result.action === "hse_employee_register" &&
       allowedHostnames.includes(hostname),
   };
+}
+
+
+
+async function consumeEmployeeRecordLimit(
+  service: ReturnType<typeof createClient>,
+  secret: string,
+  userId: string,
+) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode("hse-employee-record:" + userId),
+  );
+  const fingerprint = Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await service.rpc("consume_hse_identity_limit", {
+    p_identity_hash: fingerprint,
+    p_max_attempts: 20,
+    p_window_seconds: 3600,
+    p_block_seconds: 3600,
+  });
+  if (error || !Array.isArray(data) || !data.length) {
+    throw new Error("Employee record rate limit unavailable.");
+  }
+  return data[0].allowed === true;
 }
 
 async function consumeRegistrationLimit(
