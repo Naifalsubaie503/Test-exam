@@ -258,8 +258,8 @@ grant execute on function public.consume_hse_identity_limit(text, integer, integ
 
 -- Approved employee IDs: 21 entries, 191600 through 191620 inclusive.
 insert into public.hse_employee_allowlist (employee_id)
-select value::text
-from generate_series(191600, 191620) as value
+select employee_number::text
+from generate_series(191600, 191620) as seed(employee_number)
 on conflict (employee_id) do nothing;
 
 
