@@ -423,6 +423,20 @@ async function loadEmployees() {
           }
         });
         actions.appendChild(toggle);
+        const reset = makeActionButton('Reset password', async () => {
+          if (!confirm('Issue a temporary password for Employee ID ' + employee.employee_id + '? The employee must change it after signing in.')) return;
+          try {
+            const result = await callIdentity('admin_reset_password', {employeeId:employee.employee_id});
+            activationCodeForCopy = result.temporaryPassword;
+            document.getElementById('activationCodeValue').textContent = activationCodeForCopy;
+            document.getElementById('activationCodeBox').classList.remove('hidden');
+            message('Temporary password issued for Employee ID ' + employee.employee_id + '. Share it privately. The employee must change it in My Profile.', 'activationCodeMessage', false);
+            await loadEmployeeAudit();
+          } catch (error) {
+            message(error.message, 'activationCodeMessage');
+          }
+        });
+        actions.appendChild(reset);
         const edit = makeActionButton('Edit name', async () => {
           const name = prompt('Enter the corrected employee full name:', employee.full_name || '');
           if (name === null || !name.trim()) return;
