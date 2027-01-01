@@ -18,6 +18,7 @@ const admin = read("admin.js");
 const profileHtml = read("profile.html");
 const profile = read("profile.js");
 const dailyFieldCheck = read("daily-field-check.js");
+const serviceMode = read("service-mode.js");
 
 test("approved employee allowlist contains exactly 21 sequential IDs", () => {
   assert.match(sql, /generate_series\(191600,\s*191620\)/);
@@ -306,4 +307,28 @@ test("Daily Field Readiness Check is accessible, interactive and does not author
   assert.match(dailyFieldCheck, /resetButton\.addEventListener/);
   assert.match(dailyFieldCheck, /All listed items are marked verified/);
   assert.doesNotMatch(dailyFieldCheck, /fetch\s*\(/);
+});
+
+test("Service mode separates on-site tools from off-site learning services", () => {
+  const home = read("index.html");
+  assert.match(home, /id="serviceMode"/);
+  assert.match(home, /id="onSiteModeBtn"/);
+  assert.match(home, /id="offSiteModeBtn"/);
+  assert.match(home, /id="onSiteServices"/);
+  assert.match(home, /id="offSiteServices"/);
+  assert.match(home, /Daily Field Readiness Check/);
+  assert.match(home, /TBT &amp; Toolbox Talk Builder/);
+  assert.match(home, /JSA &amp; Risk Assessment Builder/);
+  assert.match(home, /Inspection Checklists/);
+  assert.match(home, /Heat Stress Monitor/);
+  assert.match(home, /Training Center &amp; Exams/);
+  assert.match(home, /Knowledge Gap Analysis/);
+  assert.match(home, /Personal Improvement Plan/);
+  assert.match(home, /Performance Analysis &amp; History/);
+  assert.match(home, /Skill Badges/);
+  assert.match(home, /Wrong Answers Practice/);
+  assert.match(serviceMode, /aria-pressed/);
+  assert.match(serviceMode, /onSitePanel\.hidden/);
+  assert.match(serviceMode, /offSitePanel\.hidden/);
+  assert.match(home, /services marked Coming Soon/i);
 });
