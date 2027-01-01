@@ -180,6 +180,64 @@
             <article><span>04</span><h3>After the task</h3><p>Check housekeeping, remove temporary controls only when safe, and close permits correctly.</p></article>
           </div>
           <div class="field-note"><strong>Remember:</strong> A signed checklist is not proof that a control is effective. Verify the control where the work is happening.</div>
+
+          <section class="field-readiness-tool" id="fieldReadinessTool" aria-labelledby="fieldReadinessTitle">
+            <div class="field-readiness-head">
+              <div>
+                <p class="eyebrow guide-eyebrow">INTERACTIVE FIELD TOOL</p>
+                <h3 id="fieldReadinessTitle">Daily Field Readiness Check</h3>
+                <p>Verify the controls that apply to today's task before work begins.</p>
+              </div>
+              <span class="field-readiness-count" id="fieldReadinessCount">0 / 8 verified</span>
+            </div>
+            <div class="field-readiness-progress" role="progressbar" aria-label="Verified checklist items" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="fieldReadinessProgress">
+              <span id="fieldReadinessProgressBar"></span>
+            </div>
+            <p class="field-readiness-guidance">Mark an item only after checking it in the field. Where an item does not apply, confirm that no requirement applies and record the reason according to the site procedure.</p>
+            <fieldset class="field-readiness-list">
+              <legend class="sr-only">Pre-task safety verification checklist</legend>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Task scope and approved JSA match the actual work">
+                <span><strong>Task scope and JSA</strong><small>The approved JSA matches the actual task, sequence, location and work team.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Permit to Work is valid and conditions are understood, where required">
+                <span><strong>Permit to Work</strong><small>The permit is valid, covers this work and location, and its conditions are understood, where required.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Workers are briefed, competent and assigned clear roles">
+                <span><strong>People and competency</strong><small>Workers received the briefing, required competency is verified and roles are clear.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Tools, equipment and operators are inspected and authorized as applicable">
+                <span><strong>Tools, equipment and operators</strong><small>Required inspections are current, defects are controlled and operators are authorized.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Energy isolations and underground services are verified where applicable">
+                <span><strong>Isolation and underground services</strong><small>Required isolations are verified and underground services are identified before ground disturbance.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Barricades, exclusion zones and safe pedestrian routes are in place">
+                <span><strong>Barricades and exclusion zones</strong><small>People are separated from plant, suspended loads, openings and other hazardous areas.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Communication methods, signals and spotter arrangements are agreed">
+                <span><strong>Communication and coordination</strong><small>Radios or agreed signals work, and spotter or banksman arrangements are clear when needed.</small></span>
+              </label>
+              <label class="field-readiness-item">
+                <input type="checkbox" data-field-check data-label="Emergency response, access, housekeeping and changing conditions are reviewed">
+                <span><strong>Emergency and work-area readiness</strong><small>Emergency arrangements, access and egress, housekeeping, weather and changing conditions are reviewed.</small></span>
+              </label>
+            </fieldset>
+            <p class="field-readiness-status" id="fieldReadinessStatus" role="status" aria-live="polite">Verify each applicable item. 8 items remain unchecked.</p>
+            <label class="field-readiness-summary-label" for="fieldReadinessSummary">Field check summary</label>
+            <textarea id="fieldReadinessSummary" class="field-readiness-summary" rows="7" readonly aria-describedby="fieldReadinessStatus"></textarea>
+            <div class="field-readiness-actions">
+              <button type="button" class="primary" id="copyFieldReadinessBtn">Copy field check</button>
+              <button type="button" class="secondary" id="resetFieldReadinessBtn">Reset checklist</button>
+            </div>
+            <p class="field-readiness-disclaimer"><strong>Important:</strong> This checklist is a reminder only. Completion does not authorize work or replace the approved JSA, Permit to Work, project procedures, competent-person checks or supervisor approval.</p>
+          </section>
         </section>
 
         <section id="exam-centre" class="guide-section exam-centre-section">
@@ -301,5 +359,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script src="app.js"></script>
-<script src="help.js" defer></script></body>
+<script src="help.js" defer></script>
+  <script src="daily-field-check.js" defer></script>
+</body>
 </html>
