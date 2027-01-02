@@ -57,7 +57,7 @@ Deno.serve(async (request: Request) => {
 
       if (action === "history") {
         const [general, scenario, standard] = await Promise.all([
-          service.from("hse_submissions").select("id,exam_id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
+          service.from("hse_submissions").select("id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
           service.from("hse_scenario_submissions").select("id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
           service.from("hse_standard_submissions").select("id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
         ]);
@@ -193,6 +193,60 @@ Deno.serve(async (request: Request) => {
     }
     if (!isRecord(body) || typeof body.action !== "string") {
       return json(request, { error: "Invalid request." }, 400);
+    }
+
+    if (body.action === "save_progress" || body.action === "toggle_bookmark") {
+      const siteIdentity = await requireSiteIdentity(request, projectUrl, anonKey, service);
+      if (!siteIdentity) return json(request, { error: "Employee sign-in is required." }, 401);
+      const examId = getExamId(body.examId);
+      if (!examId) return json(request, { error: "Unknown examination." }, 400);
+
+      if (body.action === "toggle_bookmark") {
+        const position = Number(body.questionPosition);
+        if (!Number.isInteger(position) || position < 1 || position > 100 || typeof body.bookmarked !== "boolean") {
+          return json(request, { error: "Invalid bookmark request." }, 400);
+        }
+        if (body.bookmarked) {
+          const { error } = await service.from("hse_exam_bookmarks").upsert({
+            user_id: siteIdentity.userId,
+            exam_id: examId,
+            question_position: position,
+          }, { onConflict: "user_id,exam_id,question_position", ignoreDuplicates: true });
+          if (error) throw error;
+        } else {
+          const { error } = await service.from("hse_exam_bookmarks")
+            .delete()
+            .eq("user_id", siteIdentity.userId)
+            .eq("exam_id", examId)
+            .eq("question_position", position);
+          if (error) throw error;
+        }
+        return json(request, { saved: true, bookmarked: body.bookmarked });
+      }
+
+      const attemptId = typeof body.attemptId === "string" ? body.attemptId : "";
+      const answers = body.answers;
+      const currentIndex = Number(body.currentIndex);
+      if (!isUuid(attemptId) || !Array.isArray(answers) || answers.length !== 25 ||
+          !Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex > 24 ||
+          answers.some((value) => value !== null && (!Number.isInteger(value) || Number(value) < 0 || Number(value) > 3))) {
+        return json(request, { error: "Invalid examination progress." }, 400);
+      }
+      const { data: saved, error } = await service.from("hse_exam_attempts")
+        .update({
+          saved_answers: answers,
+          current_index: currentIndex,
+          last_saved_at: new Date().toISOString(),
+        })
+        .eq("id", attemptId)
+        .eq("user_id", siteIdentity.userId)
+        .eq("exam_id", examId)
+        .is("submitted_at", null)
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      if (!saved) return json(request, { error: "The examination attempt is no longer active." }, 409);
+      return json(request, { saved: true });
     }
 
     if (body.action === "submit") {
@@ -466,18 +520,14 @@ async function submitExam(
 ) {
   const candidate = body.candidate;
   const answers = body.answers;
-  if (!isValidCandidate(candidate) || !Array.isArray(answers)) {
-    return json(request, { error: "Candidate details or answers are invalid." }, 400);
-  }
-
   const attemptId = typeof body.attemptId === "string" ? body.attemptId : "";
-  if (!isUuid(attemptId)) {
-    return json(request, { error: "The examination attempt is invalid. Start a new attempt." }, 400);
+  if (!isValidCandidate(candidate) || !Array.isArray(answers) || !isUuid(attemptId)) {
+    return json(request, { error: "Candidate details, answers or attempt ID are invalid." }, 400);
   }
 
   const { data: attempt, error: attemptError } = await service
     .from("hse_exam_attempts")
-    .select("id,user_id,exam_id,question_positions,expires_at,submitted_at")
+    .select("id,user_id,exam_id,question_positions,option_orders,expires_at,submitted_at")
     .eq("id", attemptId)
     .eq("user_id", siteIdentity.userId)
     .eq("exam_id", examId)
@@ -485,49 +535,119 @@ async function submitExam(
   if (attemptError) throw attemptError;
   if (!attempt) return json(request, { error: "The examination attempt was not found." }, 404);
   if (attempt.submitted_at) return json(request, { error: "This examination attempt has already been submitted." }, 409);
-  if (!attempt.expires_at || Date.parse(attempt.expires_at) <= Date.now()) {
+  if (attempt.expires_at && Date.parse(attempt.expires_at) <= Date.now()) {
     return json(request, { error: "This examination attempt has expired. Start a new attempt." }, 410);
   }
 
   const positions: unknown = attempt.question_positions;
+  const optionOrders: unknown = attempt.option_orders;
   if (!Array.isArray(positions) || positions.length !== 25 ||
       new Set(positions).size !== 25 ||
       positions.some((value) => !Number.isInteger(value) || Number(value) < 1 || Number(value) > 100) ||
+      !Array.isArray(optionOrders) || optionOrders.length !== 25 ||
+      !optionOrders.every((order) => Array.isArray(order) && order.length === 4 &&
+        new Set(order).size === 4 && order.every((value) => Number.isInteger(value) && value >= 0 && value <= 3)) ||
       answers.length !== 25) {
     return json(request, { error: "The submitted attempt does not match this 25-question examination." }, 400);
   }
 
   const bank = getExamTables(examId);
-  const { data: keys, error: keysError } = await service
-    .from(bank.answerKeys)
-    .select("position,answer")
-    .in("position", positions);
+  const questionFields = examId === "standard"
+    ? "position,section,question,options,difficulty,arabic_explanation,source_references"
+    : "position,section,question,options,explanation,option_explanations,reference_links";
+  const [
+    { data: keys, error: keysError },
+    { data: questionRows, error: questionsError },
+  ] = await Promise.all([
+    service.from(bank.answerKeys).select("position,answer").in("position", positions),
+    service.from(bank.questions).select(questionFields).in("position", positions),
+  ]);
   if (keysError) throw keysError;
+  if (questionsError) throw questionsError;
   if (!keys || keys.length !== 25 ||
-      keys.some((key) => !Number.isInteger(key.answer) || key.answer < 0 || key.answer > 3)) {
-    return json(request, { error: "The examination answer key is incomplete." }, 503);
+      keys.some((key) => !Number.isInteger(key.answer) || key.answer < 0 || key.answer > 3) ||
+      !questionRows || questionRows.length !== 25 ||
+      questionRows.some((question) => !hasFourDistinctOptions(question.options))) {
+    return json(request, { error: "The examination bank or private answer key is incomplete." }, 503);
   }
 
   const answerMap = new Map(keys.map((key) => [key.position, key.answer]));
+  const questionMap = new Map(questionRows.map((question) => [question.position, question]));
   let correct = 0;
   let unanswered = 0;
   const normalizedAnswers: (number | null)[] = [];
+  const questionReview: Record<string, unknown>[] = [];
+  const sections = new Map<string, { total: number; correct: number }>();
+
   for (let index = 0; index < answers.length; index++) {
-    const value: unknown = answers[index];
-    if (value === null) {
-      unanswered++;
-      normalizedAnswers.push(null);
-    } else if (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 3) {
-      if (Number(value) === answerMap.get(Number(positions[index]))) correct++;
-      normalizedAnswers.push(Number(value));
-    } else {
+    const selectedIndex: unknown = answers[index];
+    if (selectedIndex !== null &&
+        (!Number.isInteger(selectedIndex) || Number(selectedIndex) < 0 || Number(selectedIndex) > 3)) {
       return json(request, { error: `Invalid answer at position ${index + 1}.` }, 400);
     }
+
+    const sourcePosition = Number(positions[index]);
+    const order = optionOrders[index] as number[];
+    const question = questionMap.get(sourcePosition);
+    const correctOriginalIndex = answerMap.get(sourcePosition);
+    if (!question || correctOriginalIndex === undefined) {
+      return json(request, { error: "A question or its answer key is missing from this attempt." }, 503);
+    }
+
+    const options = question.options as string[];
+    const correctIndex = order.indexOf(correctOriginalIndex);
+    const selectedValue = selectedIndex === null ? null : Number(selectedIndex);
+    const isCorrect = selectedValue !== null && order[selectedValue] === correctOriginalIndex;
+    if (selectedValue === null) {
+      unanswered++;
+    } else if (isCorrect) {
+      correct++;
+    }
+    normalizedAnswers.push(selectedValue);
+
+    const section = typeof question.section === "string" && question.section.trim()
+      ? question.section.trim()
+      : "General";
+    const sectionStats = sections.get(section) || { total: 0, correct: 0 };
+    sectionStats.total++;
+    if (isCorrect) sectionStats.correct++;
+    sections.set(section, sectionStats);
+
+    const references = examId === "standard"
+      ? question.source_references
+      : question.reference_links;
+    const explanation = examId === "standard"
+      ? question.arabic_explanation
+      : question.explanation;
+    const optionExplanations = question.option_explanations;
+    questionReview.push({
+      position: index + 1,
+      sourcePosition,
+      section,
+      question: question.question,
+      options: order.map((originalIndex) => options[originalIndex]),
+      selectedIndex: selectedValue,
+      correctIndex,
+      selectedAnswer: selectedValue === null ? null : options[order[selectedValue]],
+      correctAnswer: options[correctOriginalIndex],
+      isCorrect,
+      explanation: typeof explanation === "string" ? explanation : "",
+      optionExplanations: Array.isArray(optionExplanations) ? optionExplanations : [],
+      references: Array.isArray(references) ? references : [],
+    });
   }
 
   const total = 25;
   const score = Math.round((correct / total) * 100);
+  const sectionSummary = Array.from(sections.entries()).map(([section, stats]) => ({
+    section,
+    total: stats.total,
+    correct: stats.correct,
+    score: Math.round((stats.correct / stats.total) * 100),
+  }));
+
   const { error: saveError } = await service.from(bank.submissions).insert({
+    user_id: siteIdentity.userId,
     attempt_id: attemptId,
     candidate_name: candidate.name.trim(),
     student_id: candidate.studentId.trim(),
@@ -539,6 +659,8 @@ async function submitExam(
     unanswered,
     passed: score >= 60,
     answers: normalizedAnswers,
+    question_review: questionReview,
+    section_summary: sectionSummary,
   });
   if (saveError?.code === "23505") {
     return json(request, { error: "This examination attempt has already been submitted." }, 409);
@@ -554,7 +676,16 @@ async function submitExam(
     .is("submitted_at", null);
   if (updateError) throw updateError;
 
-  return json(request, { submitted: true, score, correct, total, passed: score >= 60 });
+  return json(request, {
+    submitted: true,
+    score,
+    correct,
+    total,
+    passed: score >= 60,
+    unanswered,
+    review: questionReview,
+    sectionSummary,
+  });
 }
 
 async function getAllSubmissions(
