@@ -329,7 +329,18 @@
           </label>
           <button class="primary" type="submit" disabled>Begin examination</button>
           <p id="startMessage" class="message" role="status"></p>
+          <p class="exam-mode-note">Practice mode · No time limit · 25 random questions · Pass mark 60%</p>
         </form>
+        <section class="exam-history-panel card">
+          <div class="admin-actions" style="justify-content:space-between">
+            <div><h2>Previous Attempts</h2><p>View your scores and completed attempts across both examinations.</p></div>
+            <button id="loadExamHistoryBtn" class="secondary" type="button">View history</button>
+          </div>
+          <div id="examHistoryPanel" hidden>
+            <p id="examHistorySummary" class="exam-history-summary"></p>
+            <div id="examHistoryList" class="exam-history-list"></div>
+          </div>
+        </section>
       </section>
 
       <section id="examView" class="view" hidden>
@@ -353,9 +364,11 @@
           </div>
           <p id="examMessage" class="message" role="status"></p>
           <div class="exam-actions">
+            <button id="bookmarkQuestionBtn" class="secondary" type="button" aria-pressed="false">☆ Bookmark question</button>
             <button id="prevBtn" class="secondary" type="button">Previous</button>
             <button id="nextBtn" class="primary" type="button">Next</button>
           </div>
+          <p class="exam-mode-note">No time limit · Your answers are saved to your account as you progress.</p>
         </article>
       </section>
 
@@ -374,7 +387,10 @@
             <p>Correctly answered questions are removed from your future eligible attempts. Incorrect questions remain eligible for practice.</p>
             <div id="standardReviewList" class="standard-review-list"></div>
           </section>
-          <a class="secondary" href="./">Return to guide home</a>
+          <div class="result-actions">
+            <button id="downloadResultBtn" class="secondary" type="button">Print / Save result as PDF</button>
+            <a class="secondary" href="./">Return to Exam Centre</a>
+          </div>
         </div>
       </section>
     </main>
