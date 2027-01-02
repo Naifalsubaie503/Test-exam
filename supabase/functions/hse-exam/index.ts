@@ -62,50 +62,51 @@ Deno.serve(async (request: Request) => {
         return json(request, { error: "Too many requests. Please wait before refreshing the examination." }, 429);
       }
 
-      if (examId === "standard" || examId === "scenario") {
-        if (siteIdentity.role !== "employee" || !siteIdentity.employeeId || !siteIdentity.fullName) {
-          return json(request, { error: "An active employee account is required to take this examination." }, 403);
-        }
-
-        const procedure = examId === "standard"
-          ? "start_hse_standard_attempt"
-          : "start_hse_scenario_attempt";
-        const { data: attempt, error: attemptError } = await service.rpc(procedure, {
-          p_employee_user_id: siteIdentity.userId,
-          p_employee_id: siteIdentity.employeeId,
-          p_candidate_name: siteIdentity.fullName,
-        });
-        if (attemptError) throw attemptError;
-
-        if (isRecord(attempt) && attempt.error === "incomplete_learning_content") {
-          return json(request, {
-            error: "This examination is not ready yet. Arabic explanations and technical references must be completed for all 100 questions.",
-            readiness: "learning_content_incomplete",
-          }, 503);
-        }
-        if (isRecord(attempt) && attempt.error === "not_enough_questions") {
-          return json(request, {
-            error: "You have answered all or most eligible questions correctly. There are not enough unanswered questions to start another 25-question attempt.",
-            remainingEligible: Number(attempt.remainingEligible || 0),
-          }, 409);
-        }
-        if (isRecord(attempt) && attempt.error === "invalid_bank") {
-          return json(request, {
-            error: "The examination bank must contain exactly 100 questions before it can be opened.",
-            questionCount: Number(attempt.questionCount || 0),
-          }, 503);
-        }
-        if (!isRecord(attempt) || typeof attempt.attemptId !== "string" || !Array.isArray(attempt.questions) || attempt.questions.length !== 25) {
-          throw new Error("The examination attempt service returned an invalid response.");
-        }
-        return json(request, {
-          examId,
-          attemptId: attempt.attemptId,
-          remainingEligible: Number(attempt.remainingEligible || 0),
-          savedAnswers: Array.isArray(attempt.savedAnswers) ? attempt.savedAnswers : [],
-          questions: attempt.questions,
-        });
+      if (siteIdentity.role !== "employee" || !siteIdentity.employeeId || !siteIdentity.fullName) {
+        return json(request, { error: "An active employee account is required to take this examination." }, 403);
       }
+
+      const expectedQuestionCount = examId === "general" ? 100 : 25;
+      const procedure = examId === "general"
+        ? "start_hse_general_attempt"
+        : examId === "standard" ? "start_hse_standard_attempt" : "start_hse_scenario_attempt";
+      const { data: attempt, error: attemptError } = await service.rpc(procedure, {
+        p_employee_user_id: siteIdentity.userId,
+        p_employee_id: siteIdentity.employeeId,
+        p_candidate_name: siteIdentity.fullName,
+      });
+      if (attemptError) throw attemptError;
+
+      if (isRecord(attempt) && attempt.error === "incomplete_learning_content") {
+        return json(request, {
+          error: "This examination is not ready yet. Arabic explanations and technical references must be completed for all 100 questions.",
+          readiness: "learning_content_incomplete",
+        }, 503);
+      }
+      if (isRecord(attempt) && attempt.error === "not_enough_questions") {
+        return json(request, {
+          error: "There are not enough eligible questions to start another 25-question attempt.",
+          remainingEligible: Number(attempt.remainingEligible || 0),
+        }, 409);
+      }
+      if (isRecord(attempt) && attempt.error === "invalid_bank") {
+        return json(request, {
+          error: "The examination bank must contain exactly 100 questions and answer keys before it can be opened.",
+          questionCount: Number(attempt.questionCount || 0),
+          answerKeyCount: Number(attempt.answerKeyCount || 0),
+        }, 503);
+      }
+      if (!isRecord(attempt) || typeof attempt.attemptId !== "string" ||
+          !Array.isArray(attempt.questions) || attempt.questions.length !== expectedQuestionCount) {
+        throw new Error("The examination attempt service returned an invalid response.");
+      }
+      return json(request, {
+        examId,
+        attemptId: attempt.attemptId,
+        remainingEligible: Number(attempt.remainingEligible || 0),
+        savedAnswers: Array.isArray(attempt.savedAnswers) ? attempt.savedAnswers : [],
+        questions: attempt.questions,
+      });
 
       const bank = getExamTables(examId);
       const { data, error } = await service
@@ -147,19 +148,18 @@ Deno.serve(async (request: Request) => {
 
     if (body.action === "save_progress") {
       const examId = getExamId(body.examId);
-      if (examId !== "standard" && examId !== "scenario") {
-        return json(request, { error: "Progress saving is available only for Standard and Scenario examinations." }, 400);
-      }
+      if (!examId) return json(request, { error: "Unknown examination." }, 400);
       const identity = await requireSiteIdentity(request, projectUrl, anonKey, service);
       if (!identity || identity.role !== "employee") {
         return json(request, { error: "An active employee sign-in is required." }, 401);
       }
-      if (typeof body.attemptId !== "string" || !Array.isArray(body.answers) || body.answers.length !== 25) {
+      const expectedAnswerCount = examId === "general" ? 100 : 25;
+      if (typeof body.attemptId !== "string" || !Array.isArray(body.answers) || body.answers.length !== expectedAnswerCount) {
         return json(request, { error: "The saved attempt data is invalid." }, 400);
       }
-      const procedure = examId === "standard"
-        ? "save_hse_standard_attempt_progress"
-        : "save_hse_scenario_attempt_progress";
+      const procedure = examId === "general"
+        ? "save_hse_general_attempt_progress"
+        : examId === "standard" ? "save_hse_standard_attempt_progress" : "save_hse_scenario_attempt_progress";
       const { data, error } = await service.rpc(procedure, {
         p_employee_user_id: identity.userId,
         p_attempt_id: body.attemptId,
@@ -176,11 +176,15 @@ Deno.serve(async (request: Request) => {
       if (!identity || identity.role !== "employee") {
         return json(request, { error: "An active employee sign-in is required." }, 401);
       }
-      const [general, standard, scenario] = await Promise.all([
+      const [legacyGeneral, general, standard, scenario] = await Promise.all([
         service.from("hse_submissions")
           .select("id,submitted_at,candidate_name,student_id,score,correct,total,unanswered,passed")
           .eq("student_id", identity.employeeId)
           .order("submitted_at", { ascending: false }).limit(100),
+        service.from("hse_general_attempts")
+          .select("id,submitted_at,started_at,score,correct,total,unanswered,passed,status")
+          .eq("employee_user_id", identity.userId)
+          .order("started_at", { ascending: false }).limit(100),
         service.from("hse_standard_attempts")
           .select("id,submitted_at,started_at,score,correct,total,unanswered,passed,status")
           .eq("employee_user_id", identity.userId)
@@ -190,17 +194,19 @@ Deno.serve(async (request: Request) => {
           .eq("employee_user_id", identity.userId)
           .order("started_at", { ascending: false }).limit(100),
       ]);
+      if (legacyGeneral.error) throw legacyGeneral.error;
       if (general.error) throw general.error;
       if (standard.error) throw standard.error;
       if (scenario.error) throw scenario.error;
       const attempts = [
-        ...(general.data || []).map(row => ({
+        ...(legacyGeneral.data || []).map(row => ({
           ...row,
           id: String(row.id),
           started_at: row.submitted_at,
           status: "submitted",
           examId: "general",
         })),
+        ...(general.data || []).map(row => ({ ...row, examId: "general" })),
         ...(standard.data || []).map(row => ({ ...row, examId: "standard" })),
         ...(scenario.data || []).map(row => ({ ...row, examId: "scenario" })),
       ].sort((a,b) => Date.parse(b.started_at) - Date.parse(a.started_at));
@@ -265,30 +271,14 @@ Deno.serve(async (request: Request) => {
         );
       }
 
-      if (examId === "standard" || examId === "scenario") {
-        if (siteIdentity.role !== "employee" || !siteIdentity.employeeId) {
-          return json(request, { error: "An active employee account is required to submit this examination." }, 403);
-        }
-        const adaptiveResult = examId === "standard"
+      if (siteIdentity.role !== "employee" || !siteIdentity.employeeId) {
+        return json(request, { error: "An active employee account is required to submit this examination." }, 403);
+      }
+      const result = examId === "general"
+        ? await submitGeneralExam(request, service, body, siteIdentity)
+        : examId === "standard"
           ? await submitStandardExam(request, service, body, siteIdentity)
           : await submitScenarioExam(request, service, body, siteIdentity);
-        if (adaptiveResult.status === 200) {
-          await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
-        }
-        return adaptiveResult;
-      }
-
-      const submissionBody = siteIdentity.role === "employee"
-        ? {
-            ...body,
-            candidate: {
-              ...(isRecord(body.candidate) ? body.candidate : {}),
-              name: siteIdentity.fullName,
-              studentId: siteIdentity.employeeId,
-            },
-          }
-        : body;
-      const result = await submitExam(request, service, submissionBody, examId);
       if (result.status === 200) {
         await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
       }
@@ -313,14 +303,16 @@ Deno.serve(async (request: Request) => {
       }
 
       if (body.action === "admin_results") {
-        const [general, legacyScenario, standard, scenarioAttempts] = await Promise.all([
+        const [general, generalAttempts, legacyScenario, standard, scenarioAttempts] = await Promise.all([
           getAllSubmissions(service, "hse_submissions"),
+          getGeneralAttemptSubmissions(service),
           getAllSubmissions(service, "hse_scenario_submissions"),
           getStandardSubmissions(service),
           getScenarioSubmissions(service),
         ]);
         const submissions = [
           ...(general ?? []).map((row) => ({ ...row, exam_id: "general" })),
+          ...(generalAttempts ?? []),
           ...(legacyScenario ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
           ...(standard ?? []),
           ...(scenarioAttempts ?? []),
@@ -597,6 +589,51 @@ async function submitScenarioExam(
   return json(request, data);
 }
 
+async function submitGeneralExam(
+  request: Request,
+  service: ReturnType<typeof createClient>,
+  body: Record<string, unknown>,
+  identity: { userId: string; role: "employee" | "admin"; employeeId?: string; fullName?: string },
+) {
+  if (
+    typeof body.attemptId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.attemptId) ||
+    !Array.isArray(body.answers) ||
+    body.answers.length !== 100
+  ) {
+    return json(request, { error: "The General attempt ID or answer list is invalid." }, 400);
+  }
+
+  const candidate = isRecord(body.candidate) ? body.candidate : {};
+  const department = typeof candidate.department === "string" ? candidate.department.trim() : "";
+  const email = typeof candidate.email === "string" ? candidate.email.trim() : "";
+  if (department.length > 100 || email.length > 150 ||
+      (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+    return json(request, { error: "Candidate contact details are invalid." }, 400);
+  }
+
+  const { data, error } = await service.rpc("submit_hse_general_attempt", {
+    p_employee_user_id: identity.userId,
+    p_attempt_id: body.attemptId,
+    p_answers: body.answers,
+    p_department: department,
+    p_email: email,
+  });
+  if (error?.code === "55000") {
+    return json(request, { error: "This General attempt is no longer active or could not be found." }, 409);
+  }
+  if (error?.code === "22023") {
+    return json(request, { error: "The General answers did not pass server validation." }, 400);
+  }
+  if (error) throw error;
+  if (!isRecord(data) || data.submitted !== true || data.total !== 100 ||
+      !Number.isInteger(data.correct) || !Number.isInteger(data.score) ||
+      typeof data.passed !== "boolean") {
+    throw new Error("The General result service returned an invalid response.");
+  }
+  return json(request, data);
+}
+
 async function submitStandardExam(
   request: Request,
   service: ReturnType<typeof createClient>,
@@ -639,6 +676,21 @@ async function submitStandardExam(
     throw new Error("The Standard result service returned an invalid response.");
   }
   return json(request, data);
+}
+
+async function getGeneralAttemptSubmissions(service: ReturnType<typeof createClient>) {
+  const { data, error } = await service
+    .from("hse_general_attempts")
+    .select("id,submitted_at,candidate_name,employee_id,department,email,score,correct,total,unanswered,passed")
+    .eq("status", "submitted")
+    .order("submitted_at", { ascending: false })
+    .limit(5000);
+  if (error) throw error;
+  return (data ?? []).map(row => ({
+    ...row,
+    student_id: row.employee_id,
+    exam_id: "general",
+  }));
 }
 
 async function getStandardSubmissions(service: ReturnType<typeof createClient>) {
