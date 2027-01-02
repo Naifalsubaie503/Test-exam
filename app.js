@@ -349,6 +349,7 @@ async function submitExam() {
   submitting = true;
   els.next.disabled = true;
   try {
+    await progressSaveQueue;
     const response = await fetch(`${url}/functions/v1/hse-exam`, {
       method:'POST',
       headers:{
