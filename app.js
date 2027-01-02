@@ -290,6 +290,23 @@ function renderQuestion() {
   els.questionText.textContent = item.question;
   els.questionSection.textContent = item.section || 'General';
   els.questionNumber.textContent = `Question ${current + 1} of ${questions.length}`;
+  if (els.questionCritical) {
+    els.questionCritical.hidden = item.isCritical !== true;
+  }
+  if (els.questionVisual) {
+    els.questionVisual.replaceChildren();
+    const visualUrl = typeof item.visualUrl === 'string' ? item.visualUrl : '';
+    if (/^https:\/\//i.test(visualUrl)) {
+      const image = document.createElement('img');
+      image.src = visualUrl;
+      image.alt = 'Question visual reference';
+      image.loading = 'lazy';
+      els.questionVisual.appendChild(image);
+      els.questionVisual.hidden = false;
+    } else {
+      els.questionVisual.hidden = true;
+    }
+  }
   els.options.replaceChildren();
   item.options.forEach((optionText,index) => {
     const label = document.createElement('label');
@@ -406,6 +423,20 @@ function renderResultDetails(review, sectionSummary) {
       const title = document.createElement('h3');
       title.textContent = `Question ${item.position}: ${item.question}`;
       card.appendChild(title);
+      if (item.isCritical === true) {
+        const critical = document.createElement('span');
+        critical.className = 'critical-question-badge';
+        critical.textContent = 'CRITICAL SAFETY';
+        card.appendChild(critical);
+      }
+      if (typeof item.visualUrl === 'string' && /^https:\/\//i.test(item.visualUrl)) {
+        const visual = document.createElement('img');
+        visual.className = 'review-question-visual';
+        visual.src = item.visualUrl;
+        visual.alt = 'Question visual reference';
+        visual.loading = 'lazy';
+        card.appendChild(visual);
+      }
       const status = document.createElement('p');
       status.className = item.isCorrect ? 'review-status correct' : 'review-status incorrect';
       status.textContent = item.isCorrect ? 'Correct answer' : item.selectedIndex === null ? 'Not answered' : 'Incorrect answer';
