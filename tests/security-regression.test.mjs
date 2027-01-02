@@ -395,3 +395,36 @@ test("TBT activity library provides usable English controls and Arabic presenter
   }
   assert.match(read("index.html"), /does not authorize or replace the approved work controls/i);
 });
+
+
+test("all three exams use the same secure 25-question random-attempt engine", () => {
+  for (const examId of ["general", "scenario", "standard"]) {
+    assert.ok(exam.includes('"'+examId+'"'), "Exam route must support " + examId);
+  }
+  assert.match(exam, /secureRandomSample\(questions, 25\)/);
+  assert.match(exam, /secureRandomSample\(\[0, 1, 2, 3\], 4\)/);
+  assert.match(exam, /hse_exam_attempts/);
+  assert.match(exam, /question_positions/);
+  assert.match(exam, /option_orders/);
+  assert.match(exam, /total = 25/);
+  assert.match(exam, /score >= 60/);
+  assert.match(read("app.js"), /const expectedQuestionCount = 25/);
+  assert.match(read("index.html"), /25 RANDOM QUESTIONS FROM 100/);
+  assert.match(read("index.html"), /25 RANDOM SCENARIOS FROM 100/);
+});
+
+test("attempt progress, history, bookmarking and wrong-answer practice are owner scoped", () => {
+  for (const action of ["save_progress", "toggle_bookmark", "resume", "history", "bookmarks", "wrong_attempt"]) {
+    assert.ok(exam.includes(action), "Missing exam action " + action);
+  }
+  assert.match(exam, /\.eq\("user_id", siteIdentity\.userId\)/);
+  assert.match(exam, /hse_exam_bookmarks/);
+  assert.match(exam, /question_review/);
+  assert.match(exam, /section_summary/);
+});
+
+test("Standard question bank remains blocked from publication until approved", () => {
+  assert.match(read("admin.js"), /status !== 'approved_for_production'/);
+  assert.match(read("index.html"), /COMING SOON · Final technical review/);
+  assert.match(read("supabase\/migrations\/202701020001_standard_basic_safety.sql"), /hse_standard_answer_keys/);
+});
