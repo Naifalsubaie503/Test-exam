@@ -967,10 +967,12 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
   const allowedHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "naifalsubaie503.github.io")
     .split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
   const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
+  const approvedVercelHost = hostname === "safety-officer-guide.vercel.app" ||
+    /^safety-officer-guide-[a-z0-9-]+-safety-officer-guide\.vercel\.app$/.test(hostname);
   return {
     valid: result.success === true &&
       result.action === "hse_employee_register" &&
-      allowedHostnames.includes(hostname),
+      (allowedHostnames.includes(hostname) || approvedVercelHost),
   };
 }
 
