@@ -712,10 +712,14 @@ function validateQuestionBank(value: unknown) {
   if (!Array.isArray(value) || value.length !== 100) return null;
   const items: unknown[] = value;
   const questions: {
+    id?: string;
     section: string;
+    difficulty?: string;
     question: string;
     options: string[];
     answer: number;
+    arabicExplanation?: string;
+    references?: unknown[];
   }[] = [];
 
   for (const item of items) {
@@ -737,10 +741,14 @@ function validateQuestionBank(value: unknown) {
     ) return null;
 
     questions.push({
+      ...(typeof item.id === "string" ? { id: item.id } : {}),
       section: item.section.trim() || "General",
+      ...(typeof item.difficulty === "string" ? { difficulty: item.difficulty } : {}),
       question: item.question.trim(),
       options: textOptions.map((option) => option.trim()),
       answer: Number(item.answer),
+      ...(typeof item.arabicExplanation === "string" ? { arabicExplanation: item.arabicExplanation } : {}),
+      ...(Array.isArray(item.references) ? { references: item.references } : {}),
     });
   }
   return questions;
