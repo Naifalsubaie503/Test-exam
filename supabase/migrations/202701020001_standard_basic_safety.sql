@@ -17,7 +17,7 @@ create table if not exists public.hse_standard_questions (
     end
   ),
   arabic_explanation text not null check (length(btrim(arabic_explanation)) > 0),
-  source_references jsonb not null default '[]'::jsonb check (jsonb_typeof(references) = 'array')
+  source_references jsonb not null default '[]'::jsonb check (jsonb_typeof(source_references) = 'array')
 );
 
 create table if not exists public.hse_standard_answer_keys (
@@ -31,9 +31,7 @@ create table if not exists public.hse_standard_attempts (
   question_positions integer[] not null check (cardinality(question_positions) = 25),
   started_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '3 hours'),
-  submitted_at timestamptz,
-  constraint hse_standard_attempt_positions_unique
-    check (cardinality(question_positions) = 25)
+  submitted_at timestamptz
 );
 
 create index if not exists hse_standard_attempts_user_started_idx
@@ -84,7 +82,6 @@ as $function$
 declare
   item jsonb;
   question_count integer;
-  option_count integer;
 begin
   if jsonb_typeof(p_questions) is distinct from 'array' then
     raise exception 'Standard Basic Safety bank must be a JSON array.' using errcode = '22023';
