@@ -106,8 +106,8 @@ Deno.serve(async (request: Request) => {
         }
         const bank = getExamTables(examId);
         const fields = examId === "standard"
-          ? "position,section,question,options,difficulty,arabic_explanation,source_references"
-          : "position,section,question,options,explanation,option_explanations,reference_links";
+          ? "position,section,question,options,difficulty,arabic_explanation,option_explanations,source_references,visual_url,is_critical"
+          : "position,section,question,options,explanation,option_explanations,reference_links,visual_url,is_critical";
         const { data, error } = await service.from(bank.questions).select(fields).in("position", positions);
         if (error) throw error;
         const byPosition = new Map((data ?? []).map((item) => [item.position, item]));
@@ -138,8 +138,8 @@ Deno.serve(async (request: Request) => {
         }
 
         const fields = examId === "standard"
-          ? "position,section,question,options,difficulty,arabic_explanation,source_references"
-          : "position,section,question,options,explanation,option_explanations,reference_links";
+          ? "position,section,question,options,difficulty,arabic_explanation,option_explanations,source_references,visual_url,is_critical"
+          : "position,section,question,options,explanation,option_explanations,reference_links,visual_url,is_critical";
         const { data: allQuestions, error: bankError } = await service.from(bank.questions)
           .select(fields).order("position", { ascending: true });
         if (bankError) throw bankError;
@@ -173,6 +173,12 @@ Deno.serve(async (request: Request) => {
           question: item.question,
           options: optionOrders[index].map((originalIndex) => item.options[originalIndex]),
           ...(typeof item.difficulty === "string" ? { difficulty: item.difficulty } : {}),
+          ...(typeof item.visual_url === "string" ? { visualUrl: item.visual_url } : {}),
+          ...(item.is_critical === true ? { isCritical: true } : {}),
+          ...(Array.isArray(item.option_explanations) ? { optionExplanations: item.option_explanations } : {}),
+          ...(typeof item.explanation === "string" ? { explanation: item.explanation } : {}),
+          ...(Array.isArray(item.reference_links) ? { references: item.reference_links } : {}),
+          ...(Array.isArray(item.source_references) ? { references: item.source_references } : {}),
         }));
         return json(request, { examId, attemptId: attempt.id, questions: questionsForClient, answers: new Array(25).fill(null), currentIndex: 0, wrongAnswersMode: true });
       } else {
@@ -184,8 +190,8 @@ Deno.serve(async (request: Request) => {
 
         const bank = getExamTables(examId);
         const fields = examId === "standard"
-          ? "position,section,question,options,difficulty,arabic_explanation,source_references"
-          : "position,section,question,options,explanation,option_explanations,reference_links";
+          ? "position,section,question,options,difficulty,arabic_explanation,option_explanations,source_references,visual_url,is_critical"
+          : "position,section,question,options,explanation,option_explanations,reference_links,visual_url,is_critical";
         const { data, error } = await service.from(bank.questions).select(fields).order("position", { ascending: true });
         if (error) throw error;
         const questions = data ?? [];
@@ -229,6 +235,9 @@ Deno.serve(async (request: Request) => {
           ...(typeof item.difficulty === "string" ? { difficulty: item.difficulty } : {}),
           ...(typeof item.arabic_explanation === "string" ? { explanation: item.arabic_explanation } : {}),
           ...(Array.isArray(item.source_references) ? { references: item.source_references } : {}),
+          ...(typeof item.visual_url === "string" ? { visualUrl: item.visual_url } : {}),
+          ...(item.is_critical === true ? { isCritical: true } : {}),
+          ...(Array.isArray(item.option_explanations) ? { optionExplanations: item.option_explanations } : {}),
         };
       });
       return json(request, {
@@ -615,8 +624,8 @@ async function submitExam(
 
   const bank = getExamTables(examId);
   const questionFields = examId === "standard"
-    ? "position,section,question,options,difficulty,arabic_explanation,source_references"
-    : "position,section,question,options,explanation,option_explanations,reference_links";
+    ? "position,section,question,options,difficulty,arabic_explanation,option_explanations,source_references,visual_url,is_critical"
+    : "position,section,question,options,explanation,option_explanations,reference_links,visual_url,is_critical";
   const [
     { data: keys, error: keysError },
     { data: questionRows, error: questionsError },
@@ -696,6 +705,8 @@ async function submitExam(
       explanation: typeof explanation === "string" ? explanation : "",
       optionExplanations: Array.isArray(optionExplanations) ? optionExplanations : [],
       references: Array.isArray(references) ? references : [],
+      visualUrl: typeof question.visual_url === "string" ? question.visual_url : "",
+      isCritical: question.is_critical === true,
     });
   }
 
