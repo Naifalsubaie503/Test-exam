@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Security regression checks for SAFETY OFFICER GUIDE",
   "scripts": {
-    "test": "node --check tbt-content.js && node --check tbt-builder.js && node --check daily-field-check.js && node --check service-mode.js && node --check middleware.js && node --check release-mode.js && node --test tests/security-regression.test.mjs"
+    "test": "node --check tbt-content.js && node --check tbt-builder.js && node --check daily-field-check.js && node --check service-mode.js && node --check middleware.js && node --check release-mode.js && node --check exam-history.js && node --check app.js && node --test tests/security-regression.test.mjs"
   },
   "type": "module",
   "dependencies": {
