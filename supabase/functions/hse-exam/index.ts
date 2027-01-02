@@ -53,9 +53,7 @@ Deno.serve(async (request: Request) => {
 
       const examId = getExamId(url.searchParams.get("examId"));
       if (!examId) return json(request, { error: "Unknown examination." }, 400);
-      const rate = examId === "standard"
-        ? await consumeRateLimit(service, request, serviceRoleKey, "questions", 5, 900, 1800)
-        : await consumeRateLimit(service, request, serviceRoleKey, "questions", 80, 300, 600);
+      const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 20, 900, 1800);
       if (!rate.allowed) {
         await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "questions" });
         return json(request, { error: "Too many requests. Please wait before refreshing the examination." }, 429);
@@ -81,26 +79,23 @@ Deno.serve(async (request: Request) => {
         return json(request, { error: "The examination question bank is incomplete or invalid." }, 503);
       }
 
-      if (examId === "standard") {
-        const selected = secureRandomSample(questions, 25);
-        const { data: attempt, error: attemptError } = await service
-          .from("hse_standard_attempts")
-          .insert({
-            user_id: siteIdentity.userId,
-            question_positions: selected.map((item) => item.position),
-            expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
-          })
-          .select("id")
-          .single();
-        if (attemptError) throw attemptError;
-        return json(request, {
-          examId,
-          attemptId: attempt.id,
-          questions: selected.map((item, index) => ({ ...item, position: index + 1 })),
-        });
-      }
-
-      return json(request, { examId, questions });
+      const selected = secureRandomSample(questions, 25);
+      const { data: attempt, error: attemptError } = await service
+        .from("hse_exam_attempts")
+        .insert({
+          user_id: siteIdentity.userId,
+          exam_id: examId,
+          question_positions: selected.map((item) => item.position),
+          expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+        })
+        .select("id")
+        .single();
+      if (attemptError) throw attemptError;
+      return json(request, {
+        examId,
+        attemptId: attempt.id,
+        questions: selected.map((item, index) => ({ ...item, position: index + 1 })),
+      });
     }
 
     if (request.method !== "POST") return json(request, { error: "Method not allowed." }, 405);
@@ -175,9 +170,7 @@ Deno.serve(async (request: Request) => {
             },
           }
         : body;
-      const result = examId === "standard"
-        ? await submitStandardExam(request, service, submissionBody, siteIdentity)
-        : await submitExam(request, service, submissionBody, examId);
+      const result = await submitExam(request, service, submissionBody, examId, siteIdentity);
       if (result.status === 200) {
         await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
       }
@@ -383,24 +376,30 @@ function secureRandomSample<T>(items: T[], count: number): T[] {
   return shuffled.slice(0, count);
 }
 
-async function submitStandardExam(
+async function submitExam(
   request: Request,
   service: ReturnType<typeof createClient>,
   body: Record<string, unknown>,
+  examId: ExamId,
   siteIdentity: { userId: string },
 ) {
-  const attemptId = typeof body.attemptId === "string" ? body.attemptId : "";
   const candidate = body.candidate;
   const answers = body.answers;
-  if (!isUuid(attemptId) || !isValidCandidate(candidate) || !Array.isArray(answers)) {
-    return json(request, { error: "The Standard Basic Safety attempt is invalid." }, 400);
+  if (!isValidCandidate(candidate) || !Array.isArray(answers)) {
+    return json(request, { error: "Candidate details or answers are invalid." }, 400);
+  }
+
+  const attemptId = typeof body.attemptId === "string" ? body.attemptId : "";
+  if (!isUuid(attemptId)) {
+    return json(request, { error: "The examination attempt is invalid. Start a new attempt." }, 400);
   }
 
   const { data: attempt, error: attemptError } = await service
-    .from("hse_standard_attempts")
-    .select("id,user_id,question_positions,expires_at,submitted_at")
+    .from("hse_exam_attempts")
+    .select("id,user_id,exam_id,question_positions,expires_at,submitted_at")
     .eq("id", attemptId)
     .eq("user_id", siteIdentity.userId)
+    .eq("exam_id", examId)
     .maybeSingle();
   if (attemptError) throw attemptError;
   if (!attempt) return json(request, { error: "The examination attempt was not found." }, 404);
@@ -411,20 +410,24 @@ async function submitStandardExam(
 
   const positions: unknown = attempt.question_positions;
   if (!Array.isArray(positions) || positions.length !== 25 ||
+      new Set(positions).size !== 25 ||
       positions.some((value) => !Number.isInteger(value) || Number(value) < 1 || Number(value) > 100) ||
       answers.length !== 25) {
-    return json(request, { error: "The submitted attempt does not match the Standard Basic Safety examination." }, 400);
+    return json(request, { error: "The submitted attempt does not match this 25-question examination." }, 400);
   }
 
+  const bank = getExamTables(examId);
   const { data: keys, error: keysError } = await service
-    .from("hse_standard_answer_keys")
+    .from(bank.answerKeys)
     .select("position,answer")
     .in("position", positions);
   if (keysError) throw keysError;
-  if (!keys || keys.length !== 25) {
-    return json(request, { error: "The Standard Basic Safety answer key is incomplete." }, 503);
+  if (!keys || keys.length !== 25 ||
+      keys.some((key) => !Number.isInteger(key.answer) || key.answer < 0 || key.answer > 3)) {
+    return json(request, { error: "The examination answer key is incomplete." }, 503);
   }
-  const answerMap = new Map(keys.map((item) => [item.position, item.answer]));
+
+  const answerMap = new Map(keys.map((key) => [key.position, key.answer]));
   let correct = 0;
   let unanswered = 0;
   const normalizedAnswers: (number | null)[] = [];
@@ -437,14 +440,13 @@ async function submitStandardExam(
       if (Number(value) === answerMap.get(Number(positions[index]))) correct++;
       normalizedAnswers.push(Number(value));
     } else {
-      return json(request, { error: "An answer in this attempt is invalid." }, 400);
+      return json(request, { error: `Invalid answer at position ${index + 1}.` }, 400);
     }
   }
 
   const total = 25;
   const score = Math.round((correct / total) * 100);
-  const submittedAt = new Date().toISOString();
-  const { error: saveError } = await service.from("hse_standard_submissions").insert({
+  const { error: saveError } = await service.from(bank.submissions).insert({
     attempt_id: attemptId,
     candidate_name: candidate.name.trim(),
     student_id: candidate.studentId.trim(),
@@ -463,84 +465,13 @@ async function submitStandardExam(
   if (saveError) throw saveError;
 
   const { error: updateError } = await service
-    .from("hse_standard_attempts")
-    .update({ submitted_at: submittedAt })
+    .from("hse_exam_attempts")
+    .update({ submitted_at: new Date().toISOString() })
     .eq("id", attemptId)
     .eq("user_id", siteIdentity.userId)
+    .eq("exam_id", examId)
     .is("submitted_at", null);
   if (updateError) throw updateError;
-
-  return json(request, { submitted: true, score, correct, total, passed: score >= 60 });
-}
-
-async function submitExam(
-  request: Request,
-  service: ReturnType<typeof createClient>,
-  body: Record<string, unknown>,
-  examId: ExamId,
-) {
-  const candidate = body.candidate;
-  const answers = body.answers;
-  if (!isValidCandidate(candidate) || !Array.isArray(answers)) {
-    return json(request, { error: "Candidate details or answers are invalid." }, 400);
-  }
-
-  const bank = getExamTables(examId);
-  const [
-    { data: keys, error: keysError },
-    { data: questions, error: questionsError },
-  ] = await Promise.all([
-    service.from(bank.answerKeys).select("position, answer").order("position", { ascending: true }),
-    service.from(bank.questions).select("position, options").order("position", { ascending: true }),
-  ]);
-  if (keysError) throw keysError;
-  if (questionsError) throw questionsError;
-  if (
-    !keys ||
-    keys.length !== 100 ||
-    keys.some((key, index) => key.position !== index + 1 || !Number.isInteger(key.answer) || key.answer < 0 || key.answer > 3) ||
-    !questions ||
-    questions.length !== 100 ||
-    questions.some((question, index) =>
-      question.position !== index + 1 ||
-      !hasFourDistinctOptions(question.options)
-    ) ||
-    answers.length !== keys.length
-  ) {
-    return json(request, { error: "The submitted attempt does not match the current examination." }, 400);
-  }
-
-  let correct = 0;
-  let unanswered = 0;
-  const normalizedAnswers: (number | null)[] = [];
-  for (let index = 0; index < answers.length; index++) {
-    const value: unknown = answers[index];
-    if (value === null) {
-      unanswered++;
-      normalizedAnswers.push(null);
-    } else if (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 3) {
-      if (Number(value) === keys[index].answer) correct++;
-      normalizedAnswers.push(Number(value));
-    } else {
-      return json(request, { error: `Invalid answer at position ${index + 1}.` }, 400);
-    }
-  }
-
-  const total = keys.length;
-  const score = Math.round((correct / total) * 100);
-  const { error: saveError } = await service.from(bank.submissions).insert({
-    candidate_name: candidate.name.trim(),
-    student_id: candidate.studentId.trim(),
-    department: candidate.department?.trim() ?? "",
-    email: candidate.email?.trim() ?? "",
-    score,
-    correct,
-    total,
-    unanswered,
-    passed: score >= 60,
-    answers: normalizedAnswers,
-  });
-  if (saveError) throw saveError;
 
   return json(request, { submitted: true, score, correct, total, passed: score >= 60 });
 }
