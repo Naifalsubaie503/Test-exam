@@ -17,7 +17,10 @@ create table if not exists public.hse_standard_questions (
     end
   ),
   arabic_explanation text not null check (length(btrim(arabic_explanation)) > 0),
-  source_references jsonb not null default '[]'::jsonb check (jsonb_typeof(source_references) = 'array')
+  option_explanations jsonb,
+  source_references jsonb not null default '[]'::jsonb check (jsonb_typeof(source_references) = 'array'),
+  visual_url text,
+  is_critical boolean not null default false
 );
 
 create table if not exists public.hse_standard_answer_keys (
@@ -71,12 +74,20 @@ alter table public.hse_exam_questions
   add column if not exists option_explanations jsonb;
 alter table public.hse_exam_questions
   add column if not exists reference_links jsonb;
+alter table public.hse_exam_questions
+  add column if not exists visual_url text;
+alter table public.hse_exam_questions
+  add column if not exists is_critical boolean not null default false;
 alter table public.hse_scenario_questions
   add column if not exists explanation text;
 alter table public.hse_scenario_questions
   add column if not exists option_explanations jsonb;
 alter table public.hse_scenario_questions
   add column if not exists reference_links jsonb;
+alter table public.hse_scenario_questions
+  add column if not exists visual_url text;
+alter table public.hse_scenario_questions
+  add column if not exists is_critical boolean not null default false;
 
 create table if not exists public.hse_exam_bookmarks (
   user_id uuid not null references auth.users(id) on delete cascade,
