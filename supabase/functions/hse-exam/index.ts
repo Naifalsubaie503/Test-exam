@@ -50,7 +50,9 @@ Deno.serve(async (request: Request) => {
 
       const examId = getExamId(url.searchParams.get("examId"));
       if (!examId) return json(request, { error: "Unknown examination." }, 400);
-      const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 80, 300, 600);
+      const rate = examId === "standard"
+        ? await consumeRateLimit(service, request, serviceRoleKey, "questions", 5, 900, 1800)
+        : await consumeRateLimit(service, request, serviceRoleKey, "questions", 80, 300, 600);
       if (!rate.allowed) {
         await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "questions" });
         return json(request, { error: "Too many requests. Please wait before refreshing the examination." }, 429);
@@ -75,6 +77,26 @@ Deno.serve(async (request: Request) => {
       ) {
         return json(request, { error: "The examination question bank is incomplete or invalid." }, 503);
       }
+
+      if (examId === "standard") {
+        const selected = secureRandomSample(questions, 25);
+        const { data: attempt, error: attemptError } = await service
+          .from("hse_standard_attempts")
+          .insert({
+            user_id: siteIdentity.userId,
+            question_positions: selected.map((item) => item.position),
+            expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+          })
+          .select("id")
+          .single();
+        if (attemptError) throw attemptError;
+        return json(request, {
+          examId,
+          attemptId: attempt.id,
+          questions: selected.map((item, index) => ({ ...item, position: index + 1 })),
+        });
+      }
+
       return json(request, { examId, questions });
     }
 
@@ -150,7 +172,9 @@ Deno.serve(async (request: Request) => {
             },
           }
         : body;
-      const result = await submitExam(request, service, submissionBody, examId);
+      const result = examId === "standard"
+        ? await submitStandardExam(request, service, submissionBody, siteIdentity)
+        : await submitExam(request, service, submissionBody, examId);
       if (result.status === 200) {
         await recordSecurityEvent(service, request, serviceRoleKey, "submission_saved", examId, 200, {});
       }
@@ -175,13 +199,15 @@ Deno.serve(async (request: Request) => {
       }
 
       if (body.action === "admin_results") {
-        const [general, scenario] = await Promise.all([
+        const [general, scenario, standard] = await Promise.all([
           getAllSubmissions(service, "hse_submissions"),
           getAllSubmissions(service, "hse_scenario_submissions"),
+          getAllSubmissions(service, "hse_standard_submissions"),
         ]);
         const submissions = [
           ...(general ?? []).map((row) => ({ ...row, exam_id: "general" })),
           ...(scenario ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
+          ...(standard ?? []).map((row) => ({ ...row, exam_id: "standard" })),
         ].sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at));
         return json(request, { submissions });
       }
@@ -191,10 +217,9 @@ Deno.serve(async (request: Request) => {
       const questions = validateQuestionBank(body.questions);
       if (!questions) return json(request, { error: "Invalid question bank." }, 400);
 
-      const { data: published, error } = await service.rpc(
-        "publish_hse_question_bank",
-        { p_exam_id: examId, p_questions: questions },
-      );
+      const { data: published, error } = examId === "standard"
+        ? await service.rpc("publish_hse_standard_question_bank", { p_questions: questions })
+        : await service.rpc("publish_hse_question_bank", { p_exam_id: examId, p_questions: questions });
       if (error?.code === "55000") {
         return json(request, { error: "This exam already has questions; the existing bank was not changed." }, 409);
       }
@@ -338,6 +363,111 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
   };
 }
 
+function secureRandomSample<T>(items: T[], count: number): T[] {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const limit = Math.floor(0x100000000 / (index + 1)) * (index + 1);
+    let value = 0;
+    do {
+      const random = crypto.getRandomValues(new Uint32Array(1));
+      value = random[0];
+    } while (value >= limit);
+    const target = value % (index + 1);
+    [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
+  }
+  return shuffled.slice(0, count);
+}
+
+async function submitStandardExam(
+  request: Request,
+  service: ReturnType<typeof createClient>,
+  body: Record<string, unknown>,
+  siteIdentity: { userId: string },
+) {
+  const attemptId = typeof body.attemptId === "string" ? body.attemptId : "";
+  const candidate = body.candidate;
+  const answers = body.answers;
+  if (!isUuid(attemptId) || !isValidCandidate(candidate) || !Array.isArray(answers)) {
+    return json(request, { error: "The Standard Basic Safety attempt is invalid." }, 400);
+  }
+
+  const { data: attempt, error: attemptError } = await service
+    .from("hse_standard_attempts")
+    .select("id,user_id,question_positions,expires_at,submitted_at")
+    .eq("id", attemptId)
+    .eq("user_id", siteIdentity.userId)
+    .maybeSingle();
+  if (attemptError) throw attemptError;
+  if (!attempt) return json(request, { error: "The examination attempt was not found." }, 404);
+  if (attempt.submitted_at) return json(request, { error: "This examination attempt has already been submitted." }, 409);
+  if (!attempt.expires_at || Date.parse(attempt.expires_at) <= Date.now()) {
+    return json(request, { error: "This examination attempt has expired. Start a new attempt." }, 410);
+  }
+
+  const positions: unknown = attempt.question_positions;
+  if (!Array.isArray(positions) || positions.length !== 25 ||
+      positions.some((value) => !Number.isInteger(value) || Number(value) < 1 || Number(value) > 100) ||
+      answers.length !== 25) {
+    return json(request, { error: "The submitted attempt does not match the Standard Basic Safety examination." }, 400);
+  }
+
+  const { data: keys, error: keysError } = await service
+    .from("hse_standard_answer_keys")
+    .select("position,answer")
+    .in("position", positions);
+  if (keysError) throw keysError;
+  if (!keys || keys.length !== 25) {
+    return json(request, { error: "The Standard Basic Safety answer key is incomplete." }, 503);
+  }
+  const answerMap = new Map(keys.map((item) => [item.position, item.answer]));
+  let correct = 0;
+  let unanswered = 0;
+  const normalizedAnswers: (number | null)[] = [];
+  for (let index = 0; index < answers.length; index++) {
+    const value: unknown = answers[index];
+    if (value === null) {
+      unanswered++;
+      normalizedAnswers.push(null);
+    } else if (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 3) {
+      if (Number(value) === answerMap.get(Number(positions[index]))) correct++;
+      normalizedAnswers.push(Number(value));
+    } else {
+      return json(request, { error: "An answer in this attempt is invalid." }, 400);
+    }
+  }
+
+  const total = 25;
+  const score = Math.round((correct / total) * 100);
+  const submittedAt = new Date().toISOString();
+  const { error: saveError } = await service.from("hse_standard_submissions").insert({
+    attempt_id: attemptId,
+    candidate_name: candidate.name.trim(),
+    student_id: candidate.studentId.trim(),
+    department: candidate.department?.trim() ?? "",
+    email: candidate.email?.trim() ?? "",
+    score,
+    correct,
+    total,
+    unanswered,
+    passed: score >= 60,
+    answers: normalizedAnswers,
+  });
+  if (saveError?.code === "23505") {
+    return json(request, { error: "This examination attempt has already been submitted." }, 409);
+  }
+  if (saveError) throw saveError;
+
+  const { error: updateError } = await service
+    .from("hse_standard_attempts")
+    .update({ submitted_at: submittedAt })
+    .eq("id", attemptId)
+    .eq("user_id", siteIdentity.userId)
+    .is("submitted_at", null);
+  if (updateError) throw updateError;
+
+  return json(request, { submitted: true, score, correct, total, passed: score >= 60 });
+}
+
 async function submitExam(
   request: Request,
   service: ReturnType<typeof createClient>,
@@ -412,7 +542,7 @@ async function submitExam(
 
 async function getAllSubmissions(
   service: ReturnType<typeof createClient>,
-  table: "hse_submissions" | "hse_scenario_submissions",
+  table: "hse_submissions" | "hse_scenario_submissions" | "hse_standard_submissions",
 ) {
   const pageSize = 1000;
   const rows = [];
@@ -537,14 +667,18 @@ async function requireAdministrator(
   return data.user.id;
 }
 
-type ExamId = "general" | "scenario";
+type ExamId = "general" | "scenario" | "standard";
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function getExamId(value: unknown): ExamId | null {
-  return value === "general" || value === "scenario" ? value : null;
+  return value === "general" || value === "scenario" || value === "standard" ? value : null;
 }
 
 function getExamTables(examId: ExamId) {
@@ -555,10 +689,17 @@ function getExamTables(examId: ExamId) {
       submissions: "hse_submissions",
     } as const;
   }
+  if (examId === "scenario") {
+    return {
+      questions: "hse_scenario_questions",
+      answerKeys: "hse_scenario_answer_keys",
+      submissions: "hse_scenario_submissions",
+    } as const;
+  }
   return {
-    questions: "hse_scenario_questions",
-    answerKeys: "hse_scenario_answer_keys",
-    submissions: "hse_scenario_submissions",
+    questions: "hse_standard_questions",
+    answerKeys: "hse_standard_answer_keys",
+    submissions: "hse_standard_submissions",
   } as const;
 }
 
