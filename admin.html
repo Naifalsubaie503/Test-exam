@@ -60,14 +60,25 @@
           <h3>Question bank</h3>
           <label>Exam
             <select id="examBankSelect">
-              <option value="general">General Construction HSE Exam</option>
+              <option value="standard">STANDARD BASIC SAFETY</option>
               <option value="scenario">Construction HSE Scenario-Based Exam</option>
             </select>
           </label>
-          <label>Upload approved JSON question bank<input id="questionFile" type="file" accept=".json,application/json"></label>
-          <textarea id="questionJson" placeholder='Optional JSON array: [{"section":"HSE","question":"...","options":["A","B","C","D"],"answer":0}]'></textarea>
-          <button id="importBtn" class="secondary">Import questions</button>
+          <label>Upload JSON question bank<input id="questionFile" type="file" accept=".json,application/json"></label>
+          <textarea id="questionJson" placeholder="Standard: upload the bank object with bankId and questions. Scenario: upload a 100-question array."></textarea>
+          <label class="standard-review-confirmation">
+            <input id="standardReviewConfirmation" type="checkbox">
+            I confirm that the Standard Basic Safety questions, distractors, Arabic explanations and references have completed technical review and are approved for production.
+          </label>
+          <button id="importBtn" class="secondary">Import question bank</button>
           <p id="adminMessage" class="admin-message"></p>
+          <div class="admin-panel" style="margin-top:14px">
+            <div class="admin-actions" style="justify-content:space-between">
+              <h3 style="margin:0">Exam bank readiness</h3>
+              <button id="bankStatusRefreshBtn" class="secondary" type="button">Check banks</button>
+            </div>
+            <div id="examBankStatus" class="admin-message" role="status">Question bank status has not been checked.</div>
+          </div>
         </aside>
         <section>
           <div class="stats-row">
