@@ -203,11 +203,12 @@ test("General exam persists its full 100-question attempt and progress on the em
 test("General exam uses its own 100-question bank while Standard and Scenario keep isolated 25-question attempts", () => {
   const app = read("app.js");
   assert.match(app, /examId === 'general' \? 100 : 25/);
-  assert.match(app, /adaptiveExam && \(typeof payload\.attemptId/);
+  assert.match(app, /serverAttempt && \(typeof payload\.attemptId/);
   assert.match(app, /questionId: item\.questionId \|\| String\(item\.position\)/);
-  assert.match(exam, /getExamTables\(examId\)/);
-  assert.match(exam, /submitExam\(request, service, submissionBody, examId\)/);
-  assert.match(exam, /hse_submissions/);
+  assert.match(exam, /start_hse_general_attempt/);
+  assert.match(exam, /submitGeneralExam\(request, service, body, siteIdentity\)/);
+  assert.match(exam, /submit_hse_general_attempt/);
+  assert.match(exam, /getGeneralAttemptSubmissions/);
   assert.match(exam, /\.eq\("student_id", identity\.employeeId\)/);
   assert.match(exam, /examId: "general"/);
 });
@@ -274,8 +275,8 @@ test("question retrieval and exam submission require a verified session", () => 
   const submitGate = exam.indexOf("const siteIdentity = await requireSiteIdentity", getGate + 1);
   assert.ok(getGate > 0);
   assert.ok(submitGate > getGate);
-  assert.match(exam, /name: siteIdentity\.fullName/);
-  assert.match(exam, /studentId: siteIdentity\.employeeId/);
+  assert.match(exam, /p_employee_id: siteIdentity\.employeeId/);
+  assert.match(exam, /p_candidate_name: siteIdentity\.fullName/);
   assert.match(exam, /async function requireSiteIdentity/);
 });
 
