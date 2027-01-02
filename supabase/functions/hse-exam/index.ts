@@ -9,7 +9,10 @@ function corsHeaders(request: Request) {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Vary": "Origin",
   };
-  if (origin && allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  const approvedVercelOrigin = origin !== null && /^https:\/\/safety-officer-guide(?:-[a-z0-9-]+-safety-officer-guide)?\.vercel\.app$/i.test(origin);
+  if (origin && (allowed.includes(origin) || approvedVercelOrigin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
   return headers;
 }
 
@@ -347,9 +350,11 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
     .map(value => value.trim().toLowerCase())
     .filter(Boolean);
   const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
+  const approvedVercelHost = hostname === "safety-officer-guide.vercel.app" ||
+    /^safety-officer-guide-[a-z0-9-]+-safety-officer-guide\.vercel\.app$/.test(hostname);
   const valid = result.success === true &&
     result.action === "hse_exam_submit" &&
-    allowedHostnames.includes(hostname);
+    (allowedHostnames.includes(hostname) || approvedVercelHost);
 
   return {
     valid,
