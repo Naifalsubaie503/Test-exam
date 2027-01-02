@@ -174,6 +174,18 @@ test("Exam-only homepage exposes all three separate examinations and keeps other
   }
 });
 
+test("Administrator can import a missing General bank without overwriting an existing bank", () => {
+  const admin = read("admin.js");
+  const html = read("admin.html");
+  const schema = read("supabase-schema.sql");
+  assert.match(html, /option value="general">General Construction HSE Exam/);
+  assert.match(admin, /if \(examId === 'general'\)/);
+  assert.match(admin, /normalizeGeneralQuestions/);
+  assert.match(admin, /General Construction HSE bank has completed technical review/);
+  assert.match(admin, /function normalizeGeneralQuestions\(input\)/);
+  assert.match(schema, /General exam bank is not empty; refusing to overwrite existing questions/i);
+});
+
 test("Administrator bank readiness checks include General, Standard and Scenario independently", () => {
   assert.match(exam, /getGeneralBankStatus\(service\)/);
   assert.match(exam, /examId: "general",[\s\S]*answerKeyCount: keys\.length/);
