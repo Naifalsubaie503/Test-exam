@@ -44,7 +44,8 @@ Deno.serve(async (request: Request) => {
   try {
     if (request.method === "GET") {
       const url = new URL(request.url);
-      if (url.searchParams.get("action") !== "questions") {
+      const action = url.searchParams.get("action");
+      if (!["questions", "resume", "history", "bookmarks"].includes(action || "")) {
         return json(request, { error: "Unknown action." }, 400);
       }
 
@@ -52,49 +53,129 @@ Deno.serve(async (request: Request) => {
       if (!siteIdentity) return json(request, { error: "Employee sign-in is required to access examinations." }, 401);
 
       const examId = getExamId(url.searchParams.get("examId"));
-      if (!examId) return json(request, { error: "Unknown examination." }, 400);
-      const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 20, 900, 1800);
-      if (!rate.allowed) {
-        await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "questions" });
-        return json(request, { error: "Too many requests. Please wait before refreshing the examination." }, 429);
+      if (action !== "history" && !examId) return json(request, { error: "Unknown examination." }, 400);
+
+      if (action === "history") {
+        const [general, scenario, standard] = await Promise.all([
+          service.from("hse_submissions").select("id,exam_id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
+          service.from("hse_scenario_submissions").select("id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
+          service.from("hse_standard_submissions").select("id,submitted_at,score,correct,total,passed,section_summary").eq("user_id", siteIdentity.userId).order("submitted_at", { ascending: false }).limit(50),
+        ]);
+        if (general.error) throw general.error;
+        if (scenario.error) throw scenario.error;
+        if (standard.error) throw standard.error;
+        const history = [
+          ...(general.data ?? []).map((row) => ({ ...row, exam_id: "general" })),
+          ...(scenario.data ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
+          ...(standard.data ?? []).map((row) => ({ ...row, exam_id: "standard" })),
+        ].sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at)).slice(0, 100);
+        return json(request, { history });
       }
 
-      const bank = getExamTables(examId);
-      const { data, error } = await service
-        .from(bank.questions)
-        .select("position, section, question, options")
-        .order("position", { ascending: true });
-      if (error) throw error;
-
-      const questions = data ?? [];
-      if (
-        questions.length !== 100 ||
-        !questions.every((item, index) =>
-          item.position === index + 1 &&
-          typeof item.question === "string" &&
-          item.question.trim().length > 0 &&
-          hasFourDistinctOptions(item.options)
-        )
-      ) {
-        return json(request, { error: "The examination question bank is incomplete or invalid." }, 503);
+      if (action === "bookmarks") {
+        const { data: rows, error } = await service.from("hse_exam_bookmarks")
+          .select("question_position,created_at")
+          .eq("user_id", siteIdentity.userId)
+          .eq("exam_id", examId)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        return json(request, { examId, bookmarks: rows ?? [] });
       }
 
-      const selected = secureRandomSample(questions, 25);
-      const { data: attempt, error: attemptError } = await service
-        .from("hse_exam_attempts")
-        .insert({
-          user_id: siteIdentity.userId,
-          exam_id: examId,
-          question_positions: selected.map((item) => item.position),
-          expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
-        })
-        .select("id")
-        .single();
-      if (attemptError) throw attemptError;
+      const attemptId = url.searchParams.get("attemptId") || "";
+      let savedAttempt: Record<string, unknown> | null = null;
+      let selected: Record<string, unknown>[] = [];
+      let optionOrders: number[][] = [];
+
+      if (action === "resume") {
+        if (!isUuid(attemptId)) return json(request, { error: "The saved examination attempt is invalid." }, 400);
+        const { data: attempt, error: attemptError } = await service
+          .from("hse_exam_attempts")
+          .select("id,user_id,exam_id,question_positions,option_orders,saved_answers,current_index,submitted_at")
+          .eq("id", attemptId)
+          .eq("user_id", siteIdentity.userId)
+          .eq("exam_id", examId)
+          .maybeSingle();
+        if (attemptError) throw attemptError;
+        if (!attempt || attempt.submitted_at) return json(request, { error: "No resumable examination attempt was found." }, 404);
+        savedAttempt = attempt;
+        const positions = Array.isArray(attempt.question_positions) ? attempt.question_positions : [];
+        optionOrders = Array.isArray(attempt.option_orders) ? attempt.option_orders as number[][] : [];
+        if (positions.length !== 25 || optionOrders.length !== 25) {
+          return json(request, { error: "The saved examination attempt is incomplete." }, 409);
+        }
+        const bank = getExamTables(examId);
+        const fields = examId === "standard"
+          ? "position,section,question,options,difficulty,arabic_explanation,source_references"
+          : "position,section,question,options,explanation,option_explanations,reference_links";
+        const { data, error } = await service.from(bank.questions).select(fields).in("position", positions);
+        if (error) throw error;
+        const byPosition = new Map((data ?? []).map((item) => [item.position, item]));
+        selected = positions.map((position) => byPosition.get(position)).filter(Boolean) as Record<string, unknown>[];
+        if (selected.length !== 25) return json(request, { error: "Some saved questions are no longer available." }, 409);
+      } else {
+        const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 20, 900, 1800);
+        if (!rate.allowed) {
+          await recordSecurityEvent(service, request, serviceRoleKey, "rate_limited", examId, 429, { scope: "questions" });
+          return json(request, { error: "Too many requests. Please wait before refreshing the examination." }, 429);
+        }
+
+        const bank = getExamTables(examId);
+        const fields = examId === "standard"
+          ? "position,section,question,options,difficulty,arabic_explanation,source_references"
+          : "position,section,question,options,explanation,option_explanations,reference_links";
+        const { data, error } = await service.from(bank.questions).select(fields).order("position", { ascending: true });
+        if (error) throw error;
+        const questions = data ?? [];
+        if (
+          questions.length !== 100 ||
+          !questions.every((item, index) =>
+            item.position === index + 1 &&
+            typeof item.question === "string" &&
+            item.question.trim().length > 0 &&
+            hasFourDistinctOptions(item.options)
+          )
+        ) {
+          return json(request, { error: "The examination question bank is incomplete or invalid." }, 503);
+        }
+
+        selected = secureRandomSample(questions, 25) as unknown as Record<string, unknown>[];
+        optionOrders = selected.map(() => secureRandomSample([0, 1, 2, 3], 4));
+        const { data: attempt, error: attemptError } = await service
+          .from("hse_exam_attempts")
+          .insert({
+            user_id: siteIdentity.userId,
+            exam_id: examId,
+            question_positions: selected.map((item) => item.position),
+            option_orders: optionOrders,
+          })
+          .select("id")
+          .single();
+        if (attemptError) throw attemptError;
+        savedAttempt = { id: attempt.id, saved_answers: null, current_index: 0 };
+      }
+
+      const questionsForClient = selected.map((item, index) => {
+        const rawOptions = item.options as string[];
+        const order = optionOrders[index];
+        return {
+          position: index + 1,
+          sourcePosition: item.position,
+          section: item.section,
+          question: item.question,
+          options: order.map((originalIndex) => rawOptions[originalIndex]),
+          ...(typeof item.difficulty === "string" ? { difficulty: item.difficulty } : {}),
+          ...(typeof item.arabic_explanation === "string" ? { explanation: item.arabic_explanation } : {}),
+          ...(Array.isArray(item.source_references) ? { references: item.source_references } : {}),
+        };
+      });
       return json(request, {
         examId,
-        attemptId: attempt.id,
-        questions: selected.map((item, index) => ({ ...item, position: index + 1 })),
+        attemptId: savedAttempt.id,
+        questions: questionsForClient,
+        answers: Array.isArray(savedAttempt.saved_answers) ? savedAttempt.saved_answers : new Array(25).fill(null),
+        currentIndex: Number(savedAttempt.current_index || 0),
+        resumed: action === "resume",
       });
     }
 
