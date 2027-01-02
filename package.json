@@ -5,5 +5,9 @@
   "description": "Security regression checks for SAFETY OFFICER GUIDE",
   "scripts": {
     "test": "node --check tbt-content.js && node --check tbt-builder.js && node --check daily-field-check.js && node --check service-mode.js && node --test tests/security-regression.test.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "^2.0.0"
   }
 }
