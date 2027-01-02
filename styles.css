@@ -501,3 +501,21 @@ a.service-card:focus-visible{outline:3px solid #c3d5dc;outline-offset:3px}
   .tbt-output-actions{display:none!important}
   .tbt-result-section,.tbt-document-heading{break-inside:avoid}
 }
+
+
+/* Exam-only launch: all non-examination services remain visible but inactive. */
+.nav-coming-soon{display:inline-flex;align-items:center;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em}
+.hero-coming-soon{display:inline-flex;align-items:center;color:var(--muted);font-size:12px}
+.coming-soon-grid .service-card-soon{cursor:default;pointer-events:none;opacity:.88}
+.exam-choice-soon{position:relative;opacity:.8}
+.exam-choice-soon button:disabled{cursor:not-allowed;opacity:.65}
+.standard-review{margin:26px 0 10px;text-align:left}
+.standard-review>h2{margin-bottom:8px}
+.standard-review-list{display:grid;gap:12px;margin-top:14px}
+.standard-review-item{padding:16px;border:1px solid var(--border, #dce4e7);border-radius:12px;background:var(--surface, #fff)}
+.standard-review-item h3{display:inline-block;margin:0 12px 8px 0}
+.standard-review-item p{margin:8px 0;line-height:1.65;overflow-wrap:anywhere}
+.standard-review-item .review-correct{color:#16805d;font-weight:800;font-size:11px}
+.standard-review-item .review-incorrect{color:#b33a35;font-weight:800;font-size:11px}
+.standard-review-references{font-size:11px;color:var(--muted);border-top:1px solid var(--border, #dce4e7);padding-top:8px}
+@media(max-width:760px){.nav-coming-soon{display:none}.hero-coming-soon{display:block;margin-top:10px}}
