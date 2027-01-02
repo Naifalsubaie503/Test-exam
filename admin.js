@@ -347,7 +347,17 @@ document.getElementById('importBtn').addEventListener('click', async () => {
 
   let questions = [];
   let technicalReviewConfirmed = false;
-  if (examId === 'standard') {
+  if (examId === 'general') {
+    if (!document.getElementById('standardReviewConfirmation')?.checked) {
+      return message('Confirm the General Construction HSE bank has completed technical review before publishing.', 'adminMessage');
+    }
+    const input = Array.isArray(parsed) ? parsed : parsed?.questions;
+    questions = normalizeGeneralQuestions(input);
+    technicalReviewConfirmed = true;
+    if (questions.length !== 100) {
+      return message('The General bank must contain exactly 100 unique MCQs with four distinct options and one correct answer per question.', 'adminMessage');
+    }
+  } else if (examId === 'standard') {
     const approval = document.getElementById('standardReviewConfirmation');
     if (!approval?.checked) {
       return message('Complete and confirm the Standard Basic Safety technical review before publishing this bank.', 'adminMessage');
@@ -379,7 +389,10 @@ document.getElementById('importBtn').addEventListener('click', async () => {
   try {
     await callAdmin('publish_questions', {examId,questions,technicalReviewConfirmed});
     updateQuestionStats(questions.length);
-    message(`${questions.length} questions published to ${examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam'}.`, 'adminMessage', false);
+    const examLabel = examId === 'general'
+      ? 'General Construction HSE'
+      : examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam';
+    message(`${questions.length} questions published to ${examLabel}.`, 'adminMessage', false);
     refreshBankStatus();
   } catch (error) {
     message(error.message, 'adminMessage');
@@ -405,6 +418,15 @@ function normalizeQuestions(input) {
       item.answer < item.options.length &&
       new Set(item.options.map(option => option.trim().toLowerCase())).size === 4
     );
+}
+
+function normalizeGeneralQuestions(input) {
+  if (!Array.isArray(input) || input.length !== 100) return [];
+  const normalized = normalizeQuestions(input);
+  if (normalized.length !== 100) return [];
+  const uniqueQuestions = new Set(normalized.map(item => item.question.trim().toLowerCase()));
+  if (uniqueQuestions.size !== 100) return [];
+  return normalized;
 }
 
 function normalizeStandardQuestions(input) {
