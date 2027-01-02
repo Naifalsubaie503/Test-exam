@@ -133,6 +133,8 @@ export default async function middleware(request) {
     return next({ headers: secureHeaders(false) });
   }
 
+  if (PUBLIC_PATHS.has(path)) return next({ headers: secureHeaders(false) });
+
   if (!identity) return redirectTo(url, "/login.html");
 
   if (
@@ -142,8 +144,6 @@ export default async function middleware(request) {
   ) {
     return redirectTo(url, "/profile.html");
   }
-
-  if (PUBLIC_PATHS.has(path)) return next({ headers: secureHeaders(false) });
 
   if (path === "/admin.html" && identity.role !== "admin") return redirectTo(url, "/");
   if (path.startsWith("/admin") && identity.role !== "admin") return redirectTo(url, "/");
