@@ -389,6 +389,9 @@ Deno.serve(async (request: Request) => {
         return json(request, { examId, published });
       }
 
+      if (examId === "general" && body.technicalReviewConfirmed !== true) {
+        return json(request, { error: "A designated administrator must confirm that the General bank has completed technical review before publication." }, 409);
+      }
       const questions = validateQuestionBank(body.questions);
       if (!questions) return json(request, { error: "Invalid question bank." }, 400);
 
