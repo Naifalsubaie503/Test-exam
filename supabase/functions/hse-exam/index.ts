@@ -45,7 +45,7 @@ Deno.serve(async (request: Request) => {
     if (request.method === "GET") {
       const url = new URL(request.url);
       const action = url.searchParams.get("action");
-      if (!["questions", "resume", "history", "bookmarks"].includes(action || "")) {
+      if (!["questions", "resume", "history", "bookmarks", "wrong_attempt"].includes(action || "")) {
         return json(request, { error: "Unknown action." }, 400);
       }
 
@@ -113,6 +113,68 @@ Deno.serve(async (request: Request) => {
         const byPosition = new Map((data ?? []).map((item) => [item.position, item]));
         selected = positions.map((position) => byPosition.get(position)).filter(Boolean) as Record<string, unknown>[];
         if (selected.length !== 25) return json(request, { error: "Some saved questions are no longer available." }, 409);
+      } else if (action === "wrong_attempt") {
+        const bank = getExamTables(examId);
+        const { data: previous, error: previousError } = await service.from(bank.submissions)
+          .select("question_review,submitted_at")
+          .eq("user_id", siteIdentity.userId)
+          .order("submitted_at", { ascending: false })
+          .limit(20);
+        if (previousError) throw previousError;
+
+        const wrongPositions: number[] = [];
+        const wrongSet = new Set<number>();
+        for (const submission of previous ?? []) {
+          const review = Array.isArray(submission.question_review) ? submission.question_review : [];
+          for (const item of review) {
+            if (item && item.isCorrect === false &&
+                Number.isInteger(item.sourcePosition) &&
+                item.sourcePosition >= 1 && item.sourcePosition <= 100 &&
+                !wrongSet.has(item.sourcePosition)) {
+              wrongSet.add(item.sourcePosition);
+              wrongPositions.push(item.sourcePosition);
+            }
+          }
+        }
+
+        const fields = examId === "standard"
+          ? "position,section,question,options,difficulty,arabic_explanation,source_references"
+          : "position,section,question,options,explanation,option_explanations,reference_links";
+        const { data: allQuestions, error: bankError } = await service.from(bank.questions)
+          .select(fields).order("position", { ascending: true });
+        if (bankError) throw bankError;
+        if (!allQuestions || allQuestions.length !== 100) {
+          return json(request, { error: "The examination question bank is incomplete." }, 503);
+        }
+        const byPosition = new Map(allQuestions.map((item) => [item.position, item]));
+        const preferred = wrongPositions.map((position) => byPosition.get(position)).filter(Boolean);
+        const selected = secureRandomSample(preferred, Math.min(25, preferred.length));
+        if (selected.length < 25) {
+          const used = new Set(selected.map((item) => item.position));
+          const remaining = allQuestions.filter((item) => !used.has(item.position));
+          selected.push(...secureRandomSample(remaining, 25 - selected.length));
+        }
+        const randomSelection = secureRandomSample(selected, 25);
+        const optionOrders = randomSelection.map(() => secureRandomSample([0, 1, 2, 3], 4));
+        const { data: attempt, error: attemptError } = await service.from("hse_exam_attempts")
+          .insert({
+            user_id: siteIdentity.userId,
+            exam_id: examId,
+            question_positions: randomSelection.map((item) => item.position),
+            option_orders: optionOrders,
+          })
+          .select("id")
+          .single();
+        if (attemptError) throw attemptError;
+        const questionsForClient = randomSelection.map((item, index) => ({
+          position: index + 1,
+          sourcePosition: item.position,
+          section: item.section,
+          question: item.question,
+          options: optionOrders[index].map((originalIndex) => item.options[originalIndex]),
+          ...(typeof item.difficulty === "string" ? { difficulty: item.difficulty } : {}),
+        }));
+        return json(request, { examId, attemptId: attempt.id, questions: questionsForClient, answers: new Array(25).fill(null), currentIndex: 0, wrongAnswersMode: true });
       } else {
         const rate = await consumeRateLimit(service, request, serviceRoleKey, "questions", 20, 900, 1800);
         if (!rate.allowed) {
