@@ -5,6 +5,7 @@ let candidate = null;
 let submitting = false;
 let accessToken = "";
 let employeeProfile = null;
+let standardAttemptId = null;
 let authClient = null;
 
 const config = window.HSE_CONFIG || {};
@@ -14,11 +15,11 @@ const turnstileSiteKey = config.turnstileSiteKey || '';
 let turnstileWidgetId = null;
 let turnstileToken = null;
 const examId = new URLSearchParams(location.search).get('exam');
-const validExamId = examId === 'general' || examId === 'scenario';
+const validExamId = examId === 'standard' || examId === 'scenario';
 const examDetails = {
-  general:{
-    title:'General Construction HSE Exam',
-    description:'Answer 100 multiple-choice questions on general construction HSE.',
+  standard:{
+    title:'STANDARD BASIC SAFETY',
+    description:'Complete 25 randomized multiple-choice questions from the 100-question Standard Basic Safety bank. Pass mark: 60%.',
   },
   scenario:{
     title:'Construction HSE Scenario-Based Exam',
@@ -118,11 +119,18 @@ async function loadQuestions() {
       headers:{apikey:anonKey,Authorization:`Bearer ${accessToken}`}
     });
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || 'Could not load the examination.');
+    if (!response.ok) {
+      if (examId === 'standard' && Number.isInteger(payload.remainingEligible)) {
+        throw new Error(`You have ${payload.remainingEligible} eligible question(s) remaining. At least 25 are required to start another attempt.`);
+      }
+      throw new Error(payload.error || 'Could not load the examination.');
+    }
+    const expectedQuestionCount = examId === 'standard' ? 25 : 100;
     if (
       payload.examId !== examId ||
       !Array.isArray(payload.questions) ||
-      payload.questions.length !== 100 ||
+      payload.questions.length !== expectedQuestionCount ||
+      (examId === 'standard' && (typeof payload.attemptId !== 'string' || !payload.attemptId)) ||
       payload.questions.some((item,index) =>
         item.position !== index + 1 ||
         typeof item.question !== 'string' ||
@@ -130,16 +138,34 @@ async function loadQuestions() {
         !Array.isArray(item.options) ||
         item.options.length !== 4 ||
         item.options.some(option => typeof option !== 'string' || !option.trim()) ||
-        new Set(item.options.map(option => option.trim().toLowerCase())).size !== 4
+        new Set(item.options.map(option => option.trim().toLowerCase())).size !== 4 ||
+        (examId === 'standard' && (typeof item.questionId !== 'string' || !['basic','intermediate','advanced'].includes(item.difficulty)))
       )
     ) {
       throw new Error('The examination bank is incomplete or invalid. Please contact the administrator.');
     }
     questions.push(...payload.questions);
     answers = new Array(questions.length).fill(null);
+    if (examId === 'standard') {
+      standardAttemptId = payload.attemptId;
+      const saved = sessionStorage.getItem('hse-standard-attempt-' + standardAttemptId);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === answers.length &&
+              parsed.every(value => value === null || (Number.isInteger(value) && value >= 0 && value <= 3))) {
+            answers = parsed;
+          }
+        } catch {
+          sessionStorage.removeItem('hse-standard-attempt-' + standardAttemptId);
+        }
+      }
+    }
     document.getElementById('totalQuestions').textContent = questions.length;
     els.form.querySelector('button[type="submit"]').disabled = false;
-    showStartMessage('');
+    showStartMessage(examId === 'standard'
+      ? 'You have 25 questions. Your attempt is linked to your employee account.'
+      : '');
   } catch (error) {
     showStartMessage(`Unable to load the examination: ${error.message}`);
   }
@@ -213,6 +239,9 @@ function renderQuestion() {
     letter.textContent = String.fromCharCode(65 + index);
     input.addEventListener('change', () => {
       answers[current] = index;
+      if (examId === 'standard' && standardAttemptId) {
+        sessionStorage.setItem('hse-standard-attempt-' + standardAttemptId, JSON.stringify(answers));
+      }
       renderQuestion();
       updateProgress();
     });
@@ -292,7 +321,7 @@ async function submitExam() {
         Authorization:`Bearer ${accessToken}`,
         'Content-Type':'application/json'
       },
-      body:JSON.stringify({action:'submit',examId,candidate,answers,turnstileToken:verifiedToken})
+      body:JSON.stringify({action:'submit',examId,candidate,answers,attemptId:standardAttemptId,turnstileToken:verifiedToken})
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Submission failed.');
@@ -318,6 +347,10 @@ async function submitExam() {
     document.getElementById('resultPassStatus').textContent = passed
       ? 'PASS — the required score is 60%.'
       : 'NOT PASS — the required score is 60%.';
+    if (examId === 'standard') {
+      sessionStorage.removeItem('hse-standard-attempt-' + standardAttemptId);
+      renderStandardReview(Array.isArray(payload.review) ? payload.review : []);
+    }
     els.exam.hidden = true;
     els.result.hidden = false;
   } catch (error) {
@@ -368,3 +401,47 @@ function showStartMessage(text) {
   });
   applySearch();
 })();
+
+
+function renderStandardReview(items) {
+  const section = document.getElementById('standardReview');
+  const list = document.getElementById('standardReviewList');
+  if (!section || !list) return;
+  list.replaceChildren();
+  if (!items.length) {
+    section.hidden = true;
+    return;
+  }
+  items.forEach((item, index) => {
+    const card = document.createElement('article');
+    card.className = 'standard-review-item';
+    const title = document.createElement('h3');
+    title.textContent = 'Question ' + (index + 1);
+    const question = document.createElement('p');
+    question.textContent = item.question || '';
+    const selected = document.createElement('p');
+    selected.textContent = 'Your answer: ' +
+      (Number.isInteger(item.selectedAnswer) ? item.options?.[item.selectedAnswer] || '—' : 'Not answered');
+    const correct = document.createElement('p');
+    correct.textContent = 'Correct answer: ' +
+      (Number.isInteger(item.correctAnswer) ? item.options?.[item.correctAnswer] || '—' : 'Unavailable');
+    const explanation = document.createElement('p');
+    explanation.textContent = item.arabicExplanation || 'لا يوجد شرح متاح لهذا السؤال.';
+    const status = document.createElement('span');
+    status.className = item.isCorrect ? 'review-correct' : 'review-incorrect';
+    status.textContent = item.isCorrect ? 'CORRECT' : 'INCORRECT';
+    card.append(title, status, question, selected, correct, explanation);
+    if (Array.isArray(item.references) && item.references.length) {
+      const refs = document.createElement('p');
+      refs.className = 'standard-review-references';
+      refs.textContent = 'References: ' + item.references.map(ref => {
+        if (typeof ref === 'string') return ref;
+        if (ref && typeof ref === 'object') return [ref.title, ref.reference, ref.name, ref.url].filter(Boolean).join(' — ');
+        return '';
+      }).filter(Boolean).join(' | ');
+      card.appendChild(refs);
+    }
+    list.appendChild(card);
+  });
+  section.hidden = false;
+}
