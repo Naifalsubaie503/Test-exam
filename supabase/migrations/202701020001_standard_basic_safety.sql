@@ -30,8 +30,12 @@ create table if not exists public.hse_exam_attempts (
   user_id uuid not null references auth.users(id) on delete cascade,
   exam_id text not null check (exam_id in ('general', 'scenario', 'standard')),
   question_positions integer[] not null check (cardinality(question_positions) = 25),
+  option_orders jsonb not null check (jsonb_typeof(option_orders) = 'array' and jsonb_array_length(option_orders) = 25),
+  saved_answers jsonb,
+  current_index integer not null default 0 check (current_index between 0 and 24),
   started_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '3 hours'),
+  last_saved_at timestamptz,
   submitted_at timestamptz
 );
 
@@ -67,7 +71,9 @@ create table if not exists public.hse_standard_submissions (
       then jsonb_array_length(answers) = 25
       else false
     end
-  )
+  ),
+  question_review jsonb not null default '[]'::jsonb check (jsonb_typeof(question_review) = 'array'),
+  section_summary jsonb not null default '[]'::jsonb check (jsonb_typeof(section_summary) = 'array')
 );
 
 alter table public.hse_standard_questions enable row level security;
