@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - hse-exam-review
+      - launch-exams
   pull_request:
     branches:
       - main
       - hse-exam-review
+      - launch-exams
   workflow_dispatch:
 
 permissions:
