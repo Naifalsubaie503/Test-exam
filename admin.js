@@ -261,7 +261,7 @@ async function refreshBankStatus() {
       row.className = 'bank-readiness-row';
       const label = bank.examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam';
       const status = bank.ready ? 'READY' : 'NOT READY';
-      row.textContent = label + ': ' + status + ' — ' + bank.questionCount + '/100 questions, ' + bank.answerKeyCount + '/100 answer keys';
+      row.textContent = label + ': ' + status + ' — ' + bank.questionCount + '/100 questions, ' + bank.answerKeyCount + '/100 answer keys, ' + (bank.explanationCount || 0) + '/100 Arabic explanations, ' + (bank.referenceCount || 0) + '/100 referenced questions, ' + (bank.allOptionsExplainedCount || 0) + '/100 full option explanations';
       container.appendChild(row);
       if (Array.isArray(bank.errors) && bank.errors.length) {
         const detail = document.createElement('small');
@@ -296,6 +296,35 @@ function renderSubmissions() {
   document.getElementById('statAverage').textContent = average + '%';
 }
 
+document.getElementById('exportScenarioLearningTemplateBtn')?.addEventListener('click', async () => {
+  if (!accessToken) return message('Sign in as an administrator first.', 'adminMessage');
+  const button = document.getElementById('exportScenarioLearningTemplateBtn');
+  button.disabled = true;
+  try {
+    const result = await callAdmin('admin_export_scenario_template');
+    if (!Array.isArray(result.questions) || result.questions.length !== 100) {
+      throw new Error('The current Scenario question bank could not be exported.');
+    }
+    const file = {
+      bankId: 'scenario-learning-content',
+      bankName: 'CONSTRUCTION HSE SCENARIO-BASED',
+      note: 'Fill Arabic explanations, technical references and explanations for all four options. Do not change position or question text.',
+      questions: result.questions
+    };
+    const blob = new Blob([JSON.stringify(file, null, 2)], {type:'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'scenario-learning-content-template.json';
+    link.click();
+    URL.revokeObjectURL(link.href);
+    message('Scenario learning template exported. Existing questions and answer keys were not changed.', 'adminMessage', false);
+  } catch (error) {
+    message(error.message || 'Could not export the Scenario learning template.', 'adminMessage');
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.getElementById('importBtn').addEventListener('click', async () => {
   const file = document.getElementById('questionFile').files[0];
   const examId = document.getElementById('examBankSelect').value;
@@ -327,12 +356,20 @@ document.getElementById('importBtn').addEventListener('click', async () => {
     if (questions.length !== 100) {
       return message('The Standard bank must contain 100 unique MCQs with four distinct options, one correct answer, Arabic explanation and references.', 'adminMessage');
     }
-  } else {
-    const bank = Array.isArray(parsed) ? parsed : parsed?.questions;
-    questions = normalizeQuestions(bank);
-    if (!Array.isArray(bank) || bank.length !== 100 || questions.length !== 100) {
-      return message('The Scenario bank must contain exactly 100 valid MCQs with four distinct options and a correct-answer index.', 'adminMessage');
+  } else if (examId === 'scenario') {
+    if (!document.getElementById('standardReviewConfirmation')?.checked) {
+      return message('Confirm the Scenario Arabic explanations, option explanations and technical references have completed review.', 'adminMessage');
     }
+    if (!parsed || parsed.bankId !== 'scenario-learning-content' || !Array.isArray(parsed.questions)) {
+      return message('Use the Scenario Learning Content template exported from this admin panel. This updates explanations only and does not replace questions or answer keys.', 'adminMessage');
+    }
+    questions = normalizeScenarioLearningContent(parsed.questions);
+    technicalReviewConfirmed = true;
+    if (questions.length !== 100) {
+      return message('Scenario learning content must match all 100 existing questions and include Arabic explanations, references and an explanation for each of the four options.', 'adminMessage');
+    }
+  } else {
+    return message('This exam is not enabled for publishing.', 'adminMessage');
   }
 
   try {
@@ -392,6 +429,32 @@ function normalizeStandardQuestions(input) {
     output.push({id,section,difficulty,question,options,answer,arabicExplanation,references});
   }
   return output;
+}
+
+function normalizeScenarioLearningContent(input) {
+  if (!Array.isArray(input) || input.length !== 100) return [];
+  const positions = new Set();
+  const output = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const position = Number(item.position);
+    const question = String(item.question || '').trim();
+    const difficulty = String(item.difficulty || '');
+    const arabicExplanation = String(item.arabicExplanation || '').trim();
+    const references = Array.isArray(item.references) ? item.references : [];
+    const optionExplanations = {};
+    for (const key of ['0','1','2','3']) {
+      const value = item.optionExplanations?.[key];
+      if (typeof value !== 'string' || !value.trim()) return [];
+      optionExplanations[key] = value.trim();
+    }
+    if (!Number.isInteger(position) || position < 1 || position > 100 || positions.has(position) ||
+        !question || !['basic','intermediate','advanced'].includes(difficulty) ||
+        !arabicExplanation || references.length === 0) return [];
+    positions.add(position);
+    output.push({position,question,difficulty,arabicExplanation,references,optionExplanations});
+  }
+  return positions.size === 100 ? output : [];
 }
 
 function updateQuestionStats(count) {
