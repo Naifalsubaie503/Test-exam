@@ -160,9 +160,10 @@ begin
     end if;
 
     insert into public.hse_scenario_attempts (
-      employee_user_id, employee_id, candidate_name, question_positions
+      employee_user_id, employee_id, candidate_name, question_positions, answers
     ) values (
-      p_employee_user_id, btrim(p_employee_id), btrim(p_candidate_name), v_positions
+      p_employee_user_id, btrim(p_employee_id), btrim(p_candidate_name), v_positions,
+      (select jsonb_agg(null::jsonb) from generate_series(1,25))
     )
     returning * into v_attempt;
   end if;
@@ -374,6 +375,11 @@ begin
   if v_count <> 100 then
     raise exception 'Scenario explanations must match every existing question exactly and include Arabic explanations, references, difficulty and option explanations.'
       using errcode = '22023';
+  end if;
+
+  if exists (select 1 from public.hse_scenario_attempts where status = 'in_progress') then
+    raise exception 'Cannot update Scenario learning metadata while an attempt is in progress.'
+      using errcode = '55000';
   end if;
 
   update public.hse_scenario_questions existing
