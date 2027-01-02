@@ -5,7 +5,10 @@ let candidate = null;
 let submitting = false;
 let accessToken = "";
 let employeeProfile = null;
-let standardAttemptId = null;
+let activeAttemptId = null;
+let progressSaveQueue = Promise.resolve();
+let progressSaveError = false;
+let bookmarkedQuestionIds = new Set();
 let authClient = null;
 
 const config = window.HSE_CONFIG || {};
@@ -23,7 +26,7 @@ const examDetails = {
   },
   scenario:{
     title:'Construction HSE Scenario-Based Exam',
-    description:'Choose the best response to 100 practical construction HSE scenarios.',
+    description:'Complete 25 randomized scenario-based questions selected from the independent 100-question bank. Pass mark: 60%.',
   },
 };
 const els = {
@@ -43,7 +46,11 @@ const els = {
   progressBar:document.getElementById('progressBar'),
   progressValue:document.getElementById('progressValue'),
   prev:document.getElementById('prevBtn'),
-  next:document.getElementById('nextBtn')
+  next:document.getElementById('nextBtn'),
+  bookmark:document.getElementById('bookmarkQuestionBtn'),
+  historyPanel:document.getElementById('examHistoryPanel'),
+  historyList:document.getElementById('examHistoryList'),
+  historySummary:document.getElementById('examHistorySummary')
 };
 
 document.getElementById('totalQuestions').textContent = '—';
@@ -120,12 +127,12 @@ async function loadQuestions() {
     });
     const payload = await response.json();
     if (!response.ok) {
-      if (examId === 'standard' && Number.isInteger(payload.remainingEligible)) {
-        throw new Error(`You have ${payload.remainingEligible} eligible question(s) remaining. At least 25 are required to start another attempt.`);
+      if (Number.isInteger(payload.remainingEligible)) {
+        throw new Error(`You have ${payload.remainingEligible} eligible questions remaining. At least 25 are required to start another attempt.`);
       }
       throw new Error(payload.error || 'Could not load the examination.');
     }
-    const expectedQuestionCount = examId === 'standard' ? 25 : 100;
+    const expectedQuestionCount = 25;
     if (
       payload.examId !== examId ||
       !Array.isArray(payload.questions) ||
@@ -139,26 +146,37 @@ async function loadQuestions() {
         item.options.length !== 4 ||
         item.options.some(option => typeof option !== 'string' || !option.trim()) ||
         new Set(item.options.map(option => option.trim().toLowerCase())).size !== 4 ||
-        (examId === 'standard' && (typeof item.questionId !== 'string' || !['basic','intermediate','advanced'].includes(item.difficulty)))
+        (typeof item.questionId !== 'string' || !['basic','intermediate','advanced'].includes(item.difficulty))
       )
     ) {
       throw new Error('The examination bank is incomplete or invalid. Please contact the administrator.');
     }
     questions.push(...payload.questions);
     answers = new Array(questions.length).fill(null);
-    if (examId === 'standard') {
-      standardAttemptId = payload.attemptId;
-      const saved = sessionStorage.getItem('hse-standard-attempt-' + standardAttemptId);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length === answers.length &&
-              parsed.every(value => value === null || (Number.isInteger(value) && value >= 0 && value <= 3))) {
-            answers = parsed;
-          }
-        } catch {
-          sessionStorage.removeItem('hse-standard-attempt-' + standardAttemptId);
+    activeAttemptId = payload.attemptId;
+    const saved = sessionStorage.getItem('hse-attempt-' + examId + '-' + activeAttemptId);
+    const serverSaved = Array.isArray(payload.savedAnswers) && payload.savedAnswers.length === answers.length
+      ? payload.savedAnswers : null;
+    if (serverSaved && serverSaved.every(value => value === null || (Number.isInteger(value) && value >= 0 && value <= 3))) {
+      answers = serverSaved.slice();
+    }
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === answers.length &&
+            parsed.every(value => value === null || (Number.isInteger(value) && value >= 0 && value <= 3))) {
+          answers = parsed;
         }
+      } catch {
+        sessionStorage.removeItem('hse-attempt-' + examId + '-' + activeAttemptId);
+      }
+    }
+    if (employeeProfile?.employee_id) {
+      const bookmarkKey = 'hse-exam-bookmarks-' + employeeProfile.employee_id + '-' + examId;
+      try {
+        bookmarkedQuestionIds = new Set(JSON.parse(localStorage.getItem(bookmarkKey) || '[]'));
+      } catch {
+        bookmarkedQuestionIds = new Set();
       }
     }
     document.getElementById('totalQuestions').textContent = questions.length;
@@ -221,7 +239,12 @@ function updateProgress() {
 function renderQuestion() {
   const item = questions[current];
   els.questionText.textContent = item.question;
-  els.questionSection.textContent = item.section || 'General';
+  els.questionSection.textContent = (item.section || 'General') + (item.difficulty ? ' · ' + item.difficulty : '');
+  if (els.bookmark) {
+    const saved = bookmarkedQuestionIds.has(item.questionId);
+    els.bookmark.textContent = saved ? '★ Bookmarked' : '☆ Bookmark question';
+    els.bookmark.setAttribute('aria-pressed', String(saved));
+  }
   els.questionNumber.textContent = `Question ${current + 1} of ${questions.length}`;
   els.options.innerHTML = '';
   item.options.forEach((text,index) => {
@@ -239,9 +262,8 @@ function renderQuestion() {
     letter.textContent = String.fromCharCode(65 + index);
     input.addEventListener('change', () => {
       answers[current] = index;
-      if (examId === 'standard' && standardAttemptId) {
-        sessionStorage.setItem('hse-standard-attempt-' + standardAttemptId, JSON.stringify(answers));
-      }
+      sessionStorage.setItem('hse-attempt-' + examId + '-' + activeAttemptId, JSON.stringify(answers));
+      queueProgressSave();
       renderQuestion();
       updateProgress();
     });
@@ -321,7 +343,7 @@ async function submitExam() {
         Authorization:`Bearer ${accessToken}`,
         'Content-Type':'application/json'
       },
-      body:JSON.stringify({action:'submit',examId,candidate,answers,attemptId:standardAttemptId,turnstileToken:verifiedToken})
+      body:JSON.stringify({action:'submit',examId,candidate,answers,attemptId:activeAttemptId,turnstileToken:verifiedToken})
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Submission failed.');
@@ -347,9 +369,9 @@ async function submitExam() {
     document.getElementById('resultPassStatus').textContent = passed
       ? 'PASS — the required score is 60%.'
       : 'NOT PASS — the required score is 60%.';
-    if (examId === 'standard') {
-      sessionStorage.removeItem('hse-standard-attempt-' + standardAttemptId);
-      renderStandardReview(Array.isArray(payload.review) ? payload.review : []);
+    sessionStorage.removeItem('hse-attempt-' + examId + '-' + activeAttemptId);
+    if (examId === 'standard' || examId === 'scenario') {
+      renderAnswerReview(Array.isArray(payload.review) ? payload.review : []);
     }
     els.exam.hidden = true;
     els.result.hidden = false;
@@ -403,7 +425,48 @@ function showStartMessage(text) {
 })();
 
 
-function renderStandardReview(items) {
+async function fetchExamHistory() {
+  if (!employeeProfile || !els.historyPanel || !els.historyList) return;
+  els.historyPanel.hidden = false;
+  els.historyList.textContent = 'Loading your previous attempts…';
+  try {
+    const response = await fetch(`${url}/functions/v1/hse-exam`, {
+      method:'POST',
+      headers:{apikey:anonKey,Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'my_exam_history'})
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'Could not load attempt history.');
+    els.historyList.replaceChildren();
+    const summary = payload.summary || {};
+    if (els.historySummary) {
+      els.historySummary.textContent = `Completed: ${summary.totalAttempts || 0} · Passed: ${summary.passed || 0} · Not passed: ${summary.notPassed || 0} · Average score: ${summary.averageScore == null ? '—' : summary.averageScore + '%'}`;
+    }
+    const attempts = Array.isArray(payload.attempts) ? payload.attempts : [];
+    if (!attempts.length) {
+      els.historyList.textContent = 'You have no previous attempts yet.';
+      return;
+    }
+    attempts.forEach(item => {
+      const row = document.createElement('article');
+      row.className = 'exam-history-item';
+      const name = document.createElement('strong');
+      name.textContent = item.examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam';
+      const result = document.createElement('span');
+      result.textContent = item.status === 'submitted'
+        ? `${item.score}% · ${item.correct}/25 · ${item.passed ? 'PASS' : 'NOT PASS'}`
+        : 'IN PROGRESS · Saved attempt';
+      const date = document.createElement('small');
+      date.textContent = item.submitted_at ? new Date(item.submitted_at).toLocaleString() : new Date(item.started_at).toLocaleString();
+      row.append(name,result,date);
+      els.historyList.appendChild(row);
+    });
+  } catch (error) {
+    els.historyList.textContent = error.message || 'Attempt history is unavailable.';
+  }
+}
+
+function renderAnswerReview(items) {
   const section = document.getElementById('standardReview');
   const list = document.getElementById('standardReviewList');
   if (!section || !list) return;
@@ -412,6 +475,8 @@ function renderStandardReview(items) {
     section.hidden = true;
     return;
   }
+  const heading = section.querySelector('h2');
+  if (heading) heading.textContent = examId === 'standard' ? 'Standard Basic Safety — Answer Review' : 'Scenario Exam — Answer Review';
   items.forEach((item, index) => {
     const card = document.createElement('article');
     card.className = 'standard-review-item';
@@ -426,11 +491,27 @@ function renderStandardReview(items) {
     correct.textContent = 'Correct answer: ' +
       (Number.isInteger(item.correctAnswer) ? item.options?.[item.correctAnswer] || '—' : 'Unavailable');
     const explanation = document.createElement('p');
+    explanation.dir = 'rtl';
+    explanation.style.textAlign = 'right';
     explanation.textContent = item.arabicExplanation || 'لا يوجد شرح متاح لهذا السؤال.';
+    const optionExplain = document.createElement('div');
+    const optionExplanations = item.optionExplanations || {};
+    const optionParts = ['A','B','C','D'].map((letter,i) => {
+      const p = document.createElement('p');
+      p.textContent = letter + ': ' + (typeof optionExplanations[String(i)] === 'string' && optionExplanations[String(i)].trim()
+        ? optionExplanations[String(i)] : 'لا يوجد شرح منفصل لهذا الخيار حتى الآن.');
+      return p;
+    });
+    optionParts.forEach(p => optionExplain.appendChild(p));
+    optionExplain.className = 'standard-option-explanations';
+    const optionHeading = document.createElement('strong');
+    optionHeading.textContent = 'Explanation for each option';
+    optionExplain.prepend(optionHeading);
+    optionExplain.hidden = !Object.values(optionExplanations).some(value => typeof value === 'string' && value.trim());
     const status = document.createElement('span');
     status.className = item.isCorrect ? 'review-correct' : 'review-incorrect';
     status.textContent = item.isCorrect ? 'CORRECT' : 'INCORRECT';
-    card.append(title, status, question, selected, correct, explanation);
+    card.append(title, status, question, selected, correct, explanation, optionExplain);
     if (Array.isArray(item.references) && item.references.length) {
       const refs = document.createElement('p');
       refs.className = 'standard-review-references';
@@ -445,3 +526,57 @@ function renderStandardReview(items) {
   });
   section.hidden = false;
 }
+
+
+function queueProgressSave() {
+  if (!activeAttemptId || (examId !== 'standard' && examId !== 'scenario')) return;
+  const snapshot = answers.slice();
+  progressSaveQueue = progressSaveQueue.then(async () => {
+    const response = await fetch(`${url}/functions/v1/hse-exam`, {
+      method:'POST',
+      headers:{
+        apikey:anonKey,
+        Authorization:`Bearer ${accessToken}`,
+        'Content-Type':'application/json'
+      },
+      body:JSON.stringify({
+        action:'save_progress',
+        examId,
+        attemptId:activeAttemptId,
+        answers:snapshot
+      })
+    });
+    const payload = await response.json();
+    if (!response.ok || payload.saved !== true) {
+      progressSaveError = true;
+      els.examMessage.textContent = payload.error || 'Your latest answer could not be saved to your account. Check your connection before leaving the page.';
+      return;
+    }
+    progressSaveError = false;
+    els.examMessage.textContent = 'Progress saved to your employee account.';
+  }).catch(() => {
+    progressSaveError = true;
+    els.examMessage.textContent = 'Your progress is saved on this device, but the server did not confirm the account backup. Check your connection before leaving the page.';
+  });
+}
+
+async function loadExamHistory() {
+  if (!els.historyPanel || !els.historyList || !employeeProfile || !activeAttemptId) return;
+}
+
+
+if (els.bookmark) {
+  els.bookmark.addEventListener('click', () => {
+    const item = questions[current];
+    if (!item || !employeeProfile?.employee_id || !examId) return;
+    const id = item.questionId;
+    if (bookmarkedQuestionIds.has(id)) bookmarkedQuestionIds.delete(id);
+    else bookmarkedQuestionIds.add(id);
+    const key = 'hse-exam-bookmarks-' + employeeProfile.employee_id + '-' + examId;
+    localStorage.setItem(key, JSON.stringify([...bookmarkedQuestionIds]));
+    renderQuestion();
+  });
+}
+
+document.getElementById('loadExamHistoryBtn')?.addEventListener('click', fetchExamHistory);
+document.getElementById('downloadResultBtn')?.addEventListener('click', () => window.print());
