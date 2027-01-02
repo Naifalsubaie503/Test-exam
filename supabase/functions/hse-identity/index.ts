@@ -13,7 +13,10 @@ function corsHeaders(request: Request) {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Vary": "Origin",
   };
-  if (origin && allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  const approvedVercelOrigin = origin !== null && /^https:\/\/safety-officer-guide(?:-[a-z0-9-]+-safety-officer-guide)?\.vercel\.app$/i.test(origin);
+  if (origin && (allowed.includes(origin) || approvedVercelOrigin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
   return headers;
 }
 
