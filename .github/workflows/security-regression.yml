@@ -5,6 +5,7 @@ on:
     branches:
       - hse-exam-review
       - exams-only-vercel
+      - three-exams-launch
   pull_request:
     branches:
       - main
