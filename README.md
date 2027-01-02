@@ -2,7 +2,7 @@
 
 This repository contains the SAFETY OFFICER GUIDE website, two separate HSE examinations, a private employee area, administrator tools, and Supabase server functions.
 
-**Important deployment status:** the employee access system in this branch is code only until the SQL migrations are applied, the Edge Functions are deployed, and the branch is published through Cloudflare Pages. The existing GitHub Pages address does not run Cloudflare Pages middleware and remains publicly reachable until GitHub Pages is disabled after a verified cutover. Do not describe the current live GitHub Pages site as protected.
+**Important deployment status:** this is the Vercel preview branch for the three-exam launch. The application build and repository security regression checks have passed, but the live service is not production-ready until the Supabase SQL migrations are applied, both Edge Functions are deployed, Turnstile is configured, the approved exam banks are loaded, and account/submission flows pass real integration tests. The existing GitHub Pages address does not run the Vercel middleware and remains publicly reachable until GitHub Pages is disabled after a verified cutover. Do not describe it as protected.
 
 ## Employee access model
 
@@ -38,8 +38,11 @@ Run the SQL files in the Supabase SQL Editor in this exact order:
 1. supabase-schema.sql
 2. supabase-security-hardening.sql
 3. supabase-employee-security.sql
+4. supabase/migrations/20270102000100_standard_basic_safety.sql
+5. supabase/migrations/20270102000200_scenario_attempts.sql
+6. supabase/migrations/20270102000300_standard_security_events.sql
 
-The third migration creates the private employee allowlist, employee profiles, employee records, audit log, registration rate-limit table, one-time activation claim function, and the 21 approved employee IDs. It does not add activation codes; administrators issue those after deployment.
+The employee-security SQL creates the private employee allowlist, employee profiles, employee records, audit log, registration rate-limit table, one-time activation claim function, and the 21 approved employee IDs. It does not add activation codes; administrators issue those after deployment. The numbered migrations add the isolated Standard attempt engine, Scenario attempt engine, and Standard security-event support. Back up the database and inspect existing tables before applying them. Do not seed or publish an exam bank until its approved question source has passed technical review.
 
 ### 2. Configure Cloudflare Turnstile
 
@@ -87,23 +90,21 @@ supabase functions deploy hse-identity --no-verify-jwt
 
 The hse-identity function validates employee activation, creates employee Auth accounts server-side, checks employee/admin roles, serves private profiles and records, and restricts administrator actions. The hse-exam function now requires an active employee or administrator session to retrieve question banks or submit an exam.
 
-### 6. Deploy the review branch to Cloudflare Pages
+### 6. Deploy the three-exam launch branch to Vercel Preview
 
-Create a Cloudflare Pages project connected to this GitHub repository. During review, deploy the hse-exam-review branch, not main.
+Use the existing Vercel project `safety-officer-guide`, already linked to this repository. Deploy the `three-exams-launch` branch as a Preview deployment only. Do not promote it to Production or merge it into `main` until the release checklist is complete.
 
-Use a static HTML deployment from the repository root:
-- Build command: none (or a harmless no-op if the dashboard requires a command).
-- Build output directory: repository root (.).
-- Ensure functions/_middleware.js and _routes.json are included in the deployed project.
+Use the repository root as the static output. The Vercel `middleware.js` file handles `/api/session`, `/api/logout`, protected pages, role checks, Secure/HttpOnly session cookies and security response headers. Keep `_routes.json` and `functions/_middleware.js` for the historical Pages deployment; they do not replace Vercel middleware.
 
-Add these Cloudflare Pages environment variables for both Preview and Production as appropriate:
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the Vercel Preview environment for this branch. The `config.js` publishable key is public client configuration; never place a service-role key or other server secret in it.
 
-- SUPABASE_URL
-- SUPABASE_ANON_KEY
+Use this branch alias for testing so the browser origin remains stable:
 
-The middleware invokes the identity Edge Function before serving protected files, sets a Secure, HttpOnly, SameSite session cookie, rejects employees from administrator routes, and adds security response headers. All content-bearing routes (the homepage, guide modules, activity pages, examinations, employee profile page and administrator page) remain included in _routes.json. Only deliberately public sign-in and browser-code assets are excluded to reduce unnecessary function invocations; never exclude guide pages, activity pages, exam pages, source files or private profile HTML.
+`https://safety-officer-guide-git-three-exam-4e9405-safety-officer-guide.vercel.app`
 
-After deployment, use the Pages hostname in HSE_ALLOWED_ORIGINS, HSE_TURNSTILE_HOSTNAMES, and the Turnstile widget's hostname list.
+The Edge Functions must allow the Vercel branch alias and the intended production hostname in `HSE_ALLOWED_ORIGINS` and `HSE_TURNSTILE_HOSTNAMES`. Keep those values limited to the exact approved hosts. The Vercel Preview deployment has SSO protection; it is not the public production domain.
+
+The client Turnstile site key is currently blank in `config.js`. Configure a real site key for the Vercel preview hostname and place the matching secret only in Supabase Edge Function secrets as `CLOUDFLARE_TURNSTILE_SECRET_KEY`. Do not disable verification to make tests pass.
 
 ### 7. Register the administrator and issue employee activation codes
 
@@ -126,14 +127,15 @@ on conflict (user_id) do nothing;
 
 ### 8. Disable the old public GitHub Pages deployment only after cutover
 
-The existing address https://naifalsubaie503.github.io/Test-exam/ is hosted by GitHub Pages and does not run the new middleware. It must be disabled after Cloudflare Pages has been fully configured and tested. Otherwise visitors can bypass Cloudflare by opening the old GitHub Pages URL.
+The existing address `https://naifalsubaie503.github.io/Test-exam/` is hosted by GitHub Pages and does not run the new Vercel middleware. It must be disabled after Vercel and Supabase have been fully configured and tested. Otherwise visitors can bypass Vercel by opening the old GitHub Pages URL.
 
-**Repository visibility matters too:** a public GitHub repository exposes its source files independently of the hosted website. For a private employee platform, change the repository to private before the production cutover, or move any content that must remain private out of the public repository. The Cloudflare login page does not hide public GitHub source files.
+**Repository visibility is a release blocker:** the GitHub repository is currently public and contains Standard MCQ source/review files that include correct-answer information. Vercel SSO does not protect files in a public GitHub repository. Before any real exam launch, make the repository private and review the public Git history; deleting a file in a new commit does not remove its earlier public versions. Do not publish answer keys to browser assets, public JSON, or a public repository.
 
 ## Existing HSE examination and security controls
 
-- General Construction HSE and Construction HSE Scenario-Based remain separate 100-question examinations.
-- Answer keys remain server-side; the browser receives question text and options only.
+- General Construction HSE remains a separate 100-question examination.
+- Standard Basic Safety and Scenario-Based remain separate 100-question banks, with 25-question attempts.
+- Answer keys remain server-side; the browser receives question text and options only. The Standard MCQ bank is marked technical-review-required and must not be published until an authorized administrator confirms its Saudi/client/project technical review.
 - The 60% pass mark is enforced server-side.
 - Exam access and submissions require a valid employee or administrator session.
 - Exam submissions, question retrieval, registration, employee report creation and authentication have server-side validation and abuse controls. Employee accounts are limited to 20 report/observation submissions per hour.
@@ -144,10 +146,10 @@ The existing address https://naifalsubaie503.github.io/Test-exam/ is hosted by G
 
 Do not merge this branch to main or announce the platform as protected until all of the following have been completed:
 
-- [ ] Supabase migrations applied in the order above.
-- [ ] Both Edge Functions deployed with the required secrets.
-- [ ] Turnstile enabled in Supabase Auth and configured for the final host.
-- [ ] Cloudflare Pages environment variables set.
+- [ ] Supabase base SQL and numbered migrations applied in the order above.
+- [ ] Both Edge Functions deployed with the required secrets and verified on the Vercel host.
+- [ ] Real Turnstile site key configured in `config.js` and matching server secret configured in Supabase.
+- [ ] Vercel Preview environment variables set and Vercel branch alias tested.
 - [ ] Employee registration tested with one valid activation code.
 - [ ] Reused, expired and incorrect activation codes rejected.
 - [ ] A normal employee cannot access another employee's profile or records.
@@ -156,14 +158,15 @@ Do not merge this branch to main or announce the platform as protected until all
 - [ ] A direct URL request to every protected HTML, JS, SQL, JSON and activity file redirects or is denied without a valid session.
 - [ ] A direct unauthenticated call to question retrieval and exam submission is rejected.
 - [ ] Admin record edits and status changes appear in the audit log.
-- [ ] The old GitHub Pages deployment is disabled and the repository visibility decision is completed.
+- [ ] Public repository answer-key exposure is resolved, including historical versions; repository visibility is private before launch.
+- [ ] The old GitHub Pages deployment is disabled.
 - [ ] Browser tests completed on desktop and mobile.
 
 This is a layered access-control implementation, not a promise that any system is impossible to hack. Production protection depends on the migrations, Edge Function secrets, Cloudflare deployment, repository visibility and direct-access tests being completed.
 
 ## Home page service modes
 
-The home page includes an explicit **Are you on site right now?** selector. Choosing On Site shows field readiness, topic search, activity guides and employee reporting, plus clearly marked planned tools such as TBT/JSA builders, inspections, heat-stress monitoring and event reporting. Choosing Off Site shows the exam centre, My Profile and the planned learning-development services (knowledge gap analysis, personal improvement plan, performance history, skill badges and wrong-answer practice). Services marked Coming Soon are not implemented yet.
+The current launch scope exposes only three examinations: General Construction HSE, Standard Basic Safety, and Construction HSE Scenario-Based. All other HSE tools and services are displayed as Coming Soon and are not selectable. The previous service-mode and workspace plans remain deferred.
 
 
 ## Home page cleanup
