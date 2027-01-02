@@ -185,6 +185,7 @@ async function refresh() {
     submissions = result.submissions;
     renderSubmissions();
     refreshSecurityEvents();
+    refreshBankStatus();
     return true;
   } catch (error) {
     const target = document.getElementById('loginPanel').classList.contains('hidden')
@@ -247,11 +248,38 @@ async function refreshSecurityEvents() {
   }
 }
 
+async function refreshBankStatus() {
+  const container = document.getElementById('examBankStatus');
+  if (!container) return;
+  container.textContent = 'Checking question banks…';
+  try {
+    const result = await callAdmin('admin_exam_status');
+    const banks = Array.isArray(result.banks) ? result.banks : [];
+    container.replaceChildren();
+    banks.forEach(bank => {
+      const row = document.createElement('p');
+      row.className = 'bank-readiness-row';
+      const label = bank.examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam';
+      const status = bank.ready ? 'READY' : 'NOT READY';
+      row.textContent = label + ': ' + status + ' — ' + bank.questionCount + '/100 questions, ' + bank.answerKeyCount + '/100 answer keys';
+      container.appendChild(row);
+      if (Array.isArray(bank.errors) && bank.errors.length) {
+        const detail = document.createElement('small');
+        detail.textContent = bank.errors.join(' · ');
+        container.appendChild(detail);
+      }
+    });
+    if (!banks.length) container.textContent = 'No question bank status returned.';
+  } catch (error) {
+    container.textContent = error.message || 'Question bank status could not be loaded.';
+  }
+}
+
 function renderSubmissions() {
   const body = document.getElementById('submissionRows');
   body.innerHTML = submissions.length ? submissions.map(row => `
     <tr>
-      <td>${row.exam_id === 'scenario' ? 'Scenario-Based' : 'General HSE'}</td>
+      <td>${row.exam_id === 'standard' ? 'Standard Basic Safety' : row.exam_id === 'scenario' ? 'Scenario-Based' : 'General HSE'}</td>
       <td>${escapeHtml(row.candidate_name || '')}</td>
       <td>${escapeHtml(row.student_id || '')}</td>
       <td>${escapeHtml(row.department || '')}</td>
@@ -272,26 +300,46 @@ document.getElementById('importBtn').addEventListener('click', async () => {
   const file = document.getElementById('questionFile').files[0];
   const examId = document.getElementById('examBankSelect').value;
   let text = document.getElementById('questionJson').value.trim();
-  let questions;
+  let parsed;
   try {
     if (file) text = await file.text();
     if (!text) return message('Choose a file or paste JSON.', 'adminMessage');
-    if (file && !/\.json$/i.test(file.name)) {
-      throw new Error('Only an approved JSON question bank is accepted. HTML answer guides do not contain verified four-option questions.');
+    if (file && !/\\.json$/i.test(file.name)) {
+      throw new Error('Only a JSON question bank is accepted.');
     }
-    questions = JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch (error) {
     return message(error instanceof Error ? error.message : 'Could not parse the question file.', 'adminMessage');
   }
-  const count = Array.isArray(questions) ? questions.length : 0;
-  questions = normalizeQuestions(questions);
-  if (count !== 100 || questions.length !== 100) {
-    return message('Each exam requires exactly 100 approved questions with four distinct options and a correct-answer index. No questions were imported.', 'adminMessage');
+
+  let questions = [];
+  let technicalReviewConfirmed = false;
+  if (examId === 'standard') {
+    const approval = document.getElementById('standardReviewConfirmation');
+    if (!approval?.checked) {
+      return message('Complete and confirm the Standard Basic Safety technical review before publishing this bank.', 'adminMessage');
+    }
+    if (!parsed || parsed.bankId !== 'standard-basic-safety' || !Array.isArray(parsed.questions)) {
+      return message('Select the STANDARD BASIC SAFETY MCQ bank file, not the older direct question-and-answer file.', 'adminMessage');
+    }
+    questions = normalizeStandardQuestions(parsed.questions);
+    technicalReviewConfirmed = true;
+    if (questions.length !== 100) {
+      return message('The Standard bank must contain 100 unique MCQs with four distinct options, one correct answer, Arabic explanation and references.', 'adminMessage');
+    }
+  } else {
+    const bank = Array.isArray(parsed) ? parsed : parsed?.questions;
+    questions = normalizeQuestions(bank);
+    if (!Array.isArray(bank) || bank.length !== 100 || questions.length !== 100) {
+      return message('The Scenario bank must contain exactly 100 valid MCQs with four distinct options and a correct-answer index.', 'adminMessage');
+    }
   }
+
   try {
-    await callAdmin('publish_questions', {examId,questions});
+    await callAdmin('publish_questions', {examId,questions,technicalReviewConfirmed});
     updateQuestionStats(questions.length);
-    message(`${questions.length} questions published.`, 'adminMessage', false);
+    message(`${questions.length} questions published to ${examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam'}.`, 'adminMessage', false);
+    refreshBankStatus();
   } catch (error) {
     message(error.message, 'adminMessage');
   }
@@ -316,6 +364,34 @@ function normalizeQuestions(input) {
       item.answer < item.options.length &&
       new Set(item.options.map(option => option.trim().toLowerCase())).size === 4
     );
+}
+
+function normalizeStandardQuestions(input) {
+  if (!Array.isArray(input) || input.length !== 100) return [];
+  const ids = new Set();
+  const questionTexts = new Set();
+  const output = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const id = String(item.id || '').trim();
+    const question = String(item.question || '').trim();
+    const section = String(item.section || '').trim();
+    const difficulty = String(item.difficulty || '');
+    const options = Array.isArray(item.options) ? item.options.map(value => String(value).trim()) : [];
+    const answer = Number(item.answer);
+    const arabicExplanation = String(item.arabicExplanation || '').trim();
+    const references = Array.isArray(item.references) ? item.references : [];
+    if (!id || ids.has(id) || !question || questionTexts.has(question.toLowerCase()) ||
+        !section || !['basic','intermediate','advanced'].includes(difficulty) ||
+        options.length !== 4 || options.some(value => !value) ||
+        new Set(options.map(value => value.toLowerCase())).size !== 4 ||
+        !Number.isInteger(answer) || answer < 0 || answer > 3 ||
+        !arabicExplanation || references.length === 0) return [];
+    ids.add(id);
+    questionTexts.add(question.toLowerCase());
+    output.push({id,section,difficulty,question,options,answer,arabicExplanation,references});
+  }
+  return output;
 }
 
 function updateQuestionStats(count) {
