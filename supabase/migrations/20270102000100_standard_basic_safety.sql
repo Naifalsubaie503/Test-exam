@@ -147,7 +147,7 @@ begin
   end if;
 
   insert into public.hse_standard_questions (
-    question_id, position, section, difficulty, question, options, arabic_explanation, references_json
+    question_id, position, section, difficulty, question, options, arabic_explanation, references_json, option_explanations
   )
   select
     item ->> 'id',
@@ -248,9 +248,10 @@ begin
     end if;
 
     insert into public.hse_standard_attempts (
-      employee_user_id, employee_id, candidate_name, question_ids
+      employee_user_id, employee_id, candidate_name, question_ids, answers
     ) values (
-      p_employee_user_id, btrim(p_employee_id), btrim(p_candidate_name), v_question_ids
+      p_employee_user_id, btrim(p_employee_id), btrim(p_candidate_name), v_question_ids,
+      (select jsonb_agg(null::jsonb) from generate_series(1,25))
     )
     returning * into v_attempt;
   end if;
@@ -275,6 +276,7 @@ begin
   return jsonb_build_object(
     'attemptId', v_attempt.id,
     'remainingEligible', v_remaining,
+    'savedAnswers', v_attempt.answers,
     'questions', v_questions
   );
 end;
