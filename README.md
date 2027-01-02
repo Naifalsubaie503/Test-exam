@@ -1,6 +1,6 @@
 # SAFETY OFFICER GUIDE — Protected Employee Platform
 
-This repository contains the SAFETY OFFICER GUIDE website, two separate HSE examinations, a private employee area, administrator tools, and Supabase server functions.
+This repository contains the SAFETY OFFICER GUIDE website, three separate HSE examinations, a private employee area, administrator tools, and Supabase server functions.
 
 **Important deployment status:** this is the Vercel preview branch for the three-exam launch. The application build and repository security regression checks have passed, but the live service is not production-ready until the Supabase SQL migrations are applied, both Edge Functions are deployed, Turnstile is configured, the approved exam banks are loaded, and account/submission flows pass real integration tests. The existing GitHub Pages address does not run the Vercel middleware and remains publicly reachable until GitHub Pages is disabled after a verified cutover. Do not describe it as protected.
 
@@ -43,7 +43,7 @@ Run the SQL files in the Supabase SQL Editor in this exact order:
 6. supabase/migrations/20270102000300_standard_security_events.sql
 7. supabase/migrations/20270102000400_general_persistent_attempts.sql
 
-The employee-security SQL creates the private employee allowlist, employee profiles, employee records, audit log, registration rate-limit table, one-time activation claim function, and the 21 approved employee IDs. It does not add activation codes; administrators issue those after deployment. The numbered migrations add the isolated Standard attempt engine, Scenario attempt engine, and Standard security-event support. Back up the database and inspect existing tables before applying them. Do not seed or publish an exam bank until its approved question source has passed technical review.
+The employee-security SQL creates the private employee allowlist, employee profiles, employee records, audit log, registration rate-limit table, one-time activation claim function, and the 21 approved employee IDs. It does not add activation codes; administrators issue those after deployment. The numbered migrations add the isolated Standard attempt engine, Scenario attempt engine, Standard security-event support, and persistent General attempts/progress. Back up the database and inspect existing tables before applying them. Do not seed or publish an exam bank until its approved question source has passed technical review.
 
 ### 2. Configure Cloudflare Turnstile
 
