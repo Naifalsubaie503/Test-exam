@@ -188,7 +188,7 @@ test("General exam uses its own 100-question bank while Standard and Scenario ke
 
 test("Vercel domains are permitted by the exam Edge Function CORS and Turnstile hostname checks", () => {
   assert.match(exam, /safety-officer-guide\.vercel\.app/);
-  assert.match(exam, /safety-officer-guide-git-three-exams-launch-safety-officer-guide\.vercel\.app/);
+  assert.match(exam, /safety-officer-guide-git-three-exam-4e9405-safety-officer-guide\.vercel\.app/);
 });;
 
 test("administrator login shell is separate and employee portal uses Employee ID", () => {
