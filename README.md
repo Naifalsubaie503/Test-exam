@@ -41,6 +41,7 @@ Run the SQL files in the Supabase SQL Editor in this exact order:
 4. supabase/migrations/20270102000100_standard_basic_safety.sql
 5. supabase/migrations/20270102000200_scenario_attempts.sql
 6. supabase/migrations/20270102000300_standard_security_events.sql
+7. supabase/migrations/20270102000400_general_persistent_attempts.sql
 
 The employee-security SQL creates the private employee allowlist, employee profiles, employee records, audit log, registration rate-limit table, one-time activation claim function, and the 21 approved employee IDs. It does not add activation codes; administrators issue those after deployment. The numbered migrations add the isolated Standard attempt engine, Scenario attempt engine, and Standard security-event support. Back up the database and inspect existing tables before applying them. Do not seed or publish an exam bank until its approved question source has passed technical review.
 
