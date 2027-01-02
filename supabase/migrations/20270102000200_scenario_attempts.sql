@@ -113,6 +113,13 @@ begin
     return jsonb_build_object('error','invalid_bank','questionCount',v_bank_count);
   end if;
 
+  if (select count(*) from public.hse_scenario_questions
+      where length(btrim(arabic_explanation)) > 0
+        and jsonb_typeof(references_json) = 'array'
+        and jsonb_array_length(references_json) > 0) <> 100 then
+    return jsonb_build_object('error','incomplete_learning_content');
+  end if;
+
   select count(*)::integer into v_remaining
   from public.hse_scenario_questions q
   where not exists (
@@ -180,8 +187,234 @@ begin
   return jsonb_build_object(
     'attemptId',v_attempt.id,
     'remainingEligible',v_remaining,
+    'savedAnswers',v_attempt.answers,
     'questions',v_questions
   );
+end;
+$function$;
+
+create or replace function public.save_hse_scenario_attempt_progress(
+  p_employee_user_id uuid,
+  p_attempt_id uuid,
+  p_answers jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if p_employee_user_id is null or p_attempt_id is null or p_answers is null
+     or jsonb_typeof(p_answers) <> 'array'
+     or jsonb_array_length(p_answers) <> 25
+     or exists (
+       select 1 from jsonb_array_elements(p_answers) as a(value)
+       where value <> 'null'::jsonb
+         and (jsonb_typeof(value) <> 'number' or (value #>> '{}') !~ '^[0-3]
+  p_employee_user_id uuid,
+  p_attempt_id uuid,
+  p_answers jsonb,
+  p_department text default '',
+  p_email text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_attempt public.hse_scenario_attempts%rowtype;
+  v_answer_json jsonb;
+  v_answer integer;
+  v_key integer;
+  v_correct integer := 0;
+  v_unanswered integer := 0;
+  v_score integer;
+  v_correct_positions integer[] := array[]::integer[];
+  v_review jsonb;
+  i integer;
+begin
+  if p_employee_user_id is null or p_attempt_id is null or p_answers is null
+     or jsonb_typeof(p_answers) <> 'array'
+     or jsonb_array_length(p_answers) <> 25 then
+    raise exception 'The submitted Scenario attempt is invalid.' using errcode = '22023';
+  end if;
+
+  select * into v_attempt
+  from public.hse_scenario_attempts
+  where id = p_attempt_id
+    and employee_user_id = p_employee_user_id
+  for update;
+
+  if not found or v_attempt.status <> 'in_progress' then
+    raise exception 'This Scenario attempt is no longer active.' using errcode = '55000';
+  end if;
+
+  for i in 1..25 loop
+    v_answer_json := p_answers -> (i - 1);
+
+    select k.answer into v_key
+    from public.hse_scenario_answer_keys k
+    where k.position = v_attempt.question_positions[i];
+
+    if v_key is null then
+      raise exception 'The Scenario answer key is incomplete.' using errcode = '55000';
+    end if;
+
+    if v_answer_json = 'null'::jsonb then
+      v_unanswered := v_unanswered + 1;
+    else
+      if jsonb_typeof(v_answer_json) <> 'number'
+         or (v_answer_json #>> '{}') !~ '^[0-3]$' then
+        raise exception 'A Scenario answer is outside the valid option range.' using errcode = '22023';
+      end if;
+
+      v_answer := (v_answer_json #>> '{}')::integer;
+      if v_answer = v_key then
+        v_correct := v_correct + 1;
+        v_correct_positions := array_append(v_correct_positions, v_attempt.question_positions[i]);
+      end if;
+    end if;
+  end loop;
+
+  v_score := round((v_correct::numeric / 25) * 100)::integer;
+
+  update public.hse_scenario_attempts
+  set answers = p_answers,
+      department = left(coalesce(p_department,''),100),
+      email = left(coalesce(p_email,''),150),
+      score = v_score,
+      correct = v_correct,
+      unanswered = v_unanswered,
+      passed = v_correct >= 15,
+      status = 'submitted',
+      submitted_at = now()
+  where id = p_attempt_id;
+
+  insert into public.hse_scenario_question_mastery (
+    employee_user_id, question_position, last_correct_attempt_id, correctly_answered_at
+  )
+  select p_employee_user_id, correct_question.position, p_attempt_id, now()
+  from unnest(v_correct_positions) as correct_question(position)
+  on conflict (employee_user_id, question_position)
+  do update set
+    last_correct_attempt_id = excluded.last_correct_attempt_id,
+    correctly_answered_at = excluded.correctly_answered_at;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'questionId', q.position::text,
+        'position', selected.ordinality,
+        'question', q.question,
+        'options', q.options,
+        'selectedAnswer', case
+          when jsonb_typeof(p_answers -> (selected.ordinality - 1)) = 'number'
+          then ((p_answers -> (selected.ordinality - 1)) #>> '{}')::integer
+          else null
+        end,
+        'correctAnswer', k.answer,
+        'isCorrect', case
+          when jsonb_typeof(p_answers -> (selected.ordinality - 1)) = 'number'
+          then (((p_answers -> (selected.ordinality - 1)) #>> '{}')::integer = k.answer)
+          else false
+        end,
+        'arabicExplanation', q.arabic_explanation,
+        'references', q.references_json,
+        'optionExplanations', q.option_explanations
+      ) order by selected.ordinality
+    ),
+    '[]'::jsonb
+  )
+  into v_review
+  from unnest(v_attempt.question_positions) with ordinality as selected(position, ordinality)
+  join public.hse_scenario_questions q on q.position = selected.position
+  join public.hse_scenario_answer_keys k on k.position = selected.position;
+
+  return jsonb_build_object(
+    'submitted',true,
+    'score',v_score,
+    'correct',v_correct,
+    'total',25,
+    'unanswered',v_unanswered,
+    'passed',v_correct >= 15,
+    'review',v_review
+  );
+end;
+$function$;
+
+create or replace function public.publish_hse_scenario_learning_content(
+  p_questions jsonb,
+  p_published_by uuid
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_count integer;
+begin
+  if p_published_by is null or jsonb_typeof(p_questions) <> 'array'
+     or jsonb_array_length(p_questions) <> 100 then
+    raise exception 'The Scenario learning content requires exactly 100 question explanations.'
+      using errcode = '22023';
+  end if;
+
+  select count(*)::integer into v_count
+  from jsonb_array_elements(p_questions) as q(item)
+  join public.hse_scenario_questions existing
+    on existing.position = (q.item ->> 'position')::integer
+   and existing.question = q.item ->> 'question'
+  where coalesce(length(btrim(q.item ->> 'arabicExplanation')),0) > 0
+    and jsonb_typeof(q.item -> 'references') = 'array'
+    and jsonb_typeof(q.item -> 'optionExplanations') = 'object'
+    and q.item ->> 'difficulty' in ('basic','intermediate','advanced');
+
+  if v_count <> 100 then
+    raise exception 'Scenario explanations must match every existing question exactly and include Arabic explanations, references, difficulty and option explanations.'
+      using errcode = '22023';
+  end if;
+
+  update public.hse_scenario_questions existing
+  set difficulty = q.item ->> 'difficulty',
+      arabic_explanation = btrim(q.item ->> 'arabicExplanation'),
+      references_json = q.item -> 'references',
+      option_explanations = q.item -> 'optionExplanations'
+  from jsonb_array_elements(p_questions) as q(item)
+  where existing.position = (q.item ->> 'position')::integer
+    and existing.question = q.item ->> 'question';
+
+  return 100;
+end;
+$function$;
+
+revoke all on function public.start_hse_scenario_attempt(uuid,text,text) from public, anon, authenticated;
+revoke all on function public.submit_hse_scenario_attempt(uuid,uuid,jsonb,text,text) from public, anon, authenticated;
+revoke all on function public.save_hse_scenario_attempt_progress(uuid,uuid,jsonb) from public, anon, authenticated;
+revoke all on function public.publish_hse_scenario_learning_content(jsonb,uuid) from public, anon, authenticated;
+grant execute on function public.start_hse_scenario_attempt(uuid,text,text) to service_role;
+grant execute on function public.submit_hse_scenario_attempt(uuid,uuid,jsonb,text,text) to service_role;
+grant execute on function public.save_hse_scenario_attempt_progress(uuid,uuid,jsonb) to service_role;
+grant execute on function public.publish_hse_scenario_learning_content(jsonb,uuid) to service_role;
+
+notify pgrst, 'reload schema';
+commit;
+)
+     ) then
+    raise exception 'Invalid Scenario progress data.' using errcode = '22023';
+  end if;
+
+  update public.hse_scenario_attempts
+  set answers = p_answers
+  where id = p_attempt_id
+    and employee_user_id = p_employee_user_id
+    and status = 'in_progress';
+
+  if not found then
+    raise exception 'Scenario attempt not found or already submitted.' using errcode = '55000';
+  end if;
+  return true;
 end;
 $function$;
 
