@@ -138,11 +138,12 @@ async function loadQuestions() {
     }
     const expectedQuestionCount = examId === 'general' ? 100 : 25;
     const adaptiveExam = examId === 'standard' || examId === 'scenario';
+    const serverAttempt = examId === 'general' || adaptiveExam;
     if (
       payload.examId !== examId ||
       !Array.isArray(payload.questions) ||
       payload.questions.length !== expectedQuestionCount ||
-      (adaptiveExam && (typeof payload.attemptId !== 'string' || !payload.attemptId)) ||
+      (serverAttempt && (typeof payload.attemptId !== 'string' || !payload.attemptId)) ||
       payload.questions.some((item,index) =>
         item.position !== index + 1 ||
         typeof item.question !== 'string' ||
@@ -161,12 +162,9 @@ async function loadQuestions() {
       questionId: item.questionId || String(item.position),
     })));
     answers = new Array(questions.length).fill(null);
-    const generalAttemptKey = 'hse-general-active-attempt-' + (employeeProfile?.employee_id || 'employee');
-    activeAttemptId = payload.attemptId || sessionStorage.getItem(generalAttemptKey) ||
-      ('general-' + (window.crypto?.randomUUID?.() || Date.now()));
-    if (!payload.attemptId) sessionStorage.setItem(generalAttemptKey, activeAttemptId);
+    activeAttemptId = payload.attemptId;
     const saved = sessionStorage.getItem('hse-attempt-' + examId + '-' + activeAttemptId);
-    const serverSaved = adaptiveExam && Array.isArray(payload.savedAnswers) && payload.savedAnswers.length === answers.length
+    const serverSaved = serverAttempt && Array.isArray(payload.savedAnswers) && payload.savedAnswers.length === answers.length
       ? payload.savedAnswers : null;
     if (serverSaved && serverSaved.every(value => value === null || (Number.isInteger(value) && value >= 0 && value <= 3))) {
       answers = serverSaved.slice();
@@ -192,15 +190,13 @@ async function loadQuestions() {
     }
     document.getElementById('totalQuestions').textContent = questions.length;
     const progressNote = document.getElementById('examProgressNote');
-    if (progressNote) progressNote.textContent = adaptiveExam
-      ? 'Your answers are saved securely to your employee account as you progress.'
-      : 'Your General exam answers are saved in this browser session. Your submitted result is saved to your employee record.';
+    if (progressNote) progressNote.textContent = 'Your answers are saved securely to your employee account as you progress.';
     const modeNote = document.getElementById('examModeNote');
     if (modeNote) modeNote.textContent = examId === 'general'
       ? '100 questions · No time limit · Pass mark 60%'
       : '25 randomized questions · No time limit · Pass mark 60%';
     els.form.querySelector('button[type="submit"]').disabled = false;
-    showStartMessage(`You have ${expectedQuestionCount} questions. ${adaptiveExam ? 'This attempt is linked to your employee account' : 'Your answers are saved in this browser session'} and has no time limit.`);
+    showStartMessage(`You have ${expectedQuestionCount} questions. This attempt is linked to your employee account and has no time limit. Your progress is saved automatically.`);
   } catch (error) {
     showStartMessage(`Unable to load the examination: ${error.message}`);
   }
@@ -387,9 +383,6 @@ async function submitExam() {
       ? 'PASS — the required score is 60%.'
       : 'NOT PASS — the required score is 60%.';
     sessionStorage.removeItem('hse-attempt-' + examId + '-' + activeAttemptId);
-    if (examId === 'general' && employeeProfile?.employee_id) {
-      sessionStorage.removeItem('hse-general-active-attempt-' + employeeProfile.employee_id);
-    }
     if (examId === 'standard' || examId === 'scenario') {
       renderAnswerReview(Array.isArray(payload.review) ? payload.review : []);
     }
@@ -551,7 +544,7 @@ function renderAnswerReview(items) {
 
 
 function queueProgressSave() {
-  if (!activeAttemptId || (examId !== 'standard' && examId !== 'scenario')) return;
+  if (!activeAttemptId || !['general','standard','scenario'].includes(examId)) return;
   const snapshot = answers.slice();
   progressSaveQueue = progressSaveQueue.then(async () => {
     const response = await fetch(`${url}/functions/v1/hse-exam`, {
