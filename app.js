@@ -137,7 +137,7 @@ async function loadQuestions() {
       payload.examId !== examId ||
       !Array.isArray(payload.questions) ||
       payload.questions.length !== expectedQuestionCount ||
-      (examId === 'standard' && (typeof payload.attemptId !== 'string' || !payload.attemptId)) ||
+      (typeof payload.attemptId !== 'string' || !payload.attemptId) ||
       payload.questions.some((item,index) =>
         item.position !== index + 1 ||
         typeof item.question !== 'string' ||
@@ -181,9 +181,7 @@ async function loadQuestions() {
     }
     document.getElementById('totalQuestions').textContent = questions.length;
     els.form.querySelector('button[type="submit"]').disabled = false;
-    showStartMessage(examId === 'standard'
-      ? 'You have 25 questions. Your attempt is linked to your employee account.'
-      : '');
+    showStartMessage('You have 25 questions. This attempt is linked to your employee account and has no time limit.');
   } catch (error) {
     showStartMessage(`Unable to load the examination: ${error.message}`);
   }
@@ -559,11 +557,6 @@ function queueProgressSave() {
     els.examMessage.textContent = 'Your progress is saved on this device, but the server did not confirm the account backup. Check your connection before leaving the page.';
   });
 }
-
-async function loadExamHistory() {
-  if (!els.historyPanel || !els.historyList || !employeeProfile || !activeAttemptId) return;
-}
-
 
 if (els.bookmark) {
   els.bookmark.addEventListener('click', () => {
