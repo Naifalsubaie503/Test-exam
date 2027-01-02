@@ -155,7 +155,7 @@ test("Standard and Scenario use the same 25-question adaptive exam rules", () =>
     assert.match(source, /references_json/, name + " must retain technical references");
   }
   const app = read("app.js");
-  assert.match(app, /expectedQuestionCount = 25/);
+  assert.match(app, /examId === 'general' \\? 100 : 25/);
   assert.match(app, /action:'save_progress'/);
   assert.match(app, /action:'my_exam_history'/);
 });
