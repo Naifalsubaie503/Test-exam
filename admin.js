@@ -259,9 +259,13 @@ async function refreshBankStatus() {
     banks.forEach(bank => {
       const row = document.createElement('p');
       row.className = 'bank-readiness-row';
-      const label = bank.examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam';
+      const label = bank.examId === 'general'
+        ? 'General Construction HSE'
+        : bank.examId === 'standard' ? 'Standard Basic Safety' : 'Scenario-Based Exam';
       const status = bank.ready ? 'READY' : 'NOT READY';
-      row.textContent = label + ': ' + status + ' — ' + bank.questionCount + '/100 questions, ' + bank.answerKeyCount + '/100 answer keys, ' + (bank.explanationCount || 0) + '/100 Arabic explanations, ' + (bank.referenceCount || 0) + '/100 referenced questions, ' + (bank.allOptionsExplainedCount || 0) + '/100 full option explanations';
+      row.textContent = bank.examId === 'general'
+        ? label + ': ' + status + ' — ' + bank.questionCount + '/100 questions, ' + bank.answerKeyCount + '/100 answer keys'
+        : label + ': ' + status + ' — ' + bank.questionCount + '/100 questions, ' + bank.answerKeyCount + '/100 answer keys, ' + (bank.explanationCount || 0) + '/100 Arabic explanations, ' + (bank.referenceCount || 0) + '/100 referenced questions, ' + (bank.allOptionsExplainedCount || 0) + '/100 full option explanations';
       container.appendChild(row);
       if (Array.isArray(bank.errors) && bank.errors.length) {
         const detail = document.createElement('small');
