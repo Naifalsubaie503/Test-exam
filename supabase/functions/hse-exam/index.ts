@@ -2,8 +2,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 function corsHeaders(request: Request) {
   const origin = request.headers.get("Origin");
-  const allowed = (Deno.env.get("HSE_ALLOWED_ORIGINS") || "https://naifalsubaie503.github.io,https://safety-officer-guide.vercel.app,https://safety-officer-guide-git-three-exam-4e9405-safety-officer-guide.vercel.app")
+  const defaultOrigins = [
+    "https://naifalsubaie503.github.io",
+    "https://safety-officer-guide.vercel.app",
+    "https://safety-officer-guide-git-three-exam-4e9405-safety-officer-guide.vercel.app",
+  ];
+  const configuredOrigins = (Deno.env.get("HSE_ALLOWED_ORIGINS") || "")
     .split(",").map((value) => value.trim()).filter(Boolean);
+  const allowed = [...new Set([...defaultOrigins, ...configuredOrigins])];
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -519,10 +525,16 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
   if (!response.ok) throw new Error("Turnstile verification service returned an error.");
   const result = await response.json();
 
-  const allowedHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "naifalsubaie503.github.io,safety-officer-guide.vercel.app,safety-officer-guide-git-three-exam-4e9405-safety-officer-guide.vercel.app")
+  const defaultHostnames = [
+    "naifalsubaie503.github.io",
+    "safety-officer-guide.vercel.app",
+    "safety-officer-guide-git-three-exam-4e9405-safety-officer-guide.vercel.app",
+  ];
+  const configuredHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "")
     .split(",")
     .map(value => value.trim().toLowerCase())
     .filter(Boolean);
+  const allowedHostnames = [...new Set([...defaultHostnames, ...configuredHostnames])];
   const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
   const valid = result.success === true &&
     result.action === "hse_exam_submit" &&
