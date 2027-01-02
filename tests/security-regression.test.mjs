@@ -367,28 +367,24 @@ test("Daily Field Readiness Check is accessible, interactive and does not author
   assert.doesNotMatch(dailyFieldCheck, /fetch\s*\(/);
 });
 
-test("Service mode separates on-site tools from off-site learning services", () => {
+test("Non-exam services are visibly Coming Soon and cannot be opened during launch", () => {
   const home = read("index.html");
-  assert.match(home, /id="serviceMode"/);
-  assert.match(home, /id="onSiteModeBtn"/);
-  assert.match(home, /id="offSiteModeBtn"/);
-  assert.match(home, /id="onSiteServices"/);
-  assert.match(home, /id="offSiteServices"/);
-  assert.match(home, /Daily Field Readiness Check/);
-  assert.match(home, /TBT &amp; Toolbox Talk Builder/);
-  assert.match(home, /JSA &amp; Risk Assessment Builder/);
-  assert.match(home, /Inspection Checklists/);
-  assert.match(home, /Heat Stress Monitor/);
-  assert.match(home, /Exam Centre/);
-  assert.match(home, /Knowledge Gap Analysis/);
-  assert.match(home, /Personal Improvement Plan/);
-  assert.match(home, /Performance Analysis &amp; History/);
-  assert.match(home, /Skill Badges/);
-  assert.match(home, /Wrong Answers Practice/);
-  assert.match(serviceMode, /aria-pressed/);
-  assert.match(serviceMode, /onSitePanel\.hidden/);
-  assert.match(serviceMode, /offSitePanel\.hidden/);
-  assert.match(home, /services marked Coming Soon/i);
+  assert.match(home, /More HSE tools are coming soon/);
+  assert.match(home, /class="service-card service-card-soon" aria-disabled="true"/);
+  for (const title of [
+    "Safety Topics &amp; Reference Guides",
+    "Site Activities &amp; Field Routines",
+    "My Profile &amp; Employee Workspace",
+    "Daily Field Readiness Check",
+    "TBT &amp; Toolbox Talk Builder",
+    "JSA &amp; Risk Assessment Builder",
+    "Inspection Checklists",
+    "Heat Stress Monitor",
+    "Reports &amp; Observations",
+    "AI HSE Assistant"
+  ]) assert.ok(home.includes(title), title + " should be listed as Coming Soon");
+  assert.doesNotMatch(home, /id="onSiteModeBtn"|id="offSiteModeBtn"|id="onSiteServices"|id="offSiteServices"/);
+  assert.doesNotMatch(home, /<script[^>]+src="service-mode\.js"/);
 });
 
 test("home page avoids duplicate quick-link strip and non-functional activity placeholder cards", () => {
@@ -403,29 +399,17 @@ test("home page avoids duplicate quick-link strip and non-functional activity pl
 });
 
 
-test("TBT assistant keeps Full TBT and Quick TBT separate and independently selectable", () => {
+test("TBT tools remain disabled until the Coming Soon phase is lifted", () => {
   const home = read("index.html");
-  assert.match(home, /id="tbtTool"/);
-  assert.match(home, /id="fullTbtActivity"/);
-  assert.match(home, /id="fullTbtFocus"/);
-  assert.match(home, /id="fullTbtObservation"/);
-  assert.match(home, /id="quickTbtActivity"/);
-  assert.match(home, /id="generateFullTbtBtn"/);
-  assert.match(home, /id="generateQuickTbtBtn"/);
-  assert.match(home, /href="#tbtTool"/);
-  assert.match(tbtBuilder, /fullActivity\.value/);
-  assert.match(tbtBuilder, /quickActivity\.value/);
-  assert.match(tbtBuilder, /generateFullTbt/);
-  assert.match(tbtBuilder, /generateQuickTbt/);
-  assert.match(tbtBuilder, /copyOutput/);
-  assert.match(tbtBuilder, /printOutput/);
-  assert.doesNotMatch(tbtBuilder, /fetch\s*\(/);
-  assert.doesNotMatch(tbtBuilder, /innerHTML|insertAdjacentHTML/);
-  assert.match(tbtBuilder, /textContent/);
-  assert.match(home, /TBT &amp; Toolbox Talk Assistant/);
+  assert.match(home, /TBT &amp; Toolbox Talk Builder/);
+  assert.match(home, /service-card-status">COMING SOON/);
+  assert.doesNotMatch(home, /id="tbtTool"|id="fullTbtActivity"|id="quickTbtActivity"/);
+  assert.doesNotMatch(home, /href="#tbtTool"/);
+  assert.doesNotMatch(home, /<script[^>]+src="tbt-builder\.js"/);
+  assert.doesNotMatch(home, /<script[^>]+src="tbt-content\.js"/);
 });
 
-test("TBT activity library provides usable English controls and Arabic presenter notes", () => {
+test("TBT source library is retained but not exposed in the three-exam launch", () => {
   const expectedActivities = [
     "excavation", "lifting", "loading", "hotwork", "blasting",
     "hydrotest", "backfilling", "maintenance", "general"
@@ -442,8 +426,8 @@ test("TBT activity library provides usable English controls and Arabic presenter
     assert.ok(activity.scenario, key + " needs a site scenario");
     assert.ok(/[\u0600-\u06FF]/.test(activity.arabicNote), key + " needs Arabic presenter guidance");
   }
-  for (const key of ["main", "lineOfFire", "communication", "ppe", "housekeeping", "permit"]) {
-    assert.ok(tbtLibrary.focuses[key], key + " focus must exist");
-  }
-  assert.match(read("index.html"), /does not authorize or replace the approved work controls/i);
+  const home = read("index.html");
+  assert.match(home, /TBT &amp; Toolbox Talk Builder/);
+  assert.doesNotMatch(home, /id="tbtTool"/);
+  assert.doesNotMatch(home, /<script[^>]+src="tbt-content\.js"/);
 });
