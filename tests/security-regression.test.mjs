@@ -174,6 +174,14 @@ test("Exam-only homepage exposes all three separate examinations and keeps other
   }
 });
 
+test("Administrator bank readiness checks include General, Standard and Scenario independently", () => {
+  assert.match(exam, /getGeneralBankStatus\(service\)/);
+  assert.match(exam, /examId: "general",[\s\S]*answerKeyCount: keys\.length/);
+  assert.match(admin, /bank\.examId === 'general'/);
+  assert.match(admin, /General Construction HSE/);
+  assert.match(admin, /Standard Basic Safety/);
+});
+
 test("General exam uses its own 100-question bank while Standard and Scenario keep isolated 25-question attempts", () => {
   const app = read("app.js");
   assert.match(app, /examId === 'general' \? 100 : 25/);
