@@ -251,7 +251,7 @@ function renderSubmissions() {
   const body = document.getElementById('submissionRows');
   body.innerHTML = submissions.length ? submissions.map(row => `
     <tr>
-      <td>${row.exam_id === 'scenario' ? 'Scenario-Based' : 'General HSE'}</td>
+      <td>${row.exam_id === 'standard' ? 'Standard Basic Safety' : row.exam_id === 'scenario' ? 'Scenario-Based' : 'General HSE'}</td>
       <td>${escapeHtml(row.candidate_name || '')}</td>
       <td>${escapeHtml(row.student_id || '')}</td>
       <td>${escapeHtml(row.department || '')}</td>
@@ -279,7 +279,15 @@ document.getElementById('importBtn').addEventListener('click', async () => {
     if (file && !/\.json$/i.test(file.name)) {
       throw new Error('Only an approved JSON question bank is accepted. HTML answer guides do not contain verified four-option questions.');
     }
-    questions = JSON.parse(text);
+    const parsed = JSON.parse(text);
+    if (examId === 'standard') {
+      if (!parsed || typeof parsed !== 'object' || parsed.status !== 'approved_for_production') {
+        throw new Error('Standard Basic Safety is not approved for production. Complete and approve its technical review before publishing the bank.');
+      }
+      questions = parsed.questions;
+    } else {
+      questions = Array.isArray(parsed) ? parsed : parsed?.questions;
+    }
   } catch (error) {
     return message(error instanceof Error ? error.message : 'Could not parse the question file.', 'adminMessage');
   }
@@ -305,10 +313,14 @@ function normalizeQuestions(input) {
       typeof item.answer === 'number' && Number.isInteger(item.answer) &&
       (item.section === undefined || typeof item.section === 'string'))
     .map(item => ({
+      ...(typeof item.id === 'string' ? { id:String(item.id) } : {}),
       section:String(item.section || 'General'),
+      ...(typeof item.difficulty === 'string' ? { difficulty:String(item.difficulty) } : {}),
       question:String(item.question),
       options:item.options.map(String),
-      answer:Number(item.answer)
+      answer:Number(item.answer),
+      ...(typeof item.arabicExplanation === 'string' ? { arabicExplanation:String(item.arabicExplanation) } : {}),
+      ...(Array.isArray(item.references) ? { references:item.references } : {})
     }))
     .filter(item =>
       Number.isInteger(item.answer) &&
