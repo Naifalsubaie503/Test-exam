@@ -182,6 +182,24 @@ test("Administrator bank readiness checks include General, Standard and Scenario
   assert.match(admin, /Standard Basic Safety/);
 });
 
+test("General exam persists its full 100-question attempt and progress on the employee account", () => {
+  const migration = read("supabase/migrations/20270102000400_general_persistent_attempts.sql");
+  assert.match(migration, /create table if not exists public\.hse_general_attempts/);
+  assert.match(migration, /alter table public\.hse_general_attempts enable row level security/i);
+  assert.match(migration, /revoke all on public\.hse_general_attempts from public, anon, authenticated/i);
+  assert.match(migration, /start_hse_general_attempt/);
+  assert.match(migration, /save_hse_general_attempt_progress/);
+  assert.match(migration, /submit_hse_general_attempt/);
+  assert.match(migration, /jsonb_array_length\(p_answers\) <> 100/);
+  assert.match(exam, /start_hse_general_attempt/);
+  assert.match(exam, /save_hse_general_attempt_progress/);
+  assert.match(exam, /submit_hse_general_attempt/);
+  assert.match(exam, /getGeneralAttemptSubmissions/);
+  const app = read("app.js");
+  assert.match(app, /serverAttempt = examId === 'general' \|\| adaptiveExam/);
+  assert.match(app, /\['general','standard','scenario'\]\.includes\(examId\)/);
+});
+
 test("General exam uses its own 100-question bank while Standard and Scenario keep isolated 25-question attempts", () => {
   const app = read("app.js");
   assert.match(app, /examId === 'general' \? 100 : 25/);
