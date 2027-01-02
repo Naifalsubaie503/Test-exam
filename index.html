@@ -516,7 +516,11 @@
             <span id="questionSection"></span>
             <span id="questionNumber"></span>
           </div>
-          <h2 id="questionText"></h2>
+          <div class="question-toolbar">
+            <h2 id="questionText"></h2>
+            <button id="bookmarkBtn" class="secondary bookmark-question" type="button" aria-pressed="false">☆ Bookmark</button>
+          </div>
+          <p class="practice-mode-note">Practice mode · No time limit · You may save your progress and resume later.</p>
           <div id="options" class="options"></div>
           <div id="securityVerification" class="security-verification" hidden>
             <p>Complete the security check below to confirm that you are a human before submitting.</p>
@@ -540,6 +544,12 @@
             <span id="resultCorrect"></span>
           </div>
           <p id="resultPassStatus" role="status"></p>
+          <div id="sectionAnalysis" class="section-analysis" aria-live="polite"></div>
+          <div class="result-actions">
+            <button id="printResultBtn" class="secondary" type="button">Print / Save PDF</button>
+            <button id="wrongAnswersBtn" class="secondary" type="button" hidden>Practice Wrong Answers</button>
+          </div>
+          <section id="questionReview" class="question-review" aria-label="Question review"></section>
           <a class="secondary" href="./">Return to guide home</a>
         </div>
       </section>
