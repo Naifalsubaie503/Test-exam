@@ -135,6 +135,7 @@ The existing address `https://naifalsubaie503.github.io/Test-exam/` is hosted by
 ## Existing HSE examination and security controls
 
 - General Construction HSE remains a separate 100-question examination.
+- General saves the full 100-question attempt and progress on the server; employees can resume an unfinished attempt from their account.
 - Standard Basic Safety and Scenario-Based remain separate 100-question banks, with 25-question attempts.
 - Answer keys remain server-side; the browser receives question text and options only. The Standard MCQ bank is marked technical-review-required and must not be published until an authorized administrator confirms its Saudi/client/project technical review.
 - The 60% pass mark is enforced server-side.
