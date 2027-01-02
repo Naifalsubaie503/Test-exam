@@ -186,6 +186,18 @@ test("General exam uses its own 100-question bank while Standard and Scenario ke
   assert.match(exam, /examId: "general"/);
 });
 
+test("Identity and exam Edge Functions allow the Vercel launch alias even when legacy host environment values are set", () => {
+  const identity = read("supabase/functions/hse-identity/index.ts");
+  const exam = read("supabase/functions/hse-exam/index.ts");
+  for (const source of [identity, exam]) {
+    assert.match(source, /const defaultOrigins = \[/);
+    assert.match(source, /const configuredOrigins = \(Deno\.env\.get\("HSE_ALLOWED_ORIGINS"\) \|\| ""\)/);
+    assert.match(source, /safety-officer-guide-git-three-exam-4e9405-safety-officer-guide\.vercel\.app/);
+    assert.match(source, /const defaultHostnames = \[/);
+    assert.match(source, /const configuredHostnames = \(Deno\.env\.get\("HSE_TURNSTILE_HOSTNAMES"\) \|\| ""\)/);
+  }
+});
+
 test("Standard exam security events are accepted by fresh installs and existing projects", () => {
   const hardening = read("supabase-security-hardening.sql");
   const migration = read("supabase/migrations/20270102000300_standard_security_events.sql");
