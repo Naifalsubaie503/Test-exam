@@ -295,16 +295,17 @@ Deno.serve(async (request: Request) => {
       }
 
       if (body.action === "admin_results") {
-        const [general, scenario, standard] = await Promise.all([
+        const [general, legacyScenario, standard, scenarioAttempts] = await Promise.all([
           getAllSubmissions(service, "hse_submissions"),
           getAllSubmissions(service, "hse_scenario_submissions"),
           getStandardSubmissions(service),
+          getScenarioSubmissions(service),
         ]);
         const submissions = [
           ...(general ?? []).map((row) => ({ ...row, exam_id: "general" })),
-          ...(scenario ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
+          ...(legacyScenario ?? []).map((row) => ({ ...row, exam_id: "scenario" })),
           ...(standard ?? []),
-          ...(await getScenarioSubmissions(service)),
+          ...(scenarioAttempts ?? []),
         ].sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at));
         return json(request, { submissions });
       }
@@ -767,7 +768,7 @@ async function submitExam(
   request: Request,
   service: ReturnType<typeof createClient>,
   body: Record<string, unknown>,
-  examId: ExamId,
+  examId: "general" | "scenario",
 ) {
   const candidate = body.candidate;
   const answers = body.answers;
