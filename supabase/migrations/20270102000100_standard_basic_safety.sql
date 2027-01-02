@@ -206,7 +206,7 @@ begin
       and m.question_id = q.question_id
   );
 
-  if found and v_attempt.id is not null then
+  if v_attempt.id is not null then
     v_question_ids := v_attempt.question_ids;
   else
     if v_remaining < 25 then
@@ -294,7 +294,7 @@ declare
   v_review jsonb;
   i integer;
 begin
-  if p_employee_user_id is null or p_attempt_id is null
+  if p_employee_user_id is null or p_attempt_id is null or p_answers is null
      or jsonb_typeof(p_answers) <> 'array'
      or jsonb_array_length(p_answers) <> 25 then
     raise exception 'The submitted Standard attempt is invalid.' using errcode = '22023';
