@@ -198,6 +198,19 @@ test("Identity and exam Edge Functions allow the Vercel launch alias even when l
   }
 });
 
+test("Standard publishing requires the reviewed 100-question MCQ bank, not the old Q&A-only file", () => {
+  const admin = read("admin.js");
+  const selectedBank = JSON.parse(read("ource-materials/SBS-NEW-QUESTION-BANK-MCQ.json"));
+  const oldBank = JSON.parse(read("ource-materials/standard-basic-safety-100-questions.json"));
+  assert.match(admin, /Complete and confirm the Standard Basic Safety technical review/);
+  assert.match(admin, /not the older direct question-and-answer file/);
+  assert.match(admin, /normalizeStandardQuestions/);
+  assert.equal(selectedBank.questions.length, 100);
+  assert.deepEqual(selectedBank.difficultyDistribution, {basic:40,intermediate:40,advanced:20});
+  assert.ok(selectedBank.questions.every(q => Array.isArray(q.options) && q.options.length === 4));
+  assert.ok(oldBank.questions.every(q => !Array.isArray(q.options)));
+});
+
 test("Standard exam security events are accepted by fresh installs and existing projects", () => {
   const hardening = read("supabase-security-hardening.sql");
   const migration = read("supabase/migrations/20270102000300_standard_security_events.sql");
