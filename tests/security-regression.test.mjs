@@ -186,6 +186,14 @@ test("General exam uses its own 100-question bank while Standard and Scenario ke
   assert.match(exam, /examId: "general"/);
 });
 
+test("Standard exam security events are accepted by fresh installs and existing projects", () => {
+  const hardening = read("supabase-security-hardening.sql");
+  const migration = read("supabase/migrations/20270102000300_standard_security_events.sql");
+  assert.match(hardening, /exam_id in \('general', 'scenario', 'standard'\)/);
+  assert.match(migration, /drop constraint if exists hse_security_events_exam_id_check/i);
+  assert.match(migration, /exam_id in \('general', 'scenario', 'standard'\)/);
+});
+
 test("Vercel domains are permitted by the exam Edge Function CORS and Turnstile hostname checks", () => {
   assert.match(exam, /safety-officer-guide\.vercel\.app/);
   assert.match(exam, /safety-officer-guide-git-three-exam-4e9405-safety-officer-guide\.vercel\.app/);
