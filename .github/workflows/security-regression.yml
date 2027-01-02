@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - hse-exam-review
+      - exams-only-vercel
   pull_request:
     branches:
       - main
