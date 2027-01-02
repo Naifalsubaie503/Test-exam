@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 function corsHeaders(request: Request) {
   const origin = request.headers.get("Origin");
-  const allowed = (Deno.env.get("HSE_ALLOWED_ORIGINS") || "https://naifalsubaie503.github.io")
+  const allowed = (Deno.env.get("HSE_ALLOWED_ORIGINS") || "https://naifalsubaie503.github.io,https://safety-officer-guide.vercel.app,https://safety-officer-guide-git-three-exams-launch-safety-officer-guide.vercel.app")
     .split(",").map((value) => value.trim()).filter(Boolean);
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -170,7 +170,11 @@ Deno.serve(async (request: Request) => {
       if (!identity || identity.role !== "employee") {
         return json(request, { error: "An active employee sign-in is required." }, 401);
       }
-      const [standard, scenario] = await Promise.all([
+      const [general, standard, scenario] = await Promise.all([
+        service.from("hse_submissions")
+          .select("id,submitted_at,candidate_name,student_id,score,correct,total,unanswered,passed")
+          .eq("student_id", identity.employeeId)
+          .order("submitted_at", { ascending: false }).limit(100),
         service.from("hse_standard_attempts")
           .select("id,submitted_at,started_at,score,correct,total,unanswered,passed,status")
           .eq("employee_user_id", identity.userId)
@@ -180,9 +184,17 @@ Deno.serve(async (request: Request) => {
           .eq("employee_user_id", identity.userId)
           .order("started_at", { ascending: false }).limit(100),
       ]);
+      if (general.error) throw general.error;
       if (standard.error) throw standard.error;
       if (scenario.error) throw scenario.error;
       const attempts = [
+        ...(general.data || []).map(row => ({
+          ...row,
+          id: String(row.id),
+          started_at: row.submitted_at,
+          status: "submitted",
+          examId: "general",
+        })),
         ...(standard.data || []).map(row => ({ ...row, examId: "standard" })),
         ...(scenario.data || []).map(row => ({ ...row, examId: "scenario" })),
       ].sort((a,b) => Date.parse(b.started_at) - Date.parse(a.started_at));
@@ -507,7 +519,7 @@ async function verifyTurnstile(request: Request, secret: string, token: string) 
   if (!response.ok) throw new Error("Turnstile verification service returned an error.");
   const result = await response.json();
 
-  const allowedHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "naifalsubaie503.github.io")
+  const allowedHostnames = (Deno.env.get("HSE_TURNSTILE_HOSTNAMES") || "naifalsubaie503.github.io,safety-officer-guide.vercel.app,safety-officer-guide-git-three-exams-launch-safety-officer-guide.vercel.app")
     .split(",")
     .map(value => value.trim().toLowerCase())
     .filter(Boolean);

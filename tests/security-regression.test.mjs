@@ -160,16 +160,36 @@ test("Standard and Scenario use the same 25-question adaptive exam rules", () =>
   assert.match(app, /action:'my_exam_history'/);
 });
 
-test("Exam-only homepage exposes only Standard and Scenario as selectable assessments", () => {
+test("Exam-only homepage exposes all three separate examinations and keeps other services inactive", () => {
   const home = read("index.html");
-  assert.match(home, /href="\?exam=standard"/);
-  assert.match(home, /href="\?exam=scenario"/);
-  assert.doesNotMatch(home, /href="\?exam=general"/);
-  assert.match(home, /General Construction HSE Exam[\s\S]{0,350}COMING SOON/);
+  for (const examId of ["general", "standard", "scenario"]) {
+    assert.ok(home.includes('href="?exam=' + examId + '"'), examId + " must be selectable");
+  }
+  assert.match(home, /Three separate examinations/);
+  assert.match(home, /All three examinations remain separate/);
+  assert.match(home, /COMING SOON/);
+  assert.doesNotMatch(home, /href="\?exam=general"[\s\S]{0,300}COMING SOON/);
   for (const inactiveScript of ["help.js", "daily-field-check.js", "tbt-content.js", "tbt-builder.js", "service-mode.js"]) {
     assert.doesNotMatch(home, new RegExp('<script[^>]+src="' + inactiveScript.replace(".", "\\.") + '"'));
   }
 });
+
+test("General exam uses its own 100-question bank while Standard and Scenario keep isolated 25-question attempts", () => {
+  const app = read("app.js");
+  assert.match(app, /examId === 'general' \? 100 : 25/);
+  assert.match(app, /adaptiveExam && \(typeof payload\.attemptId/);
+  assert.match(app, /questionId: item\.questionId \|\| String\(item\.position\)/);
+  assert.match(exam, /getExamTables\(examId\)/);
+  assert.match(exam, /submitExam\(request, service, submissionBody, examId\)/);
+  assert.match(exam, /hse_submissions/);
+  assert.match(exam, /\.eq\("student_id", identity\.employeeId\)/);
+  assert.match(exam, /examId: "general"/);
+});
+
+test("Vercel domains are permitted by the exam Edge Function CORS and Turnstile hostname checks", () => {
+  assert.match(exam, /safety-officer-guide\.vercel\.app/);
+  assert.match(exam, /safety-officer-guide-git-three-exams-launch-safety-officer-guide\.vercel\.app/);
+});;
 
 test("administrator login shell is separate and employee portal uses Employee ID", () => {
   assert.match(adminHtml, /id="adminEmail"/);
