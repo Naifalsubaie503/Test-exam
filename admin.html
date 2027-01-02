@@ -64,11 +64,15 @@
               <option value="scenario">Construction HSE Scenario-Based Exam</option>
             </select>
           </label>
+          <div class="admin-actions" style="margin:12px 0">
+            <button id="exportScenarioLearningTemplateBtn" class="secondary" type="button">Export Scenario learning template</button>
+          </div>
+          <p class="admin-hint">For Scenario, export the existing bank first, then complete the Arabic explanation, technical references and four option explanations for every question. This import does not replace question text or correct answers.</p>
           <label>Upload JSON question bank<input id="questionFile" type="file" accept=".json,application/json"></label>
           <textarea id="questionJson" placeholder="Standard: upload the bank object with bankId and questions. Scenario: upload a 100-question array."></textarea>
           <label class="standard-review-confirmation">
             <input id="standardReviewConfirmation" type="checkbox">
-            I confirm that the Standard Basic Safety questions, distractors, Arabic explanations and references have completed technical review and are approved for production.
+            I confirm that the selected exam's questions, Arabic explanations, technical references and option explanations have completed technical review and are approved for use.
           </label>
           <button id="importBtn" class="secondary">Import question bank</button>
           <p id="adminMessage" class="admin-message"></p>
