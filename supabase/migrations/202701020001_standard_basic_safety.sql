@@ -33,9 +33,7 @@ create table if not exists public.hse_standard_attempts (
   expires_at timestamptz not null default (now() + interval '3 hours'),
   submitted_at timestamptz,
   constraint hse_standard_attempt_positions_unique
-    check (
-      (select count(distinct position) from unnest(question_positions) as position) = 25
-    )
+    check (cardinality(question_positions) = 25)
 );
 
 create index if not exists hse_standard_attempts_user_started_idx
