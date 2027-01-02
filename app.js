@@ -576,6 +576,8 @@ async function submitExam() {
       throw new Error('The server did not return a valid result. Contact the administrator before retrying.');
     }
     const passed = payload.passed;
+    window.clearTimeout(progressSaveTimer);
+    if (attemptStorageKey) localStorage.removeItem(attemptStorageKey);
     document.getElementById('resultStatus').textContent = passed ? '✓' : '×';
     document.getElementById('resultStatus').classList.toggle('failed', !passed);
     document.getElementById('resultTitle').textContent = passed ? 'Examination passed' : 'Examination not passed';
@@ -584,6 +586,12 @@ async function submitExam() {
     document.getElementById('resultPassStatus').textContent = passed
       ? 'PASS — the required score is 60%.'
       : 'NOT PASS — the required score is 60%.';
+    renderResultDetails(payload.review, payload.sectionSummary);
+    if (els.wrongAnswers) {
+      const wrongCount = Array.isArray(payload.review) ? payload.review.filter(item => item.isCorrect === false).length : 0;
+      els.wrongAnswers.hidden = wrongCount === 0;
+      els.wrongAnswers.textContent = `Practice ${wrongCount} wrong answer${wrongCount === 1 ? '' : 's'}`;
+    }
     els.exam.hidden = true;
     els.result.hidden = false;
   } catch (error) {
