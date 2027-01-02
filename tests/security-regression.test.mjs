@@ -174,6 +174,12 @@ test("Exam-only homepage exposes all three separate examinations and keeps other
   }
 });
 
+test("General question bank publishing requires administrator technical-review confirmation", () => {
+  assert.match(exam, /examId === "general" && body\.technicalReviewConfirmed !== true/);
+  assert.match(exam, /General bank has completed technical review/);
+  assert.match(admin, /General Construction HSE bank has completed technical review/);
+});
+
 test("Administrator can import a missing General bank without overwriting an existing bank", () => {
   const admin = read("admin.js");
   const html = read("admin.html");
