@@ -353,6 +353,7 @@ Deno.serve(async (request: Request) => {
 
       if (body.action === "admin_exam_status") {
         const banks = await Promise.all([
+          getGeneralBankStatus(service),
           getBankStatus(service, "standard", "hse_standard_questions", "hse_standard_answer_keys"),
           getBankStatus(service, "scenario", "hse_scenario_questions", "hse_scenario_answer_keys"),
         ]);
@@ -668,6 +669,36 @@ async function getScenarioSubmissions(service: ReturnType<typeof createClient>) 
     student_id: row.employee_id,
     exam_id: "scenario",
   }));
+}
+
+async function getGeneralBankStatus(service: ReturnType<typeof createClient>) {
+  const [questionCountResult, keysResult, questionsResult] = await Promise.all([
+    service.from("hse_exam_questions").select("position", { count: "exact", head: true }),
+    service.from("hse_exam_answer_keys").select("position,answer").order("position", { ascending: true }),
+    service.from("hse_exam_questions").select("position,options").order("position", { ascending: true }),
+  ]);
+  const errors = [
+    questionCountResult.error?.message,
+    keysResult.error?.message,
+    questionsResult.error?.message,
+  ].filter(Boolean);
+  const questionCount = Number(questionCountResult.count || 0);
+  const keys = keysResult.data || [];
+  const questions = questionsResult.data || [];
+  const questionsValid = questions.length === 100 && questions.every((item,index) =>
+    item.position === index + 1 && hasFourDistinctOptions(item.options)
+  );
+  const keysValid = keys.length === 100 && keys.every((item,index) =>
+    item.position === index + 1 && Number.isInteger(item.answer) && item.answer >= 0 && item.answer <= 3
+  );
+  return {
+    examId: "general",
+    questionCount,
+    answerKeyCount: keys.length,
+    expectedQuestionCount: 100,
+    ready: questionCount === 100 && questionsValid && keysValid && errors.length === 0,
+    errors,
+  };
 }
 
 async function getBankStatus(
