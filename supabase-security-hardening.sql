@@ -27,7 +27,7 @@ create table if not exists public.hse_security_events (
     'invalid_request'
   )),
   identity_hash text check (identity_hash is null or identity_hash ~ '^[0-9a-f]{64}$'),
-  exam_id text check (exam_id is null or exam_id in ('general', 'scenario')),
+  exam_id text check (exam_id is null or exam_id in ('general', 'scenario', 'standard')),
   http_status smallint,
   details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object')
 );
