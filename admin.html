@@ -60,6 +60,7 @@
           <h3>Question bank</h3>
           <label>Exam
             <select id="examBankSelect">
+              <option value="general">General Construction HSE Exam</option>
               <option value="standard">STANDARD BASIC SAFETY</option>
               <option value="scenario">Construction HSE Scenario-Based Exam</option>
             </select>
@@ -69,7 +70,7 @@
           </div>
           <p class="admin-hint">For Scenario, export the existing bank first, then complete the Arabic explanation, technical references and four option explanations for every question. This import does not replace question text or correct answers.</p>
           <label>Upload JSON question bank<input id="questionFile" type="file" accept=".json,application/json"></label>
-          <textarea id="questionJson" placeholder="Standard: upload the bank object with bankId and questions. Scenario: upload a 100-question array."></textarea>
+          <textarea id="questionJson" placeholder="General: upload a 100-question MCQ array. Standard: upload the bank object with bankId and questions. Scenario: upload the learning-content template."></textarea>
           <label class="standard-review-confirmation">
             <input id="standardReviewConfirmation" type="checkbox">
             I confirm that the selected exam's questions, Arabic explanations, technical references and option explanations have completed technical review and are approved for use.
