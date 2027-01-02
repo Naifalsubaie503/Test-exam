@@ -17,7 +17,7 @@ create table if not exists public.hse_standard_questions (
     end
   ),
   arabic_explanation text not null check (length(btrim(arabic_explanation)) > 0),
-  references jsonb not null default '[]'::jsonb check (jsonb_typeof(references) = 'array')
+  source_references jsonb not null default '[]'::jsonb check (jsonb_typeof(references) = 'array')
 );
 
 create table if not exists public.hse_standard_answer_keys (
@@ -139,7 +139,7 @@ begin
   end if;
 
   insert into public.hse_standard_questions
-    (position, source_id, section, difficulty, question, options, arabic_explanation, references)
+    (position, source_id, section, difficulty, question, options, arabic_explanation, source_references)
   select
     ordinality::integer,
     item ->> 'id',
