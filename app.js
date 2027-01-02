@@ -15,16 +15,16 @@ let turnstileWidgetId = null;
 let turnstileToken = null;
 const examId = new URLSearchParams(location.search).get('exam');
 const validExamId = examId === 'general' || examId === 'scenario' || examId === 'standard';
-const expectedQuestionCount = examId === 'standard' ? 25 : 100;
+const expectedQuestionCount = 25;
 let attemptId = null;
 const examDetails = {
   general:{
     title:'General Construction HSE Exam',
-    description:'Answer 100 multiple-choice questions on general construction HSE.',
+    description:'Answer 25 randomly selected multiple-choice questions from the General Construction HSE bank. Pass mark: 60%.',
   },
   scenario:{
     title:'Construction HSE Scenario-Based Exam',
-    description:'Choose the best response to 100 practical construction HSE scenarios.',
+    description:'Choose the best responses to 25 randomly selected practical construction HSE scenarios. Pass mark: 60%.',
   },
   standard:{
     title:'Standard Basic Safety Exam',
@@ -129,7 +129,7 @@ async function loadQuestions() {
       payload.examId !== examId ||
       !Array.isArray(payload.questions) ||
       payload.questions.length !== expectedQuestionCount ||
-      (examId === 'standard' && (typeof payload.attemptId !== 'string' || !payload.attemptId)) ||
+      (typeof payload.attemptId !== 'string' || !payload.attemptId) ||
       payload.questions.some((item,index) =>
         item.position !== index + 1 ||
         typeof item.question !== 'string' ||
@@ -142,7 +142,7 @@ async function loadQuestions() {
     ) {
       throw new Error('The examination bank is incomplete or invalid. Please contact the administrator.');
     }
-    if (examId === 'standard') attemptId = payload.attemptId;
+    attemptId = payload.attemptId;
     questions.push(...payload.questions);
     answers = new Array(questions.length).fill(null);
     document.getElementById('totalQuestions').textContent = questions.length;
@@ -300,7 +300,7 @@ async function submitExam() {
         Authorization:`Bearer ${accessToken}`,
         'Content-Type':'application/json'
       },
-      body:JSON.stringify({action:'submit',examId,candidate,answers,turnstileToken:verifiedToken,attemptId:examId === 'standard' ? attemptId : undefined})
+      body:JSON.stringify({action:'submit',examId,candidate,answers,turnstileToken:verifiedToken,attemptId})
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Submission failed.');
