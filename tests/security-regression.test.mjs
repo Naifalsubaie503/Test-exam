@@ -10,7 +10,7 @@ const sql = read("supabase-employee-security.sql");
 const config = read("supabase/config.toml");
 const identity = read("supabase/functions/hse-identity/index.ts");
 const exam = read("supabase/functions/hse-exam/index.ts");
-const middleware = read("functions/_middleware.js");
+const middleware = read("middleware.js");
 const routes = JSON.parse(read("_routes.json"));
 const adminHtml = read("admin.html");
 const loginHtml = read("login.html");
@@ -127,18 +127,47 @@ test("administrative record and profile updates create audit entries", () => {
   assert.match(identity, /action: "activation_code_issued"/);
 });
 
-test("Cloudflare Pages middleware is applied to all routes", () => {
-  assert.deepEqual(routes.include, ["/*"]);
-  assert.deepEqual(routes.exclude, []);
-  assert.match(middleware, /if \(!identity\) return redirectTo\(url, "\/login\.html"\)/);
-  assert.match(middleware, /identity\.role !== "admin"/);
+test("Vercel middleware secures the exam-only website and creates HttpOnly sessions", () => {
+  assert.match(middleware, /export default async function middleware/);
+  assert.match(middleware, /path === "\/api\/session"/);
+  assert.match(middleware, /path === "\/api\/logout"/);
+  assert.match(middleware, /await authorize\(token\)/);
   assert.match(middleware, /HttpOnly; SameSite=Strict/);
-  assert.match(middleware, /Cache-Control", "private, no-store"/);
-  assert.doesNotMatch(middleware, /includeSubDomains/);
-  assert.ok(middleware.includes('"/help.js"'), "Help Me widget asset must load before employee sign-in");
+  assert.match(middleware, /Cache-Control.*private, no-store/);
+  assert.match(middleware, /identity\.role !== "admin"/);
+  assert.match(middleware, /identity\.mustChangePassword === true/);
   const publicSet = middleware.split("const PUBLIC_PATHS = new Set([")[1].split("]);")[0];
   for (const page of ["/profile.html", "/index.html", "/admin.html"]) {
-    assert.ok(!publicSet.includes('"' + page + '"'), page + " must not be a public static path");
+    assert.ok(!publicSet.includes('"' + page + '"'), page + " must not be a public application page");
+  }
+});
+
+test("Standard and Scenario use the same 25-question adaptive exam rules", () => {
+  const standardExam = read("supabase/migrations/20270102000100_standard_basic_safety.sql");
+  const scenarioExam = read("supabase/migrations/20270102000200_scenario_attempts.sql");
+  for (const [name, source] of [["Standard", standardExam], ["Scenario", scenarioExam]]) {
+    assert.match(source, /limit 25/i, name + " must select 25 questions");
+    assert.match(source, /random\(\)/i, name + " must randomize eligible questions");
+    assert.match(source, /v_correct >= 15/, name + " must use a 15/25 pass mark");
+    assert.match(source, /not exists \([\s\S]*question_mastery/i, name + " must exclude mastered questions");
+    assert.match(source, /save_hse_.*_attempt_progress/, name + " must save in-progress answers");
+    assert.match(source, /arabic_explanation/, name + " must return Arabic answer review");
+    assert.match(source, /references_json/, name + " must retain technical references");
+  }
+  const app = read("app.js");
+  assert.match(app, /expectedQuestionCount = 25/);
+  assert.match(app, /action:'save_progress'/);
+  assert.match(app, /action:'my_exam_history'/);
+});
+
+test("Exam-only homepage exposes only Standard and Scenario as selectable assessments", () => {
+  const home = read("index.html");
+  assert.match(home, /href="\?exam=standard"/);
+  assert.match(home, /href="\?exam=scenario"/);
+  assert.doesNotMatch(home, /href="\?exam=general"/);
+  assert.match(home, /General Construction HSE Exam[\s\S]{0,350}COMING SOON/);
+  for (const inactiveScript of ["help.js", "daily-field-check.js", "tbt-content.js", "tbt-builder.js", "service-mode.js"]) {
+    assert.doesNotMatch(home, new RegExp('<script[^>]+src="' + inactiveScript.replace(".", "\\.") + '"'));
   }
 });
 
@@ -183,8 +212,11 @@ test("client JavaScript and Pages middleware are syntactically valid", () => {
   for (const file of ["auth.js", "profile.js", "app.js", "admin.js", "help.js"]) {
     assert.doesNotThrow(() => new Function(read(file)), file);
   }
-  const middlewareSource = middleware.replace("export async function onRequest", "async function onRequest");
-  assert.doesNotThrow(() => new Function(middlewareSource), "functions/_middleware.js");
+  const middlewareSource = middleware
+    .replace('import { next } from "@vercel/functions";', 'const next = () => new Response(null);')
+    .replace("export const config =", "const config =")
+    .replace("export default async function middleware", "async function middleware");
+  assert.doesNotThrow(() => new Function(middlewareSource), "middleware.js");
 });
 
 
